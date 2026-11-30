@@ -568,7 +568,7 @@ AI không tự kết luận chính thức, không tự lấy mẫu, không chỉ
 ### 11.1. Điều kiện nghiệm thu tài liệu
 
 - Đúng 8 nhóm và thứ tự mẫu BB2.5.
-- Có 80 tiêu chí nguyên tử, gắn bằng chứng và phương pháp.
+- Có 104 tiêu chí nguyên tử, gắn bằng chứng và phương pháp.
 - Có 23 bước SOP.
 - Có 80 tình huống kiểm thử.
 - Phân biệt cơ sở chuyên doanh với chợ, ki-ốt, kho lạnh, cơ sở sơ chế/chế biến và dịch vụ vận tải.
