@@ -165,3 +165,18 @@ Các nguồn đã kiểm tra:
 ## 9. Kết luận
 
 Bộ tài liệu đã đạt mức **đủ độ phủ 14 mẫu và đủ cấu trúc sơ bộ để bước vào chuẩn hóa**, nhưng chưa đạt mức **được phê duyệt làm cấu hình pháp lý có thể chạy tự động**. Hai điểm chặn quan trọng nhất là đối chiếu nguyên văn mẫu/hướng dẫn và khóa căn cứ TTHC/thẩm quyền địa phương. Tiếp theo cần xử lý AUD-01 đến AUD-07 theo thứ tự ưu tiên; không chuyển sang code/schema trước khi hoàn tất các cổng phê duyệt này.
+
+
+## PHỤ LỤC CẬP NHẬT 30/11/2026 — KẾT QUẢ XỬ LÝ AUD-04 VÀ AUD-05
+
+Sau khi kiểm tra bổ sung văn bản cấp Bộ và Công báo tỉnh Phú Thọ, đã lập phiếu chuyên đề:
+`docs/product/ATTP-V1-TTHC-2.001827-legal-and-authority-lock.md`.
+
+Kết quả cập nhật:
+- **AUD-04:** Đã xác định quy định thành phần hồ sơ theo khoản 1 Điều 4 Thông tư 22/2026/TT-BNNMT và Quyết định 1908/QĐ-BNNMT là 02 thành phần, 01 bộ. Cổng DVC quốc gia vẫn hiển thị 05 mục; xác định đây là sai khác dữ liệu công khai cần cơ quan quản trị đồng bộ, không phải căn cứ để phần mềm yêu cầu thêm giấy tờ. Trạng thái: căn cứ pháp lý đã làm rõ; việc cập nhật dữ liệu Cổng DVC còn chờ cơ quan có thẩm quyền.
+- **AUD-05:** Đã tìm thấy Quyết định 1046/QĐ-UBND ngày 18/09/2025, phân tuyến ủy quyền cho Giám đốc Sở hoặc Chủ tịch UBND xã/phường theo nhóm giấy tờ đăng ký và cơ quan cấp; thời hạn ủy quyền đến hết 28/02/2027. Đã tìm thấy Quyết định 1091/QĐ-UBND ngày 22/09/2025 với quy trình nội bộ hai tuyến, tổng thời hạn 15 ngày. Trạng thái: có căn cứ phân tuyến và quy trình nền; còn phải xác minh quy trình điện tử hiện hành, văn bản phân công nội bộ và mọi sửa đổi sau TT22/2026.
+- Quyết định 2133/QĐ-UBND năm 2026 chỉ liệt kê thủ tục kiểm tra thực phẩm nhập khẩu 1.003814 và 2.001604, không phải quy trình thay thế cho TTHC 2.001827.
+
+**Điều chỉnh ưu tiên:** AUD-04/AUD-05 không còn là “chưa tìm thấy căn cứ”; chuyển thành “đã xác định căn cứ nền, còn điểm đồng bộ/xác nhận thực thi”. Không được coi hai vấn đề này đã đóng hoàn toàn cho tới khi kiểm tra quy trình điện tử và phân công thực tế của tỉnh.
+
+Chi tiết và nguồn được ghi tại phiếu chuyên đề nói trên. Không có thay đổi mã nguồn, schema, Supabase, Vercel hoặc Production.
