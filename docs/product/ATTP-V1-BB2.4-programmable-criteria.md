@@ -628,7 +628,7 @@ AI không tự quyết định lấy mẫu, chỉ định chỉ tiêu phân tíc
 
 - Đúng 8 nhóm và thứ tự mẫu BB2.4.
 - Phân biệt rõ đơn vị quản lý chợ với thương nhân/ki-ốt và nhà thầu dịch vụ.
-- Có 88 tiêu chí nguyên tử gắn bằng chứng và phương pháp.
+- Có 130 tiêu chí nguyên tử gắn bằng chứng và phương pháp.
 - Có 25 bước SOP.
 - Có 88 tình huống kiểm thử.
 - Có phân nhánh chợ đầu mối, chợ đấu giá, chợ hỗn hợp và hoạt động phụ trợ.
