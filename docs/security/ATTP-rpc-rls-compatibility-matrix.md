@@ -35,10 +35,10 @@ Hướng sửa cần xem xét: nối `user_roles.user_id` với `app_users.user_
 ## 4. Mức độ không tương thích giữa RPC và RLS
 
 Các bảng sau hiện có chính sách SELECT cho authenticated nhưng không có chính sách ghi tương ứng:
-- `storage_factor_review_transition_log`: SELECT בלבד; RPC đề xuất cần INSERT, RPC phê duyệt cần UPDATE.
-- `storage_factor_assessments`: SELECT בלבד; RPC áp dụng kết quả cần UPDATE.
-- `lot_balance_assessments`: SELECT בלבד; RPC tính lại cần UPDATE.
-- `chain_gate_assessments`: SELECT בלבד; RPC tính lại cần INSERT/UPDATE.
+- `storage_factor_review_transition_log`: chỉ có SELECT; RPC đề xuất cần INSERT, RPC phê duyệt cần UPDATE.
+- `storage_factor_assessments`: chỉ có SELECT; RPC áp dụng kết quả cần UPDATE.
+- `lot_balance_assessments`: chỉ có SELECT; RPC tính lại cần UPDATE.
+- `chain_gate_assessments`: chỉ có SELECT; RPC tính lại cần INSERT/UPDATE.
 
 Do các hàm nêu trên là SECURITY INVOKER, quyền EXECUTE hiện có không làm vượt qua RLS. Kết luận cuối cùng phải được xác nhận bằng kiểm thử dưới role authenticated với user JWT và dữ liệu test không nhạy cảm; không chạy thao tác ghi trên dữ liệu thật.
 
