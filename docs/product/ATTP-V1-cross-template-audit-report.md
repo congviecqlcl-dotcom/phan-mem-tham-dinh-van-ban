@@ -1,0 +1,167 @@
+# BÁO CÁO KIỂM TOÁN CHÉO 14 BỘ TIÊU CHÍ THẨM ĐỊNH ATTP — V1.0
+
+- Dự án: DocuGuard AI — Công chức điện tử thẩm định hồ sơ ATTP
+- Nhánh: `safety-review/attp-audit-hardening`
+- Ngày kiểm toán: 30/11/2026
+- Phạm vi: 14 tài liệu đặc tả BB1.1–BB1.6 và BB2.1–BB2.8
+- Phương pháp: fetch trực tiếp từng tệp trên nhánh; kiểm đếm mã tiêu chí/test/SOP; đối chiếu số nhóm với bảng ma trận; rà soát cấu trúc điều hướng, giới hạn AI và căn cứ TTHC.
+- Trạng thái: Báo cáo kiểm toán tĩnh tài liệu; không phải ý kiến pháp lý cuối cùng, không phải phê duyệt cấu hình chạy thật.
+
+## 1. Kết luận điều hành
+
+Đã xác nhận **14/14 tệp đặc tả tồn tại** trên nhánh review. Các bộ tiêu chí có tổng cộng **1.407 mã tiêu chí nguyên tử duy nhất**, **755 mã tình huống kiểm thử** và **206 mã bước SOP được định danh**. Ba tài liệu BB1.1, BB1.2 và BB1.3 có luồng thao tác nhưng chưa chuẩn hóa thành mã SOP riêng; do đó 206 là tổng số mã SOP hiện diện, không phải tổng số bước thao tác trong toàn bộ 14 tài liệu.
+
+Kết quả kiểm tra tĩnh:
+- Số nhóm của từng bộ tiêu chí khớp số nhóm ghi trong bảng đối chiếu 13 mẫu và danh mục 14 mẫu.
+- Không phát hiện mã tiêu chí trùng trong cùng bộ sau khi loại các lần nhắc lại mã ở phần diễn giải; không phát hiện khoảng trống số thứ tự trong từng nhóm.
+- Mã tình huống kiểm thử liên tục từ T01 đến mã cuối được khai báo ở cả 14 bộ.
+- Các bộ BB1.4–BB2.8 có mã SOP liên tục; BB1.1–BB1.3 chưa có mã SOP độc lập.
+- Các tài liệu đều được đánh dấu dự thảo/chưa phê duyệt cấu hình; không có cơ sở để đưa thẳng vào vận hành chính thức.
+
+**Kết luận:** đủ cơ sở chuyển sang vòng chuẩn hóa và rà soát chuyên môn/pháp lý có trọng điểm; chưa đủ cơ sở bật cấu hình tự động hoặc lập trình bộ máy kết luận.
+
+## 2. Bảng kiểm kê 14 bộ
+
+| Mẫu | Nhóm theo mẫu | Tiêu chí nguyên tử | Kiểm thử | SOP có mã | Kết quả cấu trúc |
+|---|---:|---:|---:|---:|---|
+| BB1.1 | 10 | 62 | 20 | Chưa mã hóa | Đủ nhóm; cần chuẩn hóa SOP |
+| BB1.2 | 10 | 72 | 24 | Chưa mã hóa | Đủ nhóm; cần chuẩn hóa SOP |
+| BB1.3 | 8 | 67 | 28 | Chưa mã hóa | Đủ nhóm; cần chuẩn hóa SOP |
+| BB1.4 | 8 | 87 | 32 | 15 | Đủ nhóm; mã liên tục |
+| BB1.5 | 10 | 100 | 40 | 15 | Đủ nhóm; mã liên tục |
+| BB1.6 | 8 | 113 | 50 | 16 | Đủ nhóm; mã liên tục |
+| BB2.1 | 10 | 164 | 68 | 19 | Đủ nhóm; mã liên tục |
+| BB2.2 | 10 | 150 | 75 | 20 | Đủ nhóm; mã liên tục |
+| BB2.3 | 10 | 137 | 80 | 24 | Đủ nhóm; mã liên tục |
+| BB2.4 | 8 | 130 | 88 | 25 | Đủ nhóm; mã liên tục |
+| BB2.5 | 8 | 104 | 80 | 23 | Đủ nhóm; mã liên tục |
+| BB2.6 | 6 | 89 | 60 | 18 | Đủ nhóm; mã liên tục |
+| BB2.7 | 4 | 61 | 55 | 15 | Đủ nhóm; mã liên tục |
+| BB2.8 | 6 | 71 | 55 | 16 | Đủ nhóm; mã liên tục |
+| **Tổng** | **122** | **1.407** | **755** | **206 mã** | **14/14 tệp** |
+
+Số tiêu chí là số mã định danh BBxx-GG-CC duy nhất trong từng tệp, không phải số nhóm hay số dòng đề mục. Số SOP là số mã SOPxx-NN được tìm thấy. Các mã được nhắc lại trong đoạn giải thích không tính thành tiêu chí mới.
+
+## 3. Kết quả kiểm tra cấu trúc
+
+### 3.1. Số nhóm
+
+Số nhóm từng bộ khớp bảng ma trận:
+- BB1.1: 10; BB1.2: 10; BB1.3: 8; BB1.4: 8; BB1.5: 10; BB1.6: 8.
+- BB2.1: 10; BB2.2: 10; BB2.3: 10; BB2.4: 8; BB2.5: 8; BB2.6: 6; BB2.7: 4; BB2.8: 6.
+
+Việc khớp số nhóm mới xác nhận tính nhất quán cấu trúc với bảng ma trận; chưa chứng minh từng tiêu chí đã trùng khớp nguyên văn với từng dòng của biểu mẫu/hướng dẫn chính thức.
+
+### 3.2. Mã tiêu chí và kiểm thử
+
+- Không phát hiện mã tiêu chí trùng trong cùng một bộ.
+- Không phát hiện khoảng trống số thứ tự tiêu chí trong từng nhóm.
+- Các mã kiểm thử từ T01 đến T20/T24/T28/T32/T40/T50/T68/T75/T80/T88/T80/T60/T55/T55 liên tục theo số lượng tương ứng trong bảng.
+- BB2.1 có các mã tiêu chí được nhắc lại ở đoạn giải thích ranh giới nghiệp vụ (ví dụ nhắc các mã tiêu chí kiểm tra thú y và dấu/tem); đây là tham chiếu đến tiêu chí đã có, không phải tiêu chí trùng trong bảng. Khi xuất dữ liệu cấu hình phải chỉ nạp mỗi mã một lần.
+
+### 3.3. SOP
+
+BB1.1, BB1.2, BB1.3 có mục “Luồng thao tác” hoặc nội dung trình tự xử lý nhưng chưa có mã SOP và bảng SOP độc lập. Cần chuẩn hóa để người dùng có thể truy vết nhiệm vụ → bước → đầu vào → thao tác → điều kiện dừng → sản phẩm đầu ra → người xác nhận.
+
+BB1.4–BB2.8 đã có mã SOP liên tục; vẫn cần rà soát tính tương thích với 14 nhiệm vụ NV-01..NV-14 dùng chung, tránh mỗi mẫu tạo một quy trình riêng mâu thuẫn với SOP lõi.
+
+## 4. Phát hiện cần xử lý
+
+### AUD-01 — Chuẩn hóa SOP cho BB1.1, BB1.2, BB1.3
+
+- Mức độ: Trung bình; cần xử lý trước khi thiết kế cấu hình.
+- Hiện trạng: có luồng thao tác nhưng chưa có mã SOP độc lập, trong khi 11 bộ còn lại đã có.
+- Rủi ro: khó lập ma trận truy vết và kiểm thử thống nhất; người phát triển có thể hiểu các bước theo cách khác nhau.
+- Khắc phục: tạo SOP mã BB11-SOP-01... hoặc thống nhất định dạng SOP11-01...; tương tự BB12 và BB13. Mỗi bước phải có đầu vào, người thực hiện, thao tác, quy tắc, điều kiện dừng, đầu ra, nhật ký và test liên quan.
+
+### AUD-02 — Kiểm tra lại nguyên văn từng tiêu chí với biểu mẫu chính thức
+
+- Mức độ: Cao; là điều kiện trước khi phê duyệt bộ quy tắc.
+- Hiện trạng: đã kiểm tra số nhóm, mã và cấu trúc; chưa thực hiện đối chiếu từng dòng của 14 mẫu và phần hướng dẫn với bản Công báo/PDF gốc trong cùng một bảng line-by-line.
+- Rủi ro: tiêu chí phân rã có thể thiếu ý, thêm yêu cầu ngoài mẫu, gộp hai yêu cầu khác nhau hoặc diễn giải không đúng phạm vi.
+- Khắc phục: lập bảng đối chiếu cho từng mẫu gồm: số thứ tự dòng mẫu gốc, nguyên văn, tiêu chí nguyên tử tương ứng, phần hướng dẫn, bằng chứng, cách đánh giá, điều kiện không áp dụng, người xác nhận. Không dùng số lượng tiêu chí nguyên tử để thay thế số chỉ tiêu chính thức.
+
+### AUD-03 — Khóa căn cứ kỹ thuật theo sản phẩm, công đoạn và thời điểm
+
+- Mức độ: Cao.
+- Hiện trạng: nhiều tài liệu đã có cảnh báo không hardcode ngưỡng chung, nhưng các mục pháp lý cần khóa vẫn là danh sách việc phải xác minh, không phải thư viện QCVN/TCVN đã được duyệt.
+- Rủi ro: sai ngưỡng nước, vi sinh, hóa học, nhiệt độ, phụ gia, thuốc thú y, thời gian lưu hồ sơ hoặc tiêu chuẩn áp dụng.
+- Khắc phục: lập sổ đăng ký căn cứ với mã văn bản, điều/khoản/phụ lục, cơ quan ban hành, nguồn chính thức, ngày hiệu lực, ngày hết hiệu lực, điều khoản chuyển tiếp, sản phẩm/công đoạn/phạm vi, tiêu chí được dẫn chiếu và người duyệt.
+
+### AUD-04 — Xử lý mâu thuẫn dữ liệu thành phần hồ sơ TTHC 2.001827
+
+- Mức độ: Rất cao; chặn cấu hình tiếp nhận hồ sơ cho đến khi được cơ quan có thẩm quyền xác nhận.
+- Hiện trạng: Thông tư 22/2026/TT-BNNMT sửa thành phần hồ sơ theo hướng 02 thành phần: đơn đề nghị và bản thuyết minh cơ sở vật chất, trang thiết bị, dụng cụ; Quyết định 1908/QĐ-BNNMT ngày 25/05/2026 công bố TTHC. Tuy nhiên trang chi tiết TTHC trên Cổng Dịch vụ công Quốc gia tại thời điểm kiểm tra vẫn hiển thị 05 thành phần, gồm cả đăng ký kinh doanh, giấy sức khỏe và giấy tập huấn.
+- Rủi ro: phần mềm yêu cầu sai thành phần, từ chối/đề nghị bổ sung sai hoặc gây thêm giấy tờ ngoài quy định.
+- Khắc phục: không tự chọn một danh sách chỉ dựa vào giao diện cổng. Đối chiếu bản ký chính thức TT22, QĐ1908, văn bản hợp nhất và công bố TTHC/quy trình địa phương hiện hành; gửi yêu cầu xác nhận bằng văn bản đến cơ quan đầu mối quản lý TTHC nếu dữ liệu công khai chưa đồng bộ. Cấu hình phải có ngày hiệu lực và phiên bản.
+
+### AUD-05 — Xác minh thẩm quyền và quy trình nội bộ tỉnh Phú Thọ
+
+- Mức độ: Rất cao; chặn triển khai thật tại địa phương.
+- Hiện trạng: các bộ tiêu chí đều nhắc phải xác minh cơ quan có thẩm quyền, nhưng chưa có quyết định địa phương được khóa làm nguồn cấu hình chung.
+- Rủi ro: xác định sai cơ quan tiếp nhận, cơ quan thẩm quyền, đoàn thẩm định, người ký hoặc thời hạn.
+- Khắc phục: thu thập quyết định phân cấp/giao nhiệm vụ mới nhất của UBND tỉnh Phú Thọ, quy trình nội bộ TTHC 2.001827, quyết định công bố TTHC địa phương, phân công/ủy quyền và văn bản sửa đổi/thay thế; xác nhận hiệu lực tại ngày tiếp nhận và ngày thẩm định.
+
+### AUD-06 — Chuẩn hóa điều hướng cơ sở đa hoạt động/đa địa điểm
+
+- Mức độ: Cao.
+- Hiện trạng: router đã có 20 tình huống và nguyên tắc không định tuyến chỉ theo tên đăng ký; một số trường hợp nhiều công đoạn/mẫu vẫn dừng để công chức xác nhận.
+- Rủi ro: gán một mẫu cho toàn bộ cơ sở, bỏ sót công đoạn, đánh giá trùng hoặc áp đồng thời mẫu không đúng.
+- Khắc phục: bổ sung ma trận quyết định theo chủ thể × địa điểm × hoạt động × công đoạn × sản phẩm × dịch vụ thuê ngoài × trường hợp loại trừ; đầu ra cho phép nhiều mẫu ứng viên nhưng phải chỉ rõ phạm vi từng mẫu, không tự kích hoạt song song.
+
+### AUD-07 — Chuẩn hóa trường dữ liệu và truy vết bằng chứng
+
+- Mức độ: Cao.
+- Hiện trạng: các bộ có cấu trúc dữ liệu logic khác nhau; chưa có từ điển dữ liệu chung được phê duyệt.
+- Rủi ro: một khái niệm có nhiều tên/mã, bằng chứng không thống nhất, không truy được từ báo cáo về tài liệu/trang/ảnh/biên bản/tiêu chí.
+- Khắc phục: lập từ điển dữ liệu chung, mô hình liên kết hồ sơ–địa điểm–hoạt động–sản phẩm/lô–tiêu chí–căn cứ–bằng chứng–nhận xét–người xác nhận–báo cáo; chỉ đề xuất schema sau khi rà soát các bảng hiện có.
+
+## 5. Kiểm tra pháp lý TTHC và giới hạn nguồn
+
+Các nguồn đã kiểm tra:
+1. VBHN 88/2026/VBHN-TT-BNNMT ngày 21/09/2026, hợp nhất Thông tư 38/2018, 17/2024, 17/2025 và 22/2026: https://vanban.chinhphu.vn/?docid=219564&pageid=27160
+2. Thông tư 22/2026/TT-BNNMT, bản PDF được đăng trên cổng cơ quan chuyên ngành: https://qldd.mae.gov.vn/noidung/Lists/VBQPPL/Attachments/207/22-2026-TT-BNNMT.pdf
+3. Quyết định 1908/QĐ-BNNMT ngày 25/05/2026 công bố TTHC: cần đối chiếu bản ký chính thức và phụ lục TTHC.
+4. Trang chi tiết TTHC 2.001827 trên Cổng Dịch vụ công Quốc gia: https://vpcp.dichvucong.gov.vn/p/home/dvc-chi-tiet-thu-tuc-hanh-chinh.html?ma_thu_tuc=2.001827
+
+**Giới hạn xác minh:** trang Dịch vụ công Quốc gia hiện hiển thị 05 thành phần hồ sơ, không khớp nội dung sửa đổi 02 thành phần nêu tại TT22/2026 và nội dung công bố TTHC cần đối chiếu theo QĐ1908. Báo cáo này ghi nhận mâu thuẫn nguồn công khai, không tự tuyên bố hệ thống cổng đã được cập nhật hoặc xác định văn bản nào có hiệu lực cao hơn. Cần xác minh bản ký và cơ quan công bố/quản trị dữ liệu TTHC trước khi cấu hình.
+
+Điều 2 VBHN 88/2026 liệt kê các trường hợp loại trừ đối tượng chứng nhận như sản xuất ban đầu nhỏ lẻ, hoạt động không có địa điểm cố định, sơ chế nhỏ lẻ, kinh doanh nhỏ lẻ, kinh doanh thực phẩm bao gói sẵn và cơ sở có chứng nhận hệ thống thuộc danh mục còn hiệu lực. Mỗi trường hợp phải được xác minh đúng điều kiện, chủ thể, địa điểm, sản phẩm, phạm vi và hiệu lực; không suy ra miễn mọi nghĩa vụ ATTP.
+
+## 6. Các nguyên tắc bắt buộc giữ nguyên
+
+- AI không kết luận chính thức Đạt/Không đạt, không cấp/từ chối giấy, không ký hoặc phát hành văn bản hành chính.
+- Mỗi nhận xét phải gắn bằng chứng hoặc nêu rõ chưa có bằng chứng.
+- Không coi ảnh do cơ sở cung cấp là quan sát trực tiếp nếu không xác định nguồn, thời điểm và địa điểm.
+- Không tự quyết định lấy mẫu, chỉ tiêu phân tích, thời hạn khắc phục hoặc kết luận kết quả kiểm nghiệm.
+- Không hardcode một bộ QCVN/TCVN cho mọi sản phẩm/công đoạn.
+- Không tự động coi giấy đăng ký kinh doanh, giấy sức khỏe, giấy tập huấn trong mẫu cũ là thành phần hồ sơ TTHC hiện hành.
+- Không tự động kết luận trường hợp loại trừ chỉ từ tên cơ sở hoặc lời khai.
+- Bảo toàn tệp gốc, lịch sử phiên bản, người thực hiện và thời điểm xác nhận.
+
+## 7. Lộ trình khắc phục đề xuất
+
+| Thứ tự | Công việc | Sản phẩm bắt buộc | Điều kiện hoàn tất |
+|---|---|---|---|
+| 1 | Chuẩn hóa SOP BB1.1–BB1.3 | 3 bảng SOP có mã | Truy vết đủ đầu vào, thao tác, dừng, đầu ra, người xác nhận |
+| 2 | Đối chiếu nguyên văn 14 mẫu | 14 bảng line-by-line | Không thiếu/nhầm/diễn giải thêm yêu cầu ngoài căn cứ |
+| 3 | Khóa căn cứ pháp lý/kỹ thuật | Sổ đăng ký văn bản và phiên bản | Mỗi căn cứ có nguồn chính thức, hiệu lực, phạm vi, người duyệt |
+| 4 | Xử lý mâu thuẫn TTHC 2.001827 | Phiếu xác minh pháp lý/TTHC | Có văn bản hoặc xác nhận chính thức từ đầu mối có thẩm quyền |
+| 5 | Khóa thẩm quyền Phú Thọ | Bộ quyết định và quy trình nội bộ | Đúng cơ quan, người, địa bàn và ngày hiệu lực |
+| 6 | Hoàn thiện router | Ma trận định tuyến và test mở rộng | Không gán sai mẫu trong ca đa hoạt động/đa địa điểm |
+| 7 | Từ điển dữ liệu và mô hình bằng chứng | Data dictionary, mapping | Tích hợp vào dữ liệu hiện có, không tạo bảng trùng |
+| 8 | Kiểm thử tổng thể | Bộ test liên mẫu và biên bản kết quả | Đạt test chức năng, pháp lý, an toàn, truy vết và phân quyền |
+| 9 | Phê duyệt cấu hình | Quyết định/biên bản phê duyệt phiên bản | Người có thẩm quyền phê duyệt trước khi lập trình/bật chạy |
+
+## 8. Giới hạn thay đổi trong đợt kiểm toán
+
+Đợt này chỉ đọc và kiểm đếm tài liệu trên nhánh review, đồng thời tạo báo cáo kiểm toán. Không:
+- Sửa mã nguồn hoặc API;
+- Tạo/sửa schema, migration, bảng hoặc dữ liệu Supabase;
+- Thay đổi RLS, RPC, Storage hoặc secrets;
+- Thay đổi Vercel, biến môi trường hoặc Production;
+- Merge nhánh hoặc phát hành cấu hình nghiệp vụ.
+
+## 9. Kết luận
+
+Bộ tài liệu đã đạt mức **đủ độ phủ 14 mẫu và đủ cấu trúc sơ bộ để bước vào chuẩn hóa**, nhưng chưa đạt mức **được phê duyệt làm cấu hình pháp lý có thể chạy tự động**. Hai điểm chặn quan trọng nhất là đối chiếu nguyên văn mẫu/hướng dẫn và khóa căn cứ TTHC/thẩm quyền địa phương. Tiếp theo cần xử lý AUD-01 đến AUD-07 theo thứ tự ưu tiên; không chuyển sang code/schema trước khi hoàn tất các cổng phê duyệt này.
