@@ -38,7 +38,7 @@ Kết quả kiểm tra tĩnh:
 | BB2.6 | 6 | 89 | 60 | 18 | Đủ nhóm; mã liên tục |
 | BB2.7 | 4 | 61 | 55 | 15 | Đủ nhóm; mã liên tục |
 | BB2.8 | 6 | 71 | 55 | 16 | Đủ nhóm; mã liên tục |
-| **Tổng** | **122** | **1.407** | **755** | **206 mã** | **14/14 tệp** |
+| **Tổng** | **116** | **1.407** | **755** | **206 mã** | **14/14 tệp** |
 
 Số tiêu chí là số mã định danh BBxx-GG-CC duy nhất trong từng tệp, không phải số nhóm hay số dòng đề mục. Số SOP là số mã SOPxx-NN được tìm thấy. Các mã được nhắc lại trong đoạn giải thích không tính thành tiêu chí mới.
 
