@@ -12,7 +12,7 @@
 BB2.7 áp dụng để hướng dẫn thẩm định điều kiện bảo đảm ATTP đối với **cơ sở kinh doanh muối**, trọng tâm là cơ sở chuyên doanh kinh doanh muối, muối i-ốt (muối thực phẩm) và các sản phẩm muối. Mẫu nằm trong Phụ lục II Thông tư 17/2024/TT-BNNPTNT.
 
 Phải giữ đúng 4 nhóm chỉ tiêu chính thức:
-1. Địa điểm, kết cấu, bố trí cơ sở, trang thiết bị, dụng cụ kinh doanh.
+1. Địa điểm kinh doanh (bao gồm kết cấu, bố trí cơ sở, trang thiết bị, dụng cụ kinh doanh).
 2. Ghi chép và truy xuất nguồn gốc.
 3. Người trực tiếp kinh doanh.
 4. Bao gói, ghi nhãn, bảo quản, vận chuyển.
@@ -75,7 +75,7 @@ Dữ liệu OCR phải gắn với tệp gốc, trang/vị trí trích xuất v�
 ## 5. Bộ tiêu chí nguyên tử
 
 
-### Nhóm 1 — Địa điểm, kết cấu, bố trí cơ sở, trang thiết bị, dụng cụ kinh doanh
+### Nhóm 1 — Địa điểm kinh doanh (bao gồm kết cấu, bố trí cơ sở, trang thiết bị, dụng cụ kinh doanh)
 
 | Mã | Tiêu chí nguyên tử | Bằng chứng/phương pháp gợi ý |
 |---|---|---|
