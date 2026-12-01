@@ -57,7 +57,7 @@ Biểu mẫu BB1.1 chính thức có cấu trúc sau (Công báo, trang 54–58)
 
 | Mã phát hiện | Mức độ | Nội dung | Chỉnh lý bắt buộc |
 |---|---|---|---|
-| BB11-AUD-01 | Cao – lỗi tài liệu | Dẫn “Mục VIII” cho thẩm tra báo cáo khắc phục, trong khi BB1.1 là Mục VII | Sửa thành Mục VII; bổ sung test kiểm tra đúng số mục khi xuất biên bản. |
+| BB11-AUD-01 | Cao – sai khác nội tại nguồn | Mẫu BB1.1 ghi Mục VII nhưng hướng dẫn BB1.1 lại dẫn Mục VIII | Biểu mẫu điện tử phải giữ Mục VII theo mẫu; đánh dấu sai khác ở hướng dẫn nguồn, xin xác nhận/đính chính chính thức; không tự sửa bản gốc. |
 | BB11-AUD-02 | Cao – kiểm soát nghiệp vụ | Có nguy cơ bỏ cả nhóm 7/8/10 nếu cơ sở không sử dụng thuốc BVTV | Chỉ đánh dấu không áp dụng đối với tiêu chí phụ thuộc việc dùng thuốc; vẫn đánh giá chất thải/nước thải, thu hoạch/sơ chế, phân bón và truy xuất tương ứng. |
 | BB11-AUD-03 | Cao – tránh chấm trùng | Nhóm 8 có vệ sinh người lao động trong công đoạn; nhóm 9 có kiến thức, sức khỏe, vệ sinh cá nhân và nhà vệ sinh | Quy định ranh giới: nhóm 8 đánh giá thực hành trong thu hoạch/sơ chế; nhóm 9 đánh giá năng lực/sức khỏe/điều kiện vệ sinh cá nhân. Một bằng chứng có thể liên kết hai tiêu chí nhưng không tự động tạo hai lỗi giống nhau. |
 | BB11-AUD-04 | Trung bình – tránh phát sinh nghĩa vụ | BB11-05-06 về phân bón hữu cơ/chất thải hữu cơ là phân rã rộng hơn các gạch đầu dòng hướng dẫn | Gắn nhãn “tiêu chí hỗ trợ theo nguy cơ”; chỉ bật khi có vật liệu/hoạt động liên quan và phải có căn cứ pháp luật cụ thể nếu dùng làm cơ sở đánh giá Không đạt. |
@@ -81,7 +81,7 @@ Biểu mẫu BB1.1 chính thức có cấu trúc sau (Công báo, trang 54–58)
 
 | Mã kiểm thử | Tình huống | Kết quả bắt buộc |
 |---|---|---|
-| BB11-X01 | Xuất BB1.1 có phần thẩm tra khắc phục | Hiển thị đúng Mục VII, không phải Mục VIII. |
+| BB11-X01 | Xuất BB1.1 có phần thẩm tra khắc phục | Hiển thị đúng Mục VII theo biểu mẫu; đồng thời hồ sơ rà soát ghi nhận hướng dẫn nguồn đang dẫn Mục VIII. |
 | BB11-X02 | Cơ sở không dùng thuốc BVTV nhưng có nước thải và chất thải sản xuất | Chỉ tiêu phụ thuộc thuốc được đề xuất không áp dụng có xác nhận; nhóm 7 vẫn đánh giá chất thải/nước thải. |
 | BB11-X03 | Không dùng thuốc BVTV nhưng có sơ chế | Nhánh thời gian cách ly được bỏ qua có xác nhận; nước sơ chế, bao bì, thiết bị, vệ sinh vẫn đánh giá. |
 | BB11-X04 | Nhóm 8 ghi nhận công nhân không rửa tay; nhóm 9 có nội dung vệ sinh cá nhân | Liên kết cùng bằng chứng nhưng không tự nhân đôi lỗi; Đoàn xác định nhóm đánh giá và diễn giải. |
