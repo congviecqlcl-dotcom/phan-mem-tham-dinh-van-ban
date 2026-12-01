@@ -180,3 +180,19 @@ Kết quả cập nhật:
 **Điều chỉnh ưu tiên:** AUD-04/AUD-05 không còn là “chưa tìm thấy căn cứ”; chuyển thành “đã xác định căn cứ nền, còn điểm đồng bộ/xác nhận thực thi”. Không được coi hai vấn đề này đã đóng hoàn toàn cho tới khi kiểm tra quy trình điện tử và phân công thực tế của tỉnh.
 
 Chi tiết và nguồn được ghi tại phiếu chuyên đề nói trên. Không có thay đổi mã nguồn, schema, Supabase, Vercel hoặc Production.
+
+
+## Cập nhật kiểm toán chuyên sâu BB1.2 – 01/12/2026
+
+Đã hoàn thành đối chiếu mẫu BB1.2 và hướng dẫn chính thức với toàn bộ 72 tiêu chí nguyên tử trong `ATTP-V1-BB1.2-programmable-criteria.md`.
+
+- Tài liệu chi tiết: `docs/product/ATTP-V1-BB1.2-line-by-line-crosswalk.md`.
+- Kết quả: 10/10 nhóm chính thức có đối ứng; đã lập bảng kiểm tra riêng cho 72/72 mã tiêu chí; ghi nhận 10 phát hiện BB12-AUD-01..10 và 12 kiểm thử bổ sung BB12-X01..X12.
+- Phát hiện ưu tiên cao:
+  1. Bổ sung cổng sàng lọc cơ sở sản xuất ban đầu nhỏ lẻ/ngoại lệ chứng nhận trước khi định tuyến BB1.2.
+  2. Tránh đánh giá trùng sự kiện vật nuôi chết/chất thải giữa nhóm 6 và nhóm 7.
+  3. QCVN 01-39:2011/BNNPTNT còn được Cục Thú y liệt kê là còn hiệu lực, nhưng phạm vi quy chuẩn là nước dùng trong chăn nuôi gia súc, gia cầm tại cơ sở chăn nuôi tập trung; không áp dụng máy móc cho mọi cơ sở/loài/quy mô.
+  4. Tách thông tin Mục II của biên bản khỏi thành phần hồ sơ TTHC phải nộp.
+  5. Làm rõ phạm vi đối tượng khám sức khỏe/tập huấn giữa trường thông tin trong mẫu và hướng dẫn nhóm 9.
+- Kết luận: BB1.2 đạt về cấu trúc 10 nhóm; chưa đạt điều kiện khóa cấu hình chạy thật. Các tiêu chí nguyên tử là lớp phân rã nghiệp vụ, không phải 72 nghĩa vụ pháp lý độc lập.
+- Không thay đổi mã nguồn, schema, Supabase, Vercel hoặc Production.
