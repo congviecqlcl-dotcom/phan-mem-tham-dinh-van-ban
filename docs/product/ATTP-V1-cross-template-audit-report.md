@@ -196,3 +196,17 @@ Chi tiết và nguồn được ghi tại phiếu chuyên đề nói trên. Khô
   5. Làm rõ phạm vi đối tượng khám sức khỏe/tập huấn giữa trường thông tin trong mẫu và hướng dẫn nhóm 9.
 - Kết luận: BB1.2 đạt về cấu trúc 10 nhóm; chưa đạt điều kiện khóa cấu hình chạy thật. Các tiêu chí nguyên tử là lớp phân rã nghiệp vụ, không phải 72 nghĩa vụ pháp lý độc lập.
 - Không thay đổi mã nguồn, schema, Supabase, Vercel hoặc Production.
+
+
+## 5. Cập nhật BB1.3 — đối chiếu từng dòng mẫu và hướng dẫn (01/12/2026)
+
+Đã bổ sung tài liệu `docs/product/ATTP-V1-BB1.3-line-by-line-crosswalk.md` sau khi kiểm tra nhánh và xác nhận trước đó chưa có tệp này.
+
+- Đối chiếu mẫu BB1.3 và hướng dẫn tại Phụ lục II TT17/2024/TT-BNNPTNT, Công báo Chính phủ trang 84–90.
+- Kiểm đếm trực tiếp 67 mã tiêu chí duy nhất trong bộ BB1.3 hiện có, phân bổ 6/8/8/10/11/8/6/10; khớp 8 nhóm chính thức.
+- Bổ sung bảng ánh xạ từng mã tiêu chí với nhóm, bằng chứng và điểm dừng; làm rõ 67 mã là phân rã thao tác, không phải 67 nghĩa vụ pháp lý độc lập.
+- Ghi nhận 10 phát hiện BB13-AUD-01..10: tiêu chí bổ trợ có nguy cơ bị hiểu thành nghĩa vụ mới; điều kiện thời gian ngừng thuốc; yêu cầu sức khỏe hàng năm; nội dung đào tạo/vệ sinh bổ trợ; chất thải; truy xuất; tham chiếu Điều 36 khoản 1 điểm đ ở nhóm 7; đánh số Mục VIII; phân biệt hồ sơ TTHC với tài liệu kiểm tra; không tự đặt ngưỡng nước/khoảng cách.
+- Bổ sung 10 test BB13-X01..X10 để kiểm soát việc áp dụng sai tiêu chí, căn cứ và biểu mẫu.
+- Kết luận BB1.3: đạt cấu trúc và truy vết cấp nhóm; **chưa đủ điều kiện khóa cấu hình chạy thật** cho đến khi các phát hiện được chuyên gia pháp lý/chuyên môn xác minh.
+
+SHA tệp đối chiếu sau khi fetch xác minh: `7d39907f24987bba981693d74e5ac65822a3759e`.
