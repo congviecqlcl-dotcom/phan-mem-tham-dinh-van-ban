@@ -210,3 +210,17 @@ Chi tiết và nguồn được ghi tại phiếu chuyên đề nói trên. Khô
 - Kết luận BB1.3: đạt cấu trúc và truy vết cấp nhóm; **chưa đủ điều kiện khóa cấu hình chạy thật** cho đến khi các phát hiện được chuyên gia pháp lý/chuyên môn xác minh.
 
 SHA tệp đối chiếu sau khi fetch xác minh: `7d39907f24987bba981693d74e5ac65822a3759e`.
+
+
+## 6. Cập nhật BB1.4 — đối chiếu biểu mẫu tàu cá (01/12/2026)
+
+Đã kiểm tra nhánh và xác nhận chưa có tệp `ATTP-V1-BB1.4-line-by-line-crosswalk.md`; đã tạo tài liệu đối chiếu mới và kiểm đếm lại bộ tiêu chí nguồn.
+
+- Đối chiếu BB1.4 và hướng dẫn chính thức tại Phụ lục II TT17/2024/TT-BNNPTNT; xác nhận phạm vi tàu cá có chiều dài lớn nhất từ 15 m trở lên.
+- Kiểm đếm 87 mã tiêu chí duy nhất, phân bổ 9/7/18/10/7/6/22/8; 32 test và 15 bước SOP trong tài liệu nguồn.
+- Ánh xạ toàn bộ 87 mã về 8 nhóm chính thức; nhấn mạnh 87 mã là phân rã thao tác, không phải 87 nhóm hoặc nghĩa vụ pháp lý độc lập.
+- Ghi nhận 13 phát hiện BB14-AUD-01..13: ngưỡng 15 m; điều kiện theo thiết bị/phương thức bảo quản; giá trị -18°C và ±3°C trong hướng dẫn; nước/nước đá; tác nhân lạnh/nước muối; sức khỏe thuyền viên; tách hồ sơ TTHC; thời hạn lưu hồ sơ; ranh giới ATTP với đăng kiểm/IUU; cập nhật Luật Thủy sản từ 01/01/2027; thẩm quyền địa phương/tàu ngoài tỉnh; lấy mẫu.
+- Bổ sung 24 kiểm thử BB14-X01..X24 để kiểm soát phạm vi, bằng chứng, định tuyến, phiên bản pháp luật và giới hạn AI.
+- Kết luận: BB1.4 đạt cấu trúc và ánh xạ nghiệp vụ ở vòng 1; **chưa đủ điều kiện khóa cấu hình chạy thật** cho đến khi xác minh các căn cứ kỹ thuật, y tế, lưu hồ sơ và thẩm quyền.
+
+SHA tệp đối chiếu sau fetch xác minh: `274c6a681c7ae435848d2606ab6b62b61a230456`.
