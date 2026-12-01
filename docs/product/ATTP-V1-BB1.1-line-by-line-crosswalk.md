@@ -49,7 +49,7 @@ Biểu mẫu BB1.1 chính thức có cấu trúc sau (Công báo, trang 54–58)
 6. **Mục VI – Ý kiến đại diện cơ sở**, thông tin lập số bản và chữ ký của đại diện cơ sở/Trưởng đoàn.
 7. **Mục VII – Thẩm tra báo cáo khắc phục:** chỉ áp dụng khi có điểm không phù hợp có thể khắc phục trong thời hạn phải cấp Giấy chứng nhận và cơ sở đã gửi báo cáo khắc phục.
 
-**Lỗi xác định được:** Trong tài liệu lập trình BB1.1 hiện có, phần nguyên tắc ghi biên bản ghi “Mục VIII. Thẩm tra báo cáo khắc phục”. Mẫu BB1.1 chính thức đánh số phần này là **Mục VII**. Phải sửa tất cả tham chiếu “Mục VIII” trong tài liệu BB1.1 thành “Mục VII”; không được sao chép cách đánh số của mẫu khác.
+**Sai khác nội tại của tài liệu nguồn cần ghi nhận:** Mẫu BB1.1 chính thức đánh số phần thẩm tra báo cáo khắc phục là **Mục VII** (Công báo, trang 58). Tuy nhiên, phần hướng dẫn BB1.1 lại ghi “Mục VIII. Thẩm tra báo cáo khắc phục” (trang 59). Đây là sai khác giữa biểu mẫu và hướng dẫn gốc, không phải lỗi trong bản đặc tả lập trình hiện tại. Khi dựng biểu mẫu điện tử BB1.1 phải giữ đúng cấu trúc mẫu là Mục VII; đồng thời ghi chú sai khác của hướng dẫn và đề nghị cơ quan chuyên môn xác nhận/đính chính. Không tự sửa văn bản nguồn.
 
 **Yêu cầu bổ sung cho đặc tả:** Bộ tiêu chí hiện tập trung vào 62 tiêu chí nguyên tử nhưng cần có bảng ánh xạ rõ các trường dữ liệu Mục I, III, IV, V, VI, VII vào quy trình. Các mục này không được xem là tiêu chí ATTP thứ 11 trở đi; chúng là cấu trúc biên bản, dữ liệu thủ tục và bước xử lý kết quả.
 
