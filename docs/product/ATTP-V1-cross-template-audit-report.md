@@ -534,3 +534,16 @@ Trạng thái sau cập nhật:
 - Đã có đủ tài liệu để trình xem xét 07 quyết định ở mức hồ sơ dự thảo.
 - Chưa có DEC nào được phê duyệt; chưa chạy 10 ca test; hồ sơ cơ sở thực tế vẫn G0.
 - Không thay đổi code/API/schema/migration, Supabase, Vercel, secrets hoặc Production.
+
+
+## 14.9. Rà soát mức sẵn sàng trình phê duyệt BB2.6 (02/12/2026)
+
+Kiểm tra lại cây Git xác nhận đã có sổ đăng ký quyết định tại mục 14.8; chưa có hồ sơ ghi nhận phê duyệt DEC-01..DEC-07 hoặc bằng chứng cho thấy các cổng môi trường, mapping dữ liệu, phân quyền/audit trail và thực thi test đã hoàn tất.
+
+Đã hoàn thiện tài liệu `ATTP-V1-BB2.6-decision-register-and-approval-pack.md` bằng mục 9 — Phiếu tự kiểm tra mức sẵn sàng trước khi trình phê duyệt:
+- Xác nhận đặc tả, báo cáo readiness và bộ dữ liệu giả lập đã có trong repo.
+- Đánh dấu rõ bằng chứng môi trường test cô lập, mapping dữ liệu hiện hữu, ma trận quyền/audit trail, đề xuất kỹ thuật, log thực thi và biên bản nghiệm thu chưa có trong hồ sơ đã kiểm tra.
+- Xác định DEC-01 là nội dung có thể trình xin ý kiến trước; DEC-02/03/05 cần bằng chứng khảo sát; DEC-04 cần đề xuất kỹ thuật riêng; DEC-07 chỉ được quyết định sau thực thi.
+- Không coi thiếu tài liệu trong repo là bằng chứng chắc chắn rằng hoạt động chưa từng diễn ra ở nơi khác; trạng thái được giới hạn là “chưa có trong hồ sơ đã kiểm tra”.
+
+Kết luận: đã hoàn thiện bước chuẩn bị hồ sơ trình duyệt ở mức tài liệu. Chưa có quyết định nào được xác nhận là đã phê duyệt; chưa chạy test, chưa thay đổi code/API/schema, Supabase, Vercel hoặc Production. Hồ sơ cơ sở thực tế vẫn G0.
