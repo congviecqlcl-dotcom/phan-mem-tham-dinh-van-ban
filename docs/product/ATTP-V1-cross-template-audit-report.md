@@ -260,4 +260,4 @@ SHA tệp đối chiếu sau khi fetch xác minh: `e7051c01c259d594b11496c61a3c3
 - Kết luận: BB1.6 đạt cấu trúc 8 nhóm và ánh xạ vòng 1; **chưa đủ điều kiện khóa cấu hình chạy thật** do còn thiếu các nội dung nhóm 8, cần chỉnh câu chữ vệ sinh cá nhân, phân lớp tiêu chí bổ trợ, chống chấm trùng và khóa căn cứ nước/nước đá, sức khỏe.
 - Không thay đổi code, API, schema, Supabase, Vercel, môi trường triển khai hoặc Production.
 
-SHA tệp đối chiếu sau khi fetch xác minh: `f4499205fc60a788bfa5a35b853af99632cf3c23`.
+SHA tệp đối chiếu sau khi fetch xác minh: `5a4d715bf6417ac0b5a42ab75138842ccff8a658`.
