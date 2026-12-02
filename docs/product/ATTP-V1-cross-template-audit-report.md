@@ -498,3 +498,20 @@ Chưa tìm thấy mã định danh BB2.6/SIMULATED hoặc ca kiểm thử SIM-TE
 - Trạng thái hồ sơ cơ sở thực tế tiếp tục G0; không thay đổi code/API/schema, Supabase, Vercel hoặc Production.
 
 Commit tạo báo cáo readiness: `974ad281e1ad0c197124f869e23ac686a903e5fc`.
+
+
+## 14.7. Đặc tả kiểm thử tích hợp BB2.6 (02/12/2026)
+
+Kiểm tra lại cây thư mục xác nhận trước đó chưa có đặc tả kiểm thử tích hợp BB2.6. Đã đọc lại báo cáo readiness, bộ dữ liệu SIMULATED, phiếu định danh, phiếu tiếp nhận, crosswalk, bộ tiêu chí và các tệp mã nguồn liên quan trước khi lập đặc tả.
+
+Đã tạo:
+- `docs/product/ATTP-V1-BB2.6-integration-test-specification.md`.
+- Đặc tả luồng mục tiêu 12 bước; phân biệt rõ luồng mục tiêu với chức năng hiện có.
+- Mô hình dữ liệu logic (không phải schema triển khai), trạng thái dữ liệu/hồ sơ, Human-gate và nhật ký.
+- Ma trận điều kiện chấp nhận cho 10 ca SIM-TEST-01..10; quy tắc PASS/FAIL/BLOCKED/NOT_RUN.
+- Yêu cầu cách ly SIMULATED ở môi trường, API và đầu ra; nếu chưa chứng minh cách ly thì không nạp dữ liệu vào hệ thống có hồ sơ thật.
+- Kế hoạch T0–T7, tiêu chí nghiệm thu, 7 quyết định cần phê duyệt và danh sách rủi ro.
+- Ghi nhận hiện trạng mã nguồn được đọc: luồng DocumentAuditor hiện có là xử lý tài liệu tổng quát qua `/api/parse-document` và `/api/audit-document`; chưa chứng minh có phân hệ BB2.6 quản lý cơ sở/SKU/bằng chứng. Không suy diễn các chức năng dùng chung là đã đáp ứng nghiệp vụ BB2.6.
+- Trạng thái đặc tả: DỰ THẢO, chưa có phê duyệt DEC-01..07; chưa chạy test, chưa thay đổi code/API/schema, Supabase, Vercel hoặc Production. Hồ sơ cơ sở thực tế vẫn G0.
+
+Commit tạo đặc tả: `0ce9c4b65ebe56ae8152a4777fcab6499e1afc0b`.
