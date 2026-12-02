@@ -246,13 +246,13 @@ Không đưa secret, mật khẩu, token, dữ liệu cá nhân hoặc hồ sơ 
 
 | Mã | Trạng thái | Ghi chú |
 |---|---|---|
-| DEC-01 | CHỜ XEM XÉT | Chưa có ý kiến/phê duyệt |
-| DEC-02 | CHỜ XEM XÉT | Chưa xác nhận môi trường test cô lập |
-| DEC-03 | CHỜ XEM XÉT | Mô hình chỉ ở mức logic; chưa có mapping được duyệt |
-| DEC-04 | CHƯA ĐƯỢC PHÉP TRIỂN KHAI | Chưa có đề xuất kỹ thuật riêng và phê duyệt |
-| DEC-05 | CHỜ XEM XÉT | Chưa xác minh đầy đủ phân quyền/audit trail |
-| DEC-06 | CHỜ XEM XÉT | Dataset vẫn chỉ là tài liệu giả lập |
-| DEC-07 | CHƯA ĐỦ ĐIỀU KIỆN | Chưa chạy test, chưa có bằng chứng nghiệm thu |
+| DEC-01 | CHỜ XEM XÉT | Phiếu trình vẫn là dự thảo; chưa tìm thấy quyết định/biên bản phê duyệt trong repository |
+| DEC-02 | CHƯA ĐỦ BẰNG CHỨNG | Chưa xác minh project/môi trường test cô lập; chưa truy vấn catalog hiện hành |
+| DEC-03 | ĐÃ CÓ MAPPING TÀI LIỆU Ở MỨC LOGIC/REPOSITORY; CHƯA CÓ MAPPING VẬT LÝ ĐƯỢC DUYỆT | Báo cáo mapping chỉ khảo sát tĩnh; chưa có catalog Supabase được xác minh |
+| DEC-04 | CHƯA ĐƯỢC PHÉP TRIỂN KHAI | Dự thảo phương án kỹ thuật không thay thế phê duyệt riêng; không sửa code/API/schema |
+| DEC-05 | CHƯA ĐỦ BẰNG CHỨNG | Chưa xác minh Auth/API/RLS/GRANT/RPC/Storage và audit trail thực tế |
+| DEC-06 | CHỜ XEM XÉT | Bộ SIM-BB2.6-001 chưa có quyết định phê duyệt; chưa có manifest/hash cho thực thi |
+| DEC-07 | CHƯA ĐỦ ĐIỀU KIỆN | 10 ca vẫn NOT_RUN; chưa có log và bằng chứng nghiệm thu |
 
 ## 8. Kết luận
 
