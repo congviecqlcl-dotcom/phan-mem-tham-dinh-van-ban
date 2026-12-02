@@ -261,3 +261,23 @@ SHA tệp đối chiếu sau khi fetch xác minh: `e7051c01c259d594b11496c61a3c3
 - Không thay đổi code, API, schema, Supabase, Vercel, môi trường triển khai hoặc Production.
 
 SHA tệp đối chiếu sau khi fetch xác minh: `5a4d715bf6417ac0b5a42ab75138842ccff8a658`.
+
+
+## 9. Cập nhật BB2.1 — đối chiếu cơ sở giết mổ động vật tập trung (02/12/2026)
+
+Đã kiểm tra nhánh và xác nhận trước đó **chưa có** `ATTP-V1-BB2.1-line-by-line-crosswalk.md`; đã tạo tài liệu đối chiếu mới.
+
+- Tài liệu chi tiết: `docs/product/ATTP-V1-BB2.1-line-by-line-crosswalk.md`.
+- Nguồn mẫu/hướng dẫn: TT17/2024/TT-BNNPTNT, Phụ lục II, BB2.1; Công báo 1327+1328, mẫu trang 41–47, hướng dẫn trang 48–64.
+- Kiểm đếm bộ tiêu chí nguồn: 164 mã duy nhất, phân bổ 8/45/13/14/13/15/15/15/12/14; 68 test BB21-T01..T68; 19 SOP SOP21-01..SOP21-19. Cấu trúc khớp 10 nhóm chính thức.
+- Đã đối chiếu 164/164 mã với 10 nhóm, phân lớp yêu cầu gốc/phân rã/có điều kiện/bằng chứng hỗ trợ/router; 164 mã không đồng nghĩa 164 nghĩa vụ pháp lý độc lập.
+- Ghi nhận 16 phát hiện BB21-AUD-01..16 và 28 kiểm thử bổ sung BB21-X01..X28.
+- Phát hiện logic cần sửa: BB21-02-17 phải thể hiện rõ yêu cầu **không** bố trí hệ thống uống nước cưỡng bức; BB21-02-02 là lựa chọn thay thế “hố sát trùng đạt kích thước tối thiểu **hoặc** phương tiện khử trùng người và xe”, không bắt buộc đồng thời.
+- Các mốc về độ dốc cầu dẫn, diện tích nhốt giữ theo loài/trọng lượng, chiều cao khu vực, khoảng cách thân thịt, ánh sáng, nhiệt độ kho và mức vi sinh bề mặt phải được điều kiện hóa theo đúng loài/công đoạn/loại kho/phương pháp đo; không áp dụng đồng loạt.
+- **TT49/2026/TT-BNNMT** ban hành 31/10/2026, đăng Công báo 17/11/2026, có hiệu lực **15/12/2026**. Từ ngày này, văn bản bãi bỏ TT09/2016, TT10/2022, TT15/2024 và Điều 24 TT09/2025 theo Điều 18; Điều 17 có quy định chuyển tiếp riêng cho dấu, tem/bao bì in tem, giấy xác nhận tập huấn và quyết định/kế hoạch đã ban hành. Không áp dụng sớm, không hồi tố và không coi TT49 tự động thay mẫu BB2.1.
+- Phải tách BB2.1 thẩm định điều kiện cơ sở với kiểm soát giết mổ/kiểm tra VSTY: kiểm tra trước/sau giết mổ, quyết định cho phép giết mổ, xử lý động vật/sản phẩm, đóng dấu và cấp tem thuộc nhân viên thú y/cơ quan có thẩm quyền; AI chỉ đối chiếu hồ sơ và bằng chứng, không thực hiện nghiệp vụ này.
+- TT49 Điều 3 định nghĩa ca/ngày/lô giết mổ và điều kiện nhân viên thú y; Điều 5–8 quy định kiểm soát trước/sau giết mổ; Điều 9–10 quy định dấu/tem, kể cả tem điện tử; Điều 11 quy định lưu trữ/chia sẻ thông tin và dẫn chiếu pháp luật lưu trữ/giao dịch điện tử. Không tự đặt thời hạn lưu theo số năm.
+- Kết luận: BB2.1 đạt cấu trúc 10 nhóm và ánh xạ vòng 1; **chưa đủ điều kiện khóa cấu hình chạy thật** do còn phải sửa logic, tách quyền thú y, quản lý phiên bản TT49, xác minh QCVN 01-150 và các căn cứ kỹ thuật, thẩm quyền địa phương.
+- Không thay đổi code, API, schema, Supabase, Vercel, môi trường triển khai hoặc Production.
+
+SHA tệp đối chiếu sau khi fetch xác minh sẽ được ghi nhận tại bước xác minh bên dưới.
