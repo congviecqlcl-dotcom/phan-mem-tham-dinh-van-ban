@@ -3,7 +3,7 @@
 - Ngày rà soát: 02/12/2026
 - Repository: `congviecqlcl-dotcom/phan-mem-tham-dinh-van-ban`
 - Nhánh rà soát: `safety-review/attp-audit-hardening`
-- HEAD tại thời điểm rà soát: `be4dd6fb3097593d7d52cdef2eddc8e5c9cd19df`
+- HEAD trước khi bổ sung mục 15: `aacc5acf8de5d75fe214c5f49a256b9431197c72`
 - Phạm vi: toàn bộ cây repository (80 tệp tại thời điểm rà soát), nhóm tài liệu sản phẩm, 14 mẫu BB, SOP, hồ sơ pháp lý/TTHC, hồ sơ bảo mật, thiết kế dữ liệu/quyền và hồ sơ BB2.6.
 - Trạng thái: **SỔ ĐIỀU PHỐI TỔNG HỢP — DỰ THẢO QUẢN TRỊ; KHÔNG PHẢI PHÊ DUYỆT TRIỂN KHAI**.
 
@@ -599,3 +599,93 @@ Việc tiếp theo:
 - Không promote V2 lên Production hoặc đổi alias/domain chỉ dựa trên việc Preview READY.
 
 **Không thực hiện:** không mở/bypass Preview SSO; không sửa Vercel project/env/domain/protection; không deploy/promote/rollback; không truy vấn Supabase; không thay đổi Production.
+
+
+## 15. Rà soát chỉ đọc Supabase và đối chiếu môi trường (02/12/2026)
+
+### 15.1. Phạm vi và nhận diện dự án
+
+Đã khảo sát danh sách Supabase projects, project đang hoạt động, catalog PostgreSQL, migrations, RLS policies, grants, views, functions, Storage bucket, Edge Functions và security/performance issues. Chỉ sử dụng truy vấn đọc; không đọc nội dung hồ sơ/tệp nghiệp vụ, không sửa dữ liệu, schema, policy, secrets hoặc cấu hình.
+
+Các dự án Supabase trả về trong tổ chức:
+- `cong-chuc-tham-dinh-attp-dev`: project ref `nresxqsvdhzqoetsvhhr`, khu vực `ap-southeast-1`, trạng thái `ACTIVE_HEALTHY`, PostgreSQL 17.11.
+- `chicuc-ttbvtv-phutho-dev`: project ref `otcrfmcivouxzdyqpeph`, trạng thái `INACTIVE`.
+- `doanh-nghiep-dien-tu-dev`: project ref `gbhobsuefwzftfzlysbo`, trạng thái `INACTIVE`.
+- Project cũ `congviecqlcl-dotcom's Project`: ref `ntzasmbneppshhijecyw`, trạng thái `INACTIVE`.
+
+Project `cong-chuc-tham-dinh-attp-dev` có cấu trúc bảng, migrations và nhóm bảng hồ sơ ATTP phù hợp với phạm vi DocuGuard V2. Đây là **ứng viên Supabase DEV có khả năng liên quan cao**, nhưng chưa xác nhận tuyệt đối là database mà V2 Preview đang kết nối: các biến `SUPABASE_URL`, `VITE_SUPABASE_URL`, key tương ứng trên Vercel chỉ được đọc metadata ở chế độ không giải mã; không lấy/ghi lộ giá trị secret để so sánh. Metadata hiện thấy các biến Supabase ở target Preview, không có bằng chứng tương đương về Production. Không được suy luận Production đang dùng project DEV.
+
+### 15.2. Đối chiếu Vercel và nhánh
+
+- Vercel project `phan-mem-tham-dinh-van-ban`, ID `prj_Hr9W88C9hproqcHfYwLS8plQQtRT`, liên kết repository `congviecqlcl-dotcom/phan-mem-tham-dinh-van-ban`.
+- Metadata biến môi trường Supabase đang hiển thị các target Preview; giá trị được giữ kín. Không giải mã service-role key.
+- Production vẫn ở `main@695d3386b83cd7029ded4cadac193b56679ddb5f`, deployment `dpl_GHcx8tq59AR5YZq3ZF6vgdn4orU8`, trạng thái READY.
+- V2 Preview ở `feature/docuguard-v2-hardening@417cd5233ac0ee8709d6cb33aa5d5a0d615a91bc`, deployment `dpl_AM84KuWveHpgMzSZu7d94K83EKwr`, trạng thái READY.
+- Preview mới nhất của nhánh rà soát là `safety-review/attp-audit-hardening@aacc5acf8de5d75fe214c5f49a256b9431197c72`, deployment `dpl_5g7M4Srw5xheALZUyfgauMeYkr4x`, trạng thái READY. Đây là Preview tài liệu, không phải V2.
+
+### 15.3. Snapshot cấu trúc cơ sở dữ liệu
+
+Trên project `nresxqsvdhzqoetsvhhr`:
+- 64/64 bảng trong schema `public` đã bật RLS.
+- 73 policy trên 64 bảng.
+- 47 migration records.
+- 8 hàm trong schema `public`; 3 hàm có `SECURITY DEFINER`.
+- 6 view; cả 6 có `security_invoker=true`, không cấp SELECT cho `anon`.
+- 1 bucket `attp-dossiers-private`, private, giới hạn tệp 25 MiB.
+- 2 Storage policies được ghi nhận: authenticated SELECT và INSERT có điều kiện theo hồ sơ; không thấy policy UPDATE/DELETE.
+- Không có Edge Function; không có Supabase development branch.
+
+Bật RLS trên tất cả bảng là điểm tích cực nhưng không đủ kết luận an toàn; phải xét đồng thời GRANT, policy, function execution và quyền Storage.
+
+### 15.4. Phát hiện bảo mật cần xử lý trước kiểm thử tích hợp
+
+**DB-SEC-01 — Helper vai trò không có quyền EXECUTE cho authenticated (CHẶN kiểm thử nghiệp vụ có xác thực):**
+- Hàm `public.has_app_role(text[])` là SECURITY DEFINER; catalog routine privileges chỉ ghi EXECUTE cho `postgres` và `service_role`, không có `authenticated`.
+- Nhiều RLS policies của nhân sự gọi trực tiếp `has_app_role(...)`.
+- Đây là dấu hiệu có khả năng gây lỗi quyền khi role authenticated truy vấn các bảng dùng helper. Cần kiểm chứng bằng test JWT thật trên môi trường cô lập; không tự cấp quyền hoặc sửa policy trong đợt kiểm toán.
+
+**DB-SEC-02 — RPC làm mới dữ liệu có thể gọi bởi anon (CAO, cần xác minh ý định):**
+- `refresh_lot_balance_assessment` và `refresh_traceability_chain_gate` là SECURITY INVOKER nhưng catalog ghi EXECUTE cho `anon` và `authenticated`.
+- Chưa có bằng chứng đây là chủ đích công khai. RLS có thể tiếp tục hạn chế dữ liệu, nhưng việc để anon gọi RPC xử lý là quyền rộng không cần thiết nếu chức năng chỉ dành cho công chức/backend.
+- Đề nghị rà soát mục đích, giới hạn tần suất và kiểm tra toàn bộ tác động phụ trước khi quyết định thu hẹp EXECUTE.
+
+**DB-SEC-03 — Hàm review chứng cứ có tham chiếu cột không tồn tại (CAO, lỗi tiềm ẩn):**
+- `record_finding_support_link_review` là SECURITY DEFINER; không cấp EXECUTE cho anon/authenticated (đang bị khóa phía client).
+- Thân hàm JOIN `app_users au` bằng `au.id` và lọc `au.auth_user_id`; catalog hiện tại của `public.app_users` chỉ có `user_id, display_name, is_active, created_at`.
+- Khi hàm được gọi theo đường backend/service role, phần truy vấn này có khả năng lỗi do tham chiếu cột không tồn tại. Phải thiết kế sửa và test trước khi mở RPC; không mở quyền hiện tại.
+
+**DB-SEC-04 — GRANT rộng cho anon (CAO, cần thu hẹp theo least privilege):**
+- Snapshot `has_table_privilege` ghi nhận role `anon` có SELECT và quyền ghi trên 57/64 bảng public.
+- Tất cả 64 bảng đều bật RLS và không thấy policy public/anon trong danh sách policy đã khảo sát; vì vậy chưa có bằng chứng anon đọc/ghi được hàng dữ liệu chỉ từ GRANT này.
+- Tuy nhiên GRANT rộng tạo bề mặt quyền thừa; cần lập ma trận GRANT tối thiểu và test âm/dương trước khi sửa. Không kết luận đã rò rỉ dữ liệu chỉ từ kết quả GRANT.
+
+**DB-SEC-05 — Leaked Password Protection đang tắt (CẢNH BÁO):**
+- Supabase Security Advisor báo `auth_leaked_password_protection` severity warning.
+- Cần chủ dự án/đầu mối bảo mật quyết định bật trong môi trường được phép và kiểm tra tác động đăng nhập/đặt lại mật khẩu.
+
+**DB-SEC-06 — Storage:**
+- Bucket `attp-dossiers-private` là private, giới hạn 25 MiB; policy SELECT cho authenticated dựa trên owner hoặc hồ sơ theo thư mục; INSERT gắn với hồ sơ do người dùng tạo.
+- Không thấy policy xóa vật lý/ghi đè trong snapshot. Đây phù hợp định hướng giữ bản gốc nhưng phải test đường tải lên, tải xuống, đổi tên/ẩn mềm, truy cập chéo dossier và kiểm soát đường dẫn. Chưa thử upload/download thật.
+
+### 15.5. Điểm tốt và vấn đề hiệu năng
+
+- 6/6 view đã dùng `security_invoker=true`; quyền SELECT chỉ thấy ở authenticated, không thấy anon.
+- `handle_new_auth_user_profile` đặt `search_path` rỗng, tạo hồ sơ ứng dụng ở trạng thái `is_active=false`; đây là kiểm soát fail-closed đáng giữ.
+- `has_app_role` kiểm tra `auth.uid()`, trạng thái active và role trong bảng ứng dụng; cần xử lý quyền EXECUTE và kiểm thử.
+- Advisor báo 24 foreign key chưa có covering index và 50 index chưa được sử dụng. Đây là cảnh báo hiệu năng/quan sát hiện tại, không tự động xóa index; phải đo truy vấn và tải thực tế trước khi tối ưu.
+- Có 47 migration records, nhưng chưa đối chiếu từng migration file trong repository với toàn bộ schema hiện tại; không kết luận migration history đồng bộ hoàn toàn.
+
+### 15.6. Đánh giá tổng hợp G0-D
+
+**Đã hoàn thành:** khảo sát read-only project Supabase, schema, migrations, RLS, policy, GRANT, view, function, Storage, Edge Functions và Advisor; đã xác định được một project DEV ứng viên có cấu trúc phù hợp.
+
+**Chưa hoàn thành:** chưa xác minh chính xác Vercel V2 Preview trỏ tới project Supabase nào; chưa chạy kiểm thử JWT/role thật; chưa xác minh runtime Auth, luồng reset password, truy cập Storage, dữ liệu hồ sơ và tính đồng bộ migration.
+
+**Điều kiện để đóng G0:**
+1. Chủ dự án/đầu mối kỹ thuật xác nhận V2 là nhánh phát triển chuẩn và xác nhận quan hệ Vercel Preview ↔ Supabase DEV mà không cần chia sẻ secret trong chat.
+2. Thiết lập phương thức kiểm chứng an toàn bằng đối chiếu URL project/ref trong môi trường quản trị, không xuất key.
+3. Thực hiện test Auth/RLS/Storage bằng tài khoản thử nghiệm và JWT theo vai trò, trên môi trường cô lập, có dữ liệu giả lập.
+4. Có phương án khắc phục DB-SEC-01..06, được review trước khi áp dụng.
+
+**Không thực hiện:** không cấp/revoke GRANT; không sửa policy/function/view/bucket; không chạy migration; không giải mã/tiết lộ secrets; không tạo user hoặc dữ liệu; không mở/bypass Preview SSO; không thay đổi Vercel/Supabase/Production.
+
