@@ -224,3 +224,21 @@ SHA tệp đối chiếu sau khi fetch xác minh: `7d39907f24987bba981693d74e5ac
 - Kết luận: BB1.4 đạt cấu trúc và ánh xạ nghiệp vụ ở vòng 1; **chưa đủ điều kiện khóa cấu hình chạy thật** cho đến khi xác minh các căn cứ kỹ thuật, y tế, lưu hồ sơ và thẩm quyền.
 
 SHA tệp đối chiếu sau fetch xác minh: `274c6a681c7ae435848d2606ab6b62b61a230456`.
+
+
+## 7. Cập nhật BB1.5 — đối chiếu biểu mẫu cảng cá (02/12/2026)
+
+Đã kiểm tra nhánh và xác nhận trước đó **chưa có** `ATTP-V1-BB1.5-line-by-line-crosswalk.md`; đã tạo tài liệu đối chiếu mới.
+
+- Tài liệu chi tiết: `docs/product/ATTP-V1-BB1.5-line-by-line-crosswalk.md`.
+- Nguồn đối chiếu: mẫu BB1.5 và hướng dẫn thẩm định, phân loại điều kiện bảo đảm ATTP cảng cá tại Phụ lục II TT17/2024/TT-BNNPTNT, Công báo Chính phủ số 1327+1328, phần mẫu/hướng dẫn BB1.5 (trang Công báo 11–24).
+- Kiểm đếm trực tiếp bộ tiêu chí nguồn: 100 mã duy nhất, phân bổ 8/8/8/11/7/9/10/11/10/18; 40 test BB15-T01..T40; 15 SOP SOP15-01..SOP15-15.
+- Xác nhận mẫu có 10 nhóm; phạm vi ghi rõ áp dụng đối với cảng cá có giấy phép đăng ký kinh doanh.
+- Đã ánh xạ toàn bộ 100 mã tiêu chí về 10 nhóm chính thức và phân lớp các mã có tính chất trường điều kiện, bằng chứng hỗ trợ, câu hỏi nguy cơ hoặc kiểm soát quản trị. 100 mã không đồng nghĩa 100 nghĩa vụ pháp lý độc lập.
+- Ghi nhận 14 phát hiện BB15-AUD-01..14: xác minh giấy phép đăng ký kinh doanh và tư cách cảng; không tạo nghĩa vụ mới từ câu hỏi bổ trợ; phân biệt bằng chứng truy xuất với nghĩa vụ; kiểm soát phương tiện vận chuyển; kiểm soát hóa chất; phân nhánh kho lạnh đông/kho mát; xác minh các mốc 0,3 m, 4 giờ/lần và -18°C; chống chấm trùng bồn rửa tay/tập huấn/nhà vệ sinh; giới hạn đối tượng khám sức khỏe; không biến trường dữ liệu truy xuất và nhật ký sửa đổi thành nghĩa vụ ATTP mới; bổ sung đủ các phần I–VIII của mẫu; xác minh thẩm quyền và khả năng áp dụng tại địa phương.
+- Bổ sung 24 kiểm thử BB15-X01..X24, tập trung vào định danh chủ thể, router kho, phép đo, dịch vụ thuê ngoài, chất thải/nước thải, sức khỏe, đào tạo, truy xuất, phần chỉ tiêu không đánh giá, lấy mẫu và thẩm tra khắc phục.
+- Kết luận: BB1.5 đạt cấu trúc 10 nhóm và ánh xạ nghiệp vụ vòng 1; **chưa đủ điều kiện khóa cấu hình chạy thật**. Cần xử lý phát hiện về chấm trùng, tiêu chí bổ trợ, trường không đánh giá, căn cứ kỹ thuật và thẩm quyền.
+- Lưu ý địa phương: không mặc định Phú Thọ có cảng cá thuộc thẩm quyền trực tiếp. Có thể giữ BB1.5 trong danh mục mẫu toàn quốc nhưng không bật quy trình địa phương nếu chưa xác minh đối tượng và nhiệm vụ hợp pháp.
+- Không thay đổi mã nguồn, API, schema, Supabase, Vercel, môi trường triển khai hoặc Production.
+
+SHA tệp đối chiếu sau khi fetch xác minh sẽ được ghi nhận tại bước xác minh bên dưới.
