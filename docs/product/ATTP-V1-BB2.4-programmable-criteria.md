@@ -95,6 +95,18 @@ Không thuộc diện cấp giấy không có nghĩa được miễn các nghĩa
 - Không áp một quy chuẩn sản phẩm cho toàn bộ chợ có nhiều nhóm hàng.
 - Nếu căn cứ chưa được xác minh, hệ thống ghi “CẦN XÁC MINH CĂN CỨ”, không kích hoạt quy tắc kết luận.
 
+### 2.2A. Khóa ranh giới tiêu chí và chống chấm trùng
+
+- 8 nhóm của mẫu là đơn vị kết luận; các mã BB24-xx-xx là phân rã hỗ trợ thao tác, không phải mỗi mã là một nghĩa vụ pháp lý độc lập.
+- Một chứng từ nguồn gốc/lô hàng có thể là bằng chứng chung cho nhóm 4 và nhóm 8, nhưng phải chỉ định **một tiêu chí chính** để kết luận; nhóm còn lại chỉ tham chiếu bằng chứng, không chấm trùng cùng một sai lệch.
+- Nhóm 4 là trọng tâm đối với nguồn gốc, xuất xứ, hạn sử dụng, nhãn, chứng từ thú y và tình trạng thực phẩm; nhóm 8 là trọng tâm đối với vật liệu bao gói, nơi/thiết bị bảo quản, điều kiện vận chuyển và vệ sinh phương tiện.
+- Nhóm 5 phải tách nước, nước đá dùng trong hoạt động kinh doanh khỏi hóa chất/phụ gia sử dụng trực tiếp trong thực phẩm; không gộp hóa chất vệ sinh, thuốc diệt côn trùng và phụ gia thực phẩm thành một danh mục pháp lý.
+- Nước phải được phân loại theo mục đích sử dụng (uống, chế biến/tiếp xúc trực tiếp thực phẩm, rửa dụng cụ, vệ sinh, mục đích khác) trước khi chọn quy chuẩn. Không mặc định áp một QCVN nước uống cho mọi nguồn nước và mục đích.
+- Nhóm 6, tiêu chí BB24-06-05 phải giữ đúng nội dung hướng dẫn: không sử dụng thuốc hoặc động vật diệt chuột, côn trùng trong khu vực kinh doanh, bảo quản thực phẩm.
+- Nhóm 7, việc khám sức khỏe và kiến thức ATTP phải áp dụng đúng đối tượng, phạm vi và quy định y tế hiện hành; không tự đặt chu kỳ khám hoặc bắt buộc giấy chứng nhận tập huấn theo mẫu cũ nếu TTHC không yêu cầu.
+- Đơn vị quản lý chợ chịu trách nhiệm về hạ tầng và dịch vụ chung trong phạm vi được giao; thương nhân chịu trách nhiệm về hàng hóa/quầy và thao tác của mình; nhà thầu chịu trách nhiệm theo hợp đồng và pháp luật. Không tự chuyển mọi lỗi của một thương nhân thành lỗi toàn chợ nếu chưa chứng minh hệ thống quản lý chợ có thiếu sót.
+- Chợ thủy sản đầu mối cần được nhận diện riêng để đối chiếu Điều 100 Luật Thủy sản đã hợp nhất tại VBHN 166/2026; Luật số 21/2026/QH16 có hiệu lực 01/01/2027 nên phải versioning theo ngày, không áp trước ngày hiệu lực.
+
 ### 2.3. Phân loại theo mẫu và trách nhiệm của Đoàn
 
 Hướng dẫn BB2.4 yêu cầu Đoàn ghi nhận bằng quan sát, phỏng vấn, hồ sơ và tài liệu tại hiện trường; diễn giải điểm không phù hợp, căn cứ tham chiếu và thời hạn khắc phục thống nhất với đại diện cơ sở. Mẫu phân loại Đạt khi tất cả nhóm chỉ tiêu được đánh giá đều đạt; Không đạt khi có ít nhất một nhóm được đánh giá không đạt. Mục thẩm tra báo cáo khắc phục chỉ áp dụng đúng trường hợp được hướng dẫn.
@@ -334,7 +346,7 @@ Căn cứ tham chiếu mẫu: Luật ATTP Điều 19 khoản 1 điểm c; Điề
 | BB24-06-02 | Có chương trình kiểm soát côn trùng/động vật gây hại không? | SOP, hợp đồng |
 | BB24-06-03 | Thiết bị phòng chống côn trùng có bền, không gỉ và dễ vệ sinh/bảo dưỡng không? | Quan sát |
 | BB24-06-04 | Có nhật ký kiểm tra, xử lý và theo dõi hiệu quả kiểm soát không? | Nhật ký |
-| BB24-06-05 | Có sử dụng thuốc/động vật diệt chuột, côn trùng trong khu vực kinh doanh/bảo quản thực phẩm trái hướng dẫn mẫu không? | Quan sát, hồ sơ |
+| BB24-06-05 | Có sử dụng thuốc hoặc động vật diệt chuột, côn trùng trong khu vực kinh doanh, bảo quản thực phẩm không? | Quan sát, hồ sơ |
 | BB24-06-06 | Rãnh thoát nước có không thấm nước và thoát nhanh không? | Quan sát |
 | BB24-06-07 | Rãnh thoát nước có đọng nước, tắc nghẽn hoặc phát sinh mùi không? | Quan sát |
 | BB24-06-08 | Hệ thống thoát nước có ngăn nước thải chảy ngược hoặc gây nhiễm bẩn khu kinh doanh không? | Sơ đồ, kiểm tra |
