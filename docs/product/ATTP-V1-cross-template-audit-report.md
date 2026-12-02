@@ -242,3 +242,22 @@ SHA tệp đối chiếu sau fetch xác minh: `274c6a681c7ae435848d2606ab6b62b61
 - Không thay đổi mã nguồn, API, schema, Supabase, Vercel, môi trường triển khai hoặc Production.
 
 SHA tệp đối chiếu sau khi fetch xác minh: `e7051c01c259d594b11496c61a3c38b607a0a523`.
+
+
+## 8. Cập nhật BB1.6 — đối chiếu biểu mẫu cơ sở sản xuất nước đá (02/12/2026)
+
+Đã kiểm tra nhánh và xác nhận trước đó **chưa có** `ATTP-V1-BB1.6-line-by-line-crosswalk.md`; đã tạo tài liệu đối chiếu mới.
+
+- Tài liệu chi tiết: `docs/product/ATTP-V1-BB1.6-line-by-line-crosswalk.md`.
+- Nguồn: mẫu BB1.6 và hướng dẫn tại Phụ lục II TT17/2024/TT-BNNPTNT, Công báo Chính phủ số 1327+1328, mẫu trang 25–29, hướng dẫn trang 30–40.
+- Kiểm đếm bộ tiêu chí nguồn: 113 mã duy nhất, phân bổ 12/13/14/14/23/15/10/12; 50 test BB16-T01..T50; 16 SOP SOP16-01..SOP16-16. Cấu trúc khớp 8 nhóm mẫu.
+- Đối chiếu 113/113 mã về 8 nhóm, phân lớp yêu cầu gốc/phân rã/có điều kiện/bằng chứng hỗ trợ/router; 113 mã không đồng nghĩa 113 nghĩa vụ pháp lý độc lập.
+- Phát hiện trọng yếu: đặc tả hiện tại chưa tách riêng bốn nội dung có trong hướng dẫn nhóm 8: (1) khám sức khỏe công nhân 1 năm/lần; (2) giám sát tình trạng sức khỏe hằng ngày; (3) lấy mẫu định kỳ chỉ tiêu vệ sinh của nguồn nước sản xuất và nước đá theo quy định Bộ Y tế; (4) lưu hồ sơ trong 2 năm. Phải bổ sung và đồng thời rà soát văn bản hiện hành, không tự động khóa tần suất/chỉ tiêu nếu căn cứ mới có thay đổi.
+- Ghi nhận 14 phát hiện BB16-AUD-01..14 và 24 test bổ sung BB16-X01..X24.
+- Phát hiện pháp lý-kỹ thuật đáng chú ý: QCVN 01-1:2024/BYT là quy chuẩn nước sạch sử dụng cho mục đích sinh hoạt, có giới hạn phạm vi không áp dụng cho nước không dùng cho mục đích sinh hoạt; không được mặc định dùng quy chuẩn này làm chuẩn duy nhất cho nước sản xuất nước đá. Phải xác định đúng mục đích, sản phẩm, công đoạn và quy chuẩn tương ứng.
+- Phải phân biệt nước đá dùng liền/nước đá chế biến thực phẩm với nước đá dùng bảo quản/chế biến sản phẩm thuộc lĩnh vực nông nghiệp; không tự định tuyến hoặc chọn bộ quy chuẩn chỉ theo tên “nước đá”.
+- Các mốc trong hướng dẫn BB1.6 gồm cao độ bể 60 cm, thay nước bể ra khuôn sau mỗi ca, vệ sinh nền/cống sau mỗi ngày sản xuất, vệ sinh máy xay/khuôn/máng sau mỗi chu kỳ và lưu hồ sơ 2 năm. Không tự suy rộng sang quy trình khác hoặc tự thêm ngưỡng/tần suất.
+- Kết luận: BB1.6 đạt cấu trúc 8 nhóm và ánh xạ vòng 1; **chưa đủ điều kiện khóa cấu hình chạy thật** do còn thiếu các nội dung nhóm 8, cần chỉnh câu chữ vệ sinh cá nhân, phân lớp tiêu chí bổ trợ, chống chấm trùng và khóa căn cứ nước/nước đá, sức khỏe.
+- Không thay đổi code, API, schema, Supabase, Vercel, môi trường triển khai hoặc Production.
+
+SHA tệp đối chiếu sau khi fetch xác minh sẽ được ghi nhận tại bước xác minh bên dưới.
