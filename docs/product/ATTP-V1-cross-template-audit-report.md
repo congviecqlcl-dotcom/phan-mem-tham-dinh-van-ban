@@ -327,4 +327,24 @@ SHA tệp đối chiếu sau khi fetch xác minh: `39db78cbfe09334478bd0340da970
 
 SHA sau fetch xác minh:
 - Bộ tiêu chí BB2.3: `13e8083c6c1899a338028cccf88f507c3b1ad5da`.
-- Crosswalk BB2.3: `1ecabd88655b1b1931f66402d834bd744227d085`.
+- Crosswalk BB2.3: `39db78cbfe09334478bd0340da970b679c7acc4f`.
+
+
+## 12. Cập nhật BB2.4 — chợ đầu mối, đấu giá thực phẩm nông, lâm, thủy sản (02/12/2026)
+
+Kiểm tra nhánh review xác nhận tài liệu đối chiếu BB2.4 chưa tồn tại; bộ tiêu chí lập trình đã có và được dùng làm nguồn, không tạo lại.
+
+- Crosswalk mới: `docs/product/ATTP-V1-BB2.4-line-by-line-crosswalk.md`.
+- Bộ tiêu chí đã rà soát/hiệu chỉnh: `docs/product/ATTP-V1-BB2.4-programmable-criteria.md`.
+- Kiểm đếm: 8 nhóm; 130 mã tiêu chí duy nhất (15/15/15/18/14/18/13/22); 88 test; 25 SOP.
+- Đã đối chiếu 130/130 mã, ghi nhận 20 phát hiện BB24-AUD-01..20 và 36 kiểm thử bổ sung BB24-X01..X36.
+- Hiệu chỉnh BB24-06-05 để bám sát hướng dẫn: không sử dụng thuốc hoặc động vật diệt chuột, côn trùng trong khu vực kinh doanh, bảo quản thực phẩm.
+- Bổ sung nguyên tắc chống chấm trùng nhóm 4/8; phân biệt Ban quản lý, thương nhân/ki-ốt, nhà thầu; tách nước/nước đá theo mục đích và hóa chất/phụ gia theo công dụng.
+- Phát hiện trọng yếu: Điều 100 Luật Thủy sản (VBHN 166/2026/VBHN-LQ-VPQH) quy định riêng chợ thủy sản đầu mối; UBND cấp tỉnh tổ chức kiểm soát ATTP tại chợ trên địa bàn; Bộ thống nhất quản lý, hướng dẫn kiểm tra và ban hành QCVN điều kiện ATTP. Luật 21/2026/QH16 có hiệu lực 01/01/2027, cần versioning, không áp dụng sớm.
+- Phần II mẫu 2024 có thông tin đăng ký, tập huấn, sức khỏe không tự động trở thành thành phần hồ sơ TTHC nộp ban đầu; TTHC 2.001827 phải theo TT22/2026 và QĐ1908/QĐ-BNNMT.
+- Kết luận: BB2.4 đạt cấu trúc 8 nhóm và đối chiếu vòng 1; **chưa đủ điều kiện khóa cấu hình chạy thật**. Còn phải xác minh loại hình chợ, chủ thể quản lý, chợ thủy sản đầu mối, quy chuẩn theo nhóm sản phẩm, thú y, nước/nước đá, người bán, môi trường và thẩm quyền/quy trình Phú Thọ.
+- Không thay đổi code, API, schema, Supabase, Vercel, môi trường triển khai hoặc Production.
+
+SHA sau fetch xác minh:
+- Bộ tiêu chí BB2.4: `e695a34a8864fe6a0a53af619cdc9f2c4eeb7719`.
+- Crosswalk BB2.4: `1bfa45d85d6fd49d736a5fc17aa6704f28188efb`.
