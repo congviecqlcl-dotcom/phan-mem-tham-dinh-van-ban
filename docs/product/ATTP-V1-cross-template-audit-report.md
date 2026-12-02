@@ -371,7 +371,7 @@ SHA sau fetch xác minh:
 - Crosswalk BB2.5: `4eb2a5f3efcba322dbb15e2ca84a4aaeaccf07ed`.
 
 
-## 11. Cập nhật BB2.6 — đối chiếu cơ sở sản xuất chế biến muối (02/12/2026)
+## 14. Cập nhật BB2.6 — đối chiếu cơ sở sản xuất chế biến muối (02/12/2026)
 
 Đã kiểm tra trực tiếp danh mục `docs/product` trên nhánh review:
 - Bộ tiêu chí nguồn BB2.6 đã tồn tại; không tạo lại hoặc ghi đè.
@@ -394,3 +394,20 @@ Kết quả kiểm đếm/đối chiếu:
 SHA sau khi fetch xác minh:
 - Bộ tiêu chí BB2.6: `01246c7f379b61daca68997c2159f38249261979`.
 - Crosswalk BB2.6: `8701c0ee19a408d7b0b201b9040a7f528e96dd4c`.
+
+
+### 14.1. Bước tiếp theo — ma trận căn cứ pháp lý và sản phẩm muối (02/12/2026)
+
+Kiểm tra danh mục `docs/product` xác nhận trước đó chưa có ma trận chuyên biệt căn cứ kỹ thuật theo từng loại muối; đã tạo:
+- `docs/product/ATTP-V1-BB2.6-legal-basis-and-salt-product-matrix.md`.
+- Commit tạo tài liệu: `52dbae46560c6e612dd9649f88735d4a6aa352fe`.
+
+Kết quả nghiên cứu nguồn vòng 1:
+- Xác định QCVN 01-193:2021/BNNPTNT (Thông tư 08/2021/TT-BNNPTNT) là căn cứ trọng tâm cần đối chiếu đối với muối thực phẩm đúng phạm vi quy chuẩn; văn bản có các chỉ tiêu NaCl, độ ẩm, chất không tan, i-ốt, As, Pb, Cd, Hg, Cu và phương pháp thử.
+- Xác định QCVN 9-1:2011/BYT là quy chuẩn riêng về muối i-ốt; có phần giao nhau với QCVN 01-193. Không tự hợp nhất hoặc tự chọn ngưỡng; phải có rà soát pháp lý về quan hệ/phạm vi áp dụng.
+- Ghi nhận QCVN 8-2:2011/BYT là quy chuẩn giới hạn kim loại nặng trong thực phẩm; yêu cầu đối chiếu với quy chuẩn chuyên ngành theo từng chất, không tự cộng dồn hoặc tự chọn mức.
+- Ghi nhận 09/VBHN-BYT ngày 06/09/2024 về quản lý/sử dụng phụ gia thực phẩm và QCVN 3-6:2011/BYT được QCVN 01-193 viện dẫn đối với kali iodat; cần xác minh phiên bản và hiệu lực tại ngày thẩm định trước cấu hình.
+- Nguồn công khai tháng 3/2026 về dự án xây dựng QCVN muối thực phẩm chỉ được xếp nhóm theo dõi dự thảo/đề xuất, không sử dụng làm căn cứ bắt buộc khi chưa có văn bản ban hành và hiệu lực.
+- Nước, bao bì, nhãn, TTHC, thẩm quyền và quy trình địa phương vẫn được đánh dấu CHƯA KHÓA; cần hồ sơ sản phẩm/công đoạn thực tế và xác minh văn bản hiện hành.
+
+Kết luận: hoàn thành ma trận nghiên cứu nguồn vòng 1, **chưa hoàn thành khóa căn cứ pháp lý** và chưa đủ điều kiện cấu hình chạy thật. Không thay đổi code, API, database/schema, Supabase, Vercel hoặc Production.
