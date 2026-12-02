@@ -264,3 +264,31 @@ Cho đến khi có quyết định hợp lệ và đáp ứng các điều kiệ
 - Không nạp dữ liệu SIMULATED vào hệ thống có hồ sơ thật.
 - Không chạy kiểm thử tích hợp trên môi trường chưa chứng minh được cách ly.
 - Không đưa BB2.6 vào vận hành; không thay đổi trạng thái G0 của hồ sơ cơ sở thực tế.
+
+
+## 9. Phiếu tự kiểm tra mức sẵn sàng trước khi trình phê duyệt
+
+Phiếu này là kết quả rà soát tài liệu trên nhánh review tại ngày 02/12/2026; không phải xác nhận của đơn vị quản trị hệ thống hoặc người có thẩm quyền.
+
+| Nội dung phải có | Trạng thái kiểm tra | Bằng chứng/việc còn thiếu | Hệ quả |
+|---|---|---|---|
+| Đặc tả tích hợp BB2.6 có phiên bản và SHA | CÓ | SHA: `82d0c80e54731ccd786c20568a6294f29bfaded5` | Có thể đính kèm hồ sơ trình |
+| Báo cáo readiness | CÓ | Tệp readiness trên nhánh review; các ca chưa thực thi | Chỉ chứng minh đã rà soát tĩnh |
+| Bộ dữ liệu SIMULATED có định danh | CÓ | `SIM-BB2.6-001`; cần manifest/hash tệp thực tế nếu chuyển sang chạy test | Chưa được nạp vào ứng dụng |
+| Bằng chứng môi trường test cô lập | CHƯA CÓ TRONG HỒ SƠ ĐÃ KIỂM TRA | Cần sơ đồ môi trường, xác nhận không trỏ Production, quyền truy cập và kiểm tra chặn truy cập chéo | DEC-02 chưa đủ điều kiện đóng |
+| Mapping mô hình logic với dữ liệu hiện hữu | CHƯA CÓ TRONG HỒ SƠ ĐÃ KIỂM TRA | Cần khảo sát chỉ đọc và lập bảng mapping; chưa được tạo schema | DEC-03 chưa đủ điều kiện đóng |
+| Ma trận quyền thực tế và audit trail | CHƯA ĐƯỢC CHỨNG MINH | Cần bằng chứng Auth/RLS/API/Storage và mẫu log; không suy ra từ mô hình vai trò mục tiêu | DEC-05 chưa đủ điều kiện đóng |
+| Đề xuất kỹ thuật có diff, test và rollback | CHƯA CÓ | Chỉ lập sau các cổng tiền đề và phê duyệt riêng | DEC-04 chưa được triển khai |
+| Log chạy 10 ca SIM-TEST | CHƯA CÓ | Đặc tả ghi chưa chạy; chưa có bằng chứng thực thi | Không có cơ sở ghi PASS/FAIL |
+| Biên bản nghiệm thu | CHƯA CÓ | Chỉ lập sau thực thi, phân loại lỗi và kiểm thử hồi quy | DEC-07 chưa đủ điều kiện |
+
+### Điều kiện được phép chuyển sang bước kế tiếp
+
+- Có quyết định DEC-01 hợp lệ, ghi rõ phiên bản đặc tả và phạm vi test.
+- DEC-02 chỉ được coi là hoàn tất khi có bằng chứng cô lập môi trường; nếu chưa có, không nạp dữ liệu.
+- DEC-03/DEC-05 chỉ được coi là hoàn tất sau khi có kết quả khảo sát/mapping và rà soát quyền thực tế; phê duyệt mô hình logic không thay cho phê duyệt schema.
+- DEC-06 phải ghi rõ bộ dữ liệu, phiên bản, người quản lý và phạm vi sử dụng.
+- DEC-04 cần một hồ sơ đề xuất kỹ thuật riêng, không được hiểu là tự động phát sinh từ việc duyệt đặc tả.
+- DEC-07 chỉ thực hiện sau khi test chạy và có bằng chứng. Không được điền trước kết quả.
+
+**Kết luận rà soát:** Bộ hồ sơ đã đủ cấu trúc để trình xin ý kiến về phạm vi và nguyên tắc. Chưa đủ bằng chứng để phê duyệt môi trường, phân quyền, ánh xạ dữ liệu, triển khai kỹ thuật hoặc nghiệm thu. Trước mắt, bước khả thi là trình DEC-01 và yêu cầu đầu mối kỹ thuật cung cấp bằng chứng phục vụ DEC-02/03/05; không tự thực hiện các thay đổi bị chặn.
