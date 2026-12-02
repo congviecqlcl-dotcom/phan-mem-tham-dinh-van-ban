@@ -521,3 +521,81 @@ Bước tiếp theo sau xác nhận G0-A là tạo một PR thay đổi nhỏ tr
 Không gộp bốn nội dung vào một thay đổi lớn; mỗi PR phải có test và điều kiện nghiệm thu riêng.
 
 **Giới hạn:** đây là review mã nguồn tĩnh, không phải kết quả chạy test. Không merge/cherry-pick, không sửa code/workflow, không truy vấn/thay đổi Supabase/Vercel và không triển khai.
+
+
+## 14. Đối chiếu Vercel project và deployment thực tế (02/12/2026)
+
+### 14.1. Project liên kết GitHub
+
+Đã dùng quyền đọc Vercel để tra cứu Git-linked project; tìm thấy project:
+- Project: `phan-mem-tham-dinh-van-ban`
+- Project ID: `prj_Hr9W88C9hproqcHfYwLS8plQQtRT`
+- Team: `Tuan981's projects` (Hobby)
+- Repository liên kết: `congviecqlcl-dotcom/phan-mem-tham-dinh-van-ban`
+- Framework: Vite
+- Node runtime cấu hình: 24.x
+- SSO protection: enabled, deployment type `all_except_custom_domains`.
+- Password protection: disabled.
+- Trường `live` trong phản hồi project là `false`; chưa diễn giải trường này thành trạng thái pause/hoạt động nếu chưa có định nghĩa API được xác minh.
+- Các domain được project liệt kê: `phan-mem-tham-dinh-van-ban.vercel.app`, `phan-mem-tham-dinh-van-ban-tuan-s-projects19.vercel.app`, `phan-mem-tham-dinh-van-ban-git-main-tuan-s-projects19.vercel.app`.
+
+Đây là bằng chứng project Vercel có liên kết đúng repository GitHub. Nó không chứng minh project này là hệ thống nghiệp vụ duy nhất đang được người dùng/cơ quan sử dụng.
+
+### 14.2. Production hiện hành theo bản ghi Vercel
+
+Đã lọc deployment có target `production` và đọc chi tiết deployment mới nhất:
+- Deployment ID: `dpl_GHcx8tq59AR5YZq3ZF6vgdn4orU8`
+- State: `READY`
+- Target: `production`
+- Branch: `main`
+- Commit: `695d3386b83cd7029ded4cadac193b56679ddb5f`
+- Thời điểm tạo: 25/08/2026 10:40:11 UTC (17:40:11 giờ Việt Nam).
+- Alias production gắn với deployment gồm domain dự án .vercel.app và hai alias project/team.
+
+**Kết luận có căn cứ:** bản Production được Vercel ghi nhận hiện gắn với nhánh `main` và commit nêu trên, không phải commit V2 `417cd5233ac0ee8709d6cb33aa5d5a0d615a91bc`. Đây là phát hiện quan trọng: không được coi các tính năng Auth/dossier/OCR trong nhánh V2 là đã được đưa vào Production.
+
+### 14.3. Preview V2 và Preview của nhánh rà soát
+
+**V2 Preview:**
+- Deployment ID: `dpl_AM84KuWveHpgMzSZu7d94K83EKwr`
+- State: `READY`
+- Target: null (Vercel record không đánh dấu production).
+- Branch: `feature/docuguard-v2-hardening`
+- Commit: `417cd5233ac0ee8709d6cb33aa5d5a0d615a91bc`
+- Thời điểm tạo: 12/11/2026 04:24:12 UTC (11:24:12 giờ Việt Nam).
+- Alias: `phan-mem-tham-dinh-van-ban-git-feature-9a940b-tuan-s-projects19.vercel.app`.
+
+**Review Preview mới nhất:**
+- Deployment ID: `dpl_3SrWwxU5DoZTRTQ4pcZEnHh7Say1`
+- State: `READY`
+- Target: null.
+- Branch: `safety-review/attp-audit-hardening`
+- Commit: `cc79e3a970f4c5a132172c492f2cea4124162b96`
+- Thời điểm tạo: 02/12/2026 10:18:50 UTC (17:18:50 giờ Việt Nam).
+- Đây là Preview của nhánh tài liệu rà soát, không phải bản V2 và không phải Production.
+
+### 14.4. Bảo vệ deployment và giới hạn kiểm chứng
+
+- Project có SSO protection bật với deployment type `all_except_custom_domains`; Preview cần tiếp tục được coi là tài nguyên được bảo vệ. Không thử bypass.
+- Việc deployment có state `READY` chỉ chứng minh Vercel ghi nhận deployment hoàn tất ở trạng thái sẵn sàng; không chứng minh người dùng đã đăng nhập được, Auth/role/RLS đúng, dữ liệu an toàn, chức năng nghiệp vụ đúng hoặc đã nghiệm thu.
+- Không mở URL Preview được bảo vệ trong lần rà soát này; không kiểm thử giao diện/runtime.
+- Không có bằng chứng Production hiện đang dùng V2; bằng chứng Vercel chỉ ra Production đang dùng main.
+- Chưa xác minh biến môi trường Vercel, giá trị Supabase URL/anon key theo môi trường, secrets, domain protection thực tế ở từng alias hoặc liên kết Supabase project.
+- Chưa truy vấn Supabase; do đó chưa xác định project Supabase đang được Production hoặc V2 Preview sử dụng.
+
+### 14.5. Hiệu chỉnh G0 và hành động tiếp theo
+
+G0 được chia thành hai kết luận riêng:
+
+1. **Đã xác định được liên kết GitHub → Vercel:** project Vercel nêu trên liên kết đúng repository.
+2. **Đã xác định được deployment Production theo Vercel:** Production đang gắn `main@695d3386...`; V2 có Preview riêng ở `feature/docuguard-v2-hardening@417cd523...`.
+3. **Chưa xác định được V2 là nhánh chuẩn cuối cùng:** handover ghi V2 là nhánh phát triển, nhưng chủ dự án chưa có xác nhận mới trong repository.
+4. **Chưa xác định được Supabase project/môi trường:** chưa có bằng chứng liên kết từ biến môi trường hoặc cấu hình được phép đọc.
+
+Việc tiếp theo:
+- Chủ dự án xác nhận có chủ đích giữ Production ở main trong khi phát triển V2 trên Preview hay không.
+- Xác nhận V2 tiếp tục là nhánh phát triển chuẩn và quy tắc tạo PR/CI cho nhánh này.
+- Chỉ sau khi được cho phép, thực hiện khảo sát chỉ đọc Vercel env metadata (không đọc/ghi lộ secret) và Supabase project/schema/RLS để xác định quan hệ môi trường.
+- Không promote V2 lên Production hoặc đổi alias/domain chỉ dựa trên việc Preview READY.
+
+**Không thực hiện:** không mở/bypass Preview SSO; không sửa Vercel project/env/domain/protection; không deploy/promote/rollback; không truy vấn Supabase; không thay đổi Production.
