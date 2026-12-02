@@ -461,3 +461,19 @@ Rà soát cây thư mục `docs/product` và toàn bộ cây Git của nhánh `s
 - Đã đối chiếu nguồn Công báo: TT08/2021/TT-BNNPTNT ban hành đồng thời QCVN 01-193:2021/BNNPTNT và QCVN 01-194:2021/BNNPTNT, hiệu lực 04/08/2022. Việc chọn quy chuẩn cho SKU cụ thể vẫn cần đối chiếu phạm vi/định nghĩa và dữ liệu sản phẩm.
 - Kết luận: đã hoàn thiện công cụ để tiếp nhận một hồ sơ thí điểm có kiểm soát. Chưa thể điền phiếu định danh hay thực hiện kiểm thử trên cơ sở thật khi chưa có dữ liệu và chấp thuận sử dụng dữ liệu.
 - Không thay đổi mã nguồn, API, schema/migration, Supabase, Vercel, môi trường triển khai hoặc Production.
+
+
+## 14.5. Bộ dữ liệu kiểm thử giả lập BB2.6 (02/12/2026)
+
+Sau khi kiểm tra lại cây thư mục và các tài liệu BB2.6, không tìm thấy hồ sơ cơ sở thật hoặc bộ dữ liệu thí điểm đã được cơ sở cung cấp. Trạng thái hồ sơ thực tế tiếp tục là **G0 — chưa có hồ sơ cơ sở thực tế được gắn vào**.
+
+Theo phương án dự phòng đã nêu tại tài liệu tiếp nhận, đã tạo bộ dữ liệu kiểm thử giả lập:
+- Tệp: `docs/product/ATTP-V1-BB2.6-simulated-pilot-test-dataset.md`.
+- Mã bộ dữ liệu: `SIM-BB2.6-001`, phiên bản 1.0.
+- Gồm 01 hồ sơ cơ sở hư cấu, 03 SKU giả lập, 14 mục bằng chứng (có mục cố ý để thiếu), 10 tình huống kiểm thử có chủ đích.
+- Mục tiêu: kiểm tra tách SKU, thiếu/mâu thuẫn bằng chứng, nhánh i-ốt, hỗn hợp gia vị, mã HS, kiểm nghiệm không rõ phạm vi đại diện, thuê ngoài, trạng thái “không áp dụng” và ngăn dữ liệu giả lập lẫn vào hồ sơ thật.
+- Không đặt ngưỡng kỹ thuật hoặc kết quả kiểm nghiệm giả định; không dùng làm bằng chứng thẩm định, kết luận pháp lý hoặc căn cứ cấp giấy.
+- Trạng thái: hoàn thành tài liệu bộ dữ liệu giả lập; **chưa chạy trên phần mềm**, chưa kiểm thử tích hợp. Trạng thái hồ sơ cơ sở thật vẫn G0.
+- Không thay đổi mã nguồn, API, database/schema, Supabase, Vercel, môi trường triển khai hoặc Production.
+
+Commit tạo bộ dữ liệu: `6e5a1cbb54f43e93bd2c941f311f7421f8fad3bf`.
