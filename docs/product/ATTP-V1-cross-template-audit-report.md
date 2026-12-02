@@ -280,4 +280,4 @@ SHA tệp đối chiếu sau khi fetch xác minh: `5a4d715bf6417ac0b5a42ab751388
 - Kết luận: BB2.1 đạt cấu trúc 10 nhóm và ánh xạ vòng 1; **chưa đủ điều kiện khóa cấu hình chạy thật** do còn phải sửa logic, tách quyền thú y, quản lý phiên bản TT49, xác minh QCVN 01-150 và các căn cứ kỹ thuật, thẩm quyền địa phương.
 - Không thay đổi code, API, schema, Supabase, Vercel, môi trường triển khai hoặc Production.
 
-SHA tệp đối chiếu sau khi fetch xác minh sẽ được ghi nhận tại bước xác minh bên dưới.
+SHA tệp đối chiếu sau khi fetch xác minh: `4211d706c66a5e00087c35145516679e14fac160`.
