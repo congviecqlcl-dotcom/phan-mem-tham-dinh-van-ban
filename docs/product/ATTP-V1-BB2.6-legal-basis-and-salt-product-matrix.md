@@ -29,9 +29,12 @@ Không được định tuyến chỉ bằng tên thương mại “muối”. T
 
 ## 3. Ma trận căn cứ kỹ thuật đã xác minh sơ bộ
 
+**Bổ sung trọng yếu sau rà soát:** Thông tư 08/2021/TT-BNNPTNT ban hành đồng thời QCVN 01-193:2021/BNNPTNT (muối thực phẩm) và QCVN 01-194:2021/BNNPTNT (muối tinh). Vì vậy, không thể chỉ dùng QCVN 01-193 làm nhánh chuẩn cho toàn bộ cơ sở chế biến muối. Phải phân loại riêng muối thực phẩm và muối tinh trước khi chọn bộ chỉ tiêu. QCVN 01-194 có định nghĩa muối tinh và chỉ tiêu kỹ thuật riêng.
+
 | Nhánh sản phẩm/đối tượng | Căn cứ tìm được | Nội dung có thể xác nhận từ nguồn | Trạng thái áp dụng cho BB2.6 |
 |---|---|---|---|
 | Muối (Natri clorua) thực phẩm | QCVN 01-193:2021/BNNPTNT, ban hành kèm Thông tư 08/2021/TT-BNNPTNT | Phạm vi bao gồm tổ chức/cá nhân sản xuất chế biến, kinh doanh, xuất nhập khẩu muối thực phẩm. Quy chuẩn nêu các chỉ tiêu NaCl, độ ẩm, chất không tan, i-ốt, As, Pb, Cd, Hg, Cu; kèm phương pháp thử và lấy mẫu | **CĂN CỨ CHÍNH CẦN ĐỐI CHIẾU** khi sản phẩm đúng định nghĩa/phạm vi muối thực phẩm. Trước khi cấu hình phải kiểm tra hiệu lực, văn bản sửa đổi/thay thế tại ngày thẩm định và phạm vi sản phẩm cụ thể |
+| Muối (Natri clorua) tinh | QCVN 01-194:2021/BNNPTNT, ban hành kèm Thông tư 08/2021/TT-BNNPTNT | Quy chuẩn riêng cho muối tinh; phạm vi áp dụng đối với tổ chức/cá nhân sản xuất chế biến, kinh doanh, nhập khẩu, xuất khẩu muối tinh. Định nghĩa muối tinh gắn với mã HS 2501.0092. Chỉ tiêu gồm NaCl tối thiểu 99,00%; độ ẩm tối đa 5,00%; chất không tan tối đa 0,20%; Ca²⁺ tối đa 0,20%; Mg²⁺ tối đa 0,25%; sulfat tối đa 0,80%; As ≤0,5 mg/kg; Pb ≤2,0 mg/kg; Cd ≤0,5 mg/kg; Hg ≤0,1 mg/kg | **CĂN CỨ RIÊNG CẦN ĐỐI CHIẾU** khi sản phẩm đúng định nghĩa/phạm vi muối tinh. Không dùng thay QCVN 01-193 cho mọi muối thực phẩm; cần phân loại sản phẩm theo thành phần, công đoạn, hồ sơ sản phẩm và mã HS, đồng thời kiểm tra hiệu lực/sửa đổi tại ngày thẩm định |
 | Muối ăn bổ sung i-ốt | QCVN 9-1:2011/BYT, ban hành kèm Thông tư 04/2011/TT-BYT | Có quy định riêng về muối i-ốt, chỉ tiêu kỹ thuật, kali iodat, phương pháp thử và ghi nhãn. Nguồn Công báo được tra cứu thể hiện NaCl tối thiểu 97%, i-ốt 20–40 mg/kg cùng các giới hạn tạp chất | **CẦN ĐỐI CHIẾU SONG SONG**, đặc biệt vì QCVN 01-193 cũng có dòng i-ốt 20–40 mg/kg và định nghĩa muối thực phẩm có nội dung liên quan i-ốt. Không tự hợp nhất hai bộ chỉ tiêu hoặc tự chọn ngưỡng khi chưa có ý kiến pháp lý về quan hệ/phạm vi áp dụng |
 | Chỉ tiêu kim loại nặng trong muối thực phẩm | QCVN 01-193:2021/BNNPTNT; QCVN 8-2:2011/BYT | QCVN 01-193 có bảng chỉ tiêu riêng cho muối thực phẩm: As ≤0,5 mg/kg; Pb ≤2,0 mg/kg; Cd ≤0,5 mg/kg; Hg ≤0,1 mg/kg; Cu ≤2,0 mg/kg. QCVN 8-2 là quy chuẩn chung về giới hạn ô nhiễm kim loại nặng trong thực phẩm và có mục “muối ăn” trong bảng tương ứng | Không chép ngưỡng từ nhóm thực phẩm khác. Phải lập phiếu rà soát quan hệ quy chuẩn chuyên ngành và quy chuẩn chung, đối chiếu từng chất, dạng sản phẩm, đơn vị, phương pháp và quy định sửa đổi. Không tự chọn mức nghiêm/ngặt hơn hoặc cộng dồn hai bảng |
 | Phụ gia bổ sung vào muối thực phẩm | QCVN 01-193:2021/BNNPTNT; Thông tư 24/2019/TT-BYT đã được hợp nhất tại 09/VBHN-BYT (06/09/2024) | QCVN 01-193 dẫn chiếu quy định quản lý/sử dụng phụ gia thực phẩm; văn bản hợp nhất 09/VBHN-BYT quy định danh mục và quản lý sử dụng phụ gia | Phải xác định tên/mã phụ gia, chức năng, nhóm thực phẩm, mức sử dụng tối đa hoặc nguyên tắc GMP theo đúng phụ lục/điều khoản còn hiệu lực. Không suy ra phụ gia được phép chỉ vì có trong một danh mục chung; phải đối chiếu đúng nhóm thực phẩm và công dụng |
@@ -67,10 +70,11 @@ Không kết luận một phiếu thử nghiệm đại diện cho nhiều lô h
 ## 6. Danh mục căn cứ và nguồn tra cứu
 
 1. QCVN 01-193:2021/BNNPTNT — ban hành kèm Thông tư 08/2021/TT-BNNPTNT. Nguồn văn bản gốc: https://vbpl.vn/FileData/TW/Lists/vbpq/Attachments/148711/VanBanGoc_TT-08-2021-QCVN-muoi-TPs.pdf
-2. QCVN 9-1:2011/BYT — ban hành kèm Thông tư 04/2011/TT-BYT. Nguồn Công báo Chính phủ: https://congbao.chinhphu.vn/tai-ve-van-ban-so-04-2011-tt-byt-12880-8256?format=pdf
-3. QCVN 8-2:2011/BYT — ban hành kèm Thông tư 02/2011/TT-BYT. CSDL quốc gia về VBPL: https://vbpl.moj.gov.vn/boyte/Pages/vbpq-toanvan.aspx?ItemID=26964
-4. 09/VBHN-BYT ngày 06/09/2024 — hợp nhất quy định quản lý và sử dụng phụ gia thực phẩm. Công báo: https://congbao.cdnchinhphu.vn/CongBaoCP/VanBan/2024/9/42798/51897-1-20241081-108209-vbhn-byt.pdf
-5. Tài liệu đề xuất xây dựng QCVN muối thực phẩm năm 2026 (chỉ để theo dõi, không phải căn cứ bắt buộc): https://dcrd.gov.vn/upload/dangbai2026/thang3/thang3/C%C3%B4ng%20v%C4%83n%20%20%20%C4%91%E1%BB%81%20xu%E1%BA%A5t%20g%E1%BB%ADi%20V%E1%BB%A5%20KH%20v%C3%A0%20CN%20ve%20bo%20sung%20KH%20QCVN%202026_-_vvtien2_19032026140130__19032026140740_signed.pdf
+2. QCVN 01-194:2021/BNNPTNT — muối (Natri clorua) tinh, cùng được ban hành kèm Thông tư 08/2021/TT-BNNPTNT. Nguồn văn bản gốc: https://vbpl.vn/FileData/TW/Lists/vbpq/Attachments/148711/VanBanGoc_TT-08-2021-QCVN-muoi-tinh-s.pdf
+3. QCVN 9-1:2011/BYT — ban hành kèm Thông tư 04/2011/TT-BYT. Nguồn Công báo Chính phủ: https://congbao.chinhphu.vn/tai-ve-van-ban-so-04-2011-tt-byt-12880-8256?format=pdf
+4. QCVN 8-2:2011/BYT — ban hành kèm Thông tư 02/2011/TT-BYT. CSDL quốc gia về VBPL: https://vbpl.moj.gov.vn/boyte/Pages/vbpq-toanvan.aspx?ItemID=26964
+5. 09/VBHN-BYT ngày 06/09/2024 — hợp nhất quy định quản lý và sử dụng phụ gia thực phẩm. Công báo: https://congbao.cdnchinhphu.vn/CongBaoCP/VanBan/2024/9/42798/51897-1-20241081-108209-vbhn-byt.pdf
+6. Tài liệu đề xuất xây dựng QCVN muối thực phẩm năm 2026 (chỉ để theo dõi, không phải căn cứ bắt buộc): https://dcrd.gov.vn/upload/dangbai2026/thang3/thang3/C%C3%B4ng%20v%C4%83n%20%20%20%C4%91%E1%BB%81%20xu%E1%BA%A5t%20g%E1%BB%ADi%20V%E1%BB%A5%20KH%20v%C3%A0%20CN%20ve%20bo%20sung%20KH%20QCVN%202026_-_vvtien2_19032026140130__19032026140740_signed.pdf
 
 Nguồn tra cứu trạng thái QCVN 01-193 và QCVN 9-1 tại hệ thống thông tin tiêu chuẩn/quy chuẩn:
 - https://tieuchuanxaydung.vsqi.gov.vn/quychuan/view?sohieu=QCVN+01-193%3A+2021%2FBNNPTNT
@@ -96,7 +100,7 @@ Nguồn tra cứu trạng thái QCVN 01-193 và QCVN 9-1 tại hệ thống thô
 Chỉ được chuyển sang cấu hình khi đồng thời:
 - Có danh mục sản phẩm/công đoạn thực tế được công chức xác nhận.
 - Mỗi chỉ tiêu có căn cứ, điều khoản/phụ lục, giới hạn, đơn vị, phương pháp, phạm vi và phiên bản hiệu lực.
-- Xử lý xong các điểm giao nhau QCVN 01-193 / QCVN 9-1 / QCVN 8-2.
+- Xử lý xong các điểm giao nhau QCVN 01-193 / QCVN 01-194 / QCVN 9-1 / QCVN 8-2.
 - Các nhánh nước, bao bì, phụ gia, nhãn được khóa theo bằng chứng cụ thể.
 - TTHC, thẩm quyền, thời hạn tại Phú Thọ được xác minh độc lập.
 - Người có thẩm quyền/pháp chế phê duyệt ma trận; có ngày hiệu lực áp dụng và lịch sử phiên bản.
