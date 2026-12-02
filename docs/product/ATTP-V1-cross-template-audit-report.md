@@ -477,3 +477,24 @@ Theo phương án dự phòng đã nêu tại tài liệu tiếp nhận, đã t�
 - Không thay đổi mã nguồn, API, database/schema, Supabase, Vercel, môi trường triển khai hoặc Production.
 
 Commit tạo bộ dữ liệu: `6e5a1cbb54f43e93bd2c941f311f7421f8fad3bf`.
+
+
+## 14.6. Rà soát khả năng thực thi kiểm thử giả lập BB2.6 (02/12/2026)
+
+Đã kiểm tra tĩnh các tệp mã nguồn và kiểm thử trên nhánh:
+- `src/utils/auditEngine.ts`
+- `src/data/presets.ts`
+- `src/components/DocumentAuditor.tsx`
+- `tests/audit-fallback.test.ts`
+- `package.json`
+
+Chưa tìm thấy mã định danh BB2.6/SIMULATED hoặc ca kiểm thử SIM-TEST trong các tệp mã nguồn chính nêu trên. `package.json` có lệnh `bun test`, nhưng điều này không chứng minh đã có kiểm thử BB2.6. Kết quả chỉ là rà soát tĩnh phạm vi tệp đã kiểm tra, không khẳng định mọi chức năng dùng chung đều không thể tái sử dụng.
+
+Đã lập báo cáo:
+- `docs/product/ATTP-V1-BB2.6-simulated-test-readiness-review.md`.
+- Đánh giá cả 10 tình huống SIM-TEST-01..10 ở trạng thái CHƯA THỰC THI; không đánh dấu PASS/FAIL do chưa chạy ứng dụng.
+- Ghi nhận 6 khoảng trống: điểm vào/luồng tiếp nhận, liên kết bằng chứng-SKU-lô-phiên bản, trạng thái dữ liệu, cách ly SIMULATED, test tự động và audit trail/Human-gate.
+- Kết luận: chưa đủ điều kiện chạy kiểm thử BB2.6 trên phần mềm; cần đặc tả kiểm thử tích hợp và duyệt riêng trước khi thay đổi kỹ thuật.
+- Trạng thái hồ sơ cơ sở thực tế tiếp tục G0; không thay đổi code/API/schema, Supabase, Vercel hoặc Production.
+
+Commit tạo báo cáo readiness: `974ad281e1ad0c197124f869e23ac686a903e5fc`.
