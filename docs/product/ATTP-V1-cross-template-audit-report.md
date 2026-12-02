@@ -303,7 +303,7 @@ SHA tệp đối chiếu sau khi fetch xác minh: `4211d706c66a5e00087c351455166
 - Kết luận: BB2.2 đạt cấu trúc 10 nhóm và ánh xạ vòng 1; **chưa đủ điều kiện khóa cấu hình chạy thật** do còn cần khóa router đối tượng/thẩm quyền, sửa logic, xác minh quy chuẩn sản phẩm, nghĩa vụ sức khỏe/kiến thức, môi trường, ghi nhãn và quy trình Phú Thọ.
 - Không thay đổi code, API, schema, Supabase, Vercel, môi trường triển khai hoặc Production.
 
-SHA tệp đối chiếu sau khi fetch xác minh: `1ecabd88655b1b1931f66402d834bd744227d085`.
+SHA tệp đối chiếu sau khi fetch xác minh: `39db78cbfe09334478bd0340da970b679c7acc4f`.
 
 
 ## 11. Cập nhật BB2.3 — kho lạnh bảo quản thực phẩm nông, lâm, thủy sản (02/12/2026)
