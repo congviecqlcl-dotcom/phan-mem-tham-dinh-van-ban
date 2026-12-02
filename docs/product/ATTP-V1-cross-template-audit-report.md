@@ -411,3 +411,21 @@ Kết quả nghiên cứu nguồn vòng 1:
 - Nước, bao bì, nhãn, TTHC, thẩm quyền và quy trình địa phương vẫn được đánh dấu CHƯA KHÓA; cần hồ sơ sản phẩm/công đoạn thực tế và xác minh văn bản hiện hành.
 
 Kết luận: hoàn thành ma trận nghiên cứu nguồn vòng 1, **chưa hoàn thành khóa căn cứ pháp lý** và chưa đủ điều kiện cấu hình chạy thật. Không thay đổi code, API, database/schema, Supabase, Vercel hoặc Production.
+
+
+### 14.2. Hiệu chỉnh ma trận — bổ sung QCVN 01-194:2021/BNNPTNT (02/12/2026)
+
+Rà soát sâu hơn Thông tư 08/2021/TT-BNNPTNT xác nhận văn bản này ban hành đồng thời hai quy chuẩn:
+- QCVN 01-193:2021/BNNPTNT — muối (Natri clorua) thực phẩm.
+- QCVN 01-194:2021/BNNPTNT — muối (Natri clorua) tinh.
+
+Đã cập nhật ma trận `ATTP-V1-BB2.6-legal-basis-and-salt-product-matrix.md` để bổ sung nhánh muối tinh, phạm vi áp dụng, định nghĩa gắn với mã HS 2501.0092 và nhóm chỉ tiêu riêng (NaCl, độ ẩm, chất không tan, Ca, Mg, sulfat, As, Pb, Cd, Hg).
+
+Đây là hiệu chỉnh quan trọng: không được chỉ dùng QCVN 01-193 làm chuẩn chung cho mọi sản phẩm muối chế biến. Phải phân loại muối thực phẩm và muối tinh theo đúng định nghĩa/phạm vi quy chuẩn, hồ sơ sản phẩm, công đoạn và thông tin mã HS; không định tuyến chỉ bằng tên thương mại.
+
+Nguồn chính thức/nguồn văn bản:
+- QCVN 01-194 trên CSDL VBPL: https://vbpl.vn/FileData/TW/Lists/vbpq/Attachments/148711/VanBanGoc_TT-08-2021-QCVN-muoi-tinh-s.pdf
+- QCVN 01-194 bản đăng trên đơn vị chuyên ngành: https://ccptnt.vn/vnt_upload/news/08_2021/QCVN_01-194_2021BNNPTNT_muoi_tinh.pdf
+- Thông tư 08/2021/TT-BNNPTNT xác nhận ban hành đồng thời hai quy chuẩn: https://congbao.chinhphu.vn/tai-ve-van-ban-so-08-2021-tt-bnnptnt-34152-36536?format=pdf
+
+Trạng thái: ma trận đã được hiệu chỉnh về phạm vi quy chuẩn sản phẩm; vẫn **chưa khóa pháp lý cuối cùng** vì cần xác minh hiệu lực/sửa đổi tại ngày thẩm định, phân loại sản phẩm thực tế, nhánh i-ốt, nước, bao bì, phụ gia, nhãn và TTHC/thẩm quyền địa phương. Không thay đổi code, API, database/schema, Supabase, Vercel hoặc Production.
