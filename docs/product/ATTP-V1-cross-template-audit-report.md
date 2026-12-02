@@ -348,3 +348,24 @@ Kiểm tra nhánh review xác nhận tài liệu đối chiếu BB2.4 chưa tồ
 SHA sau fetch xác minh:
 - Bộ tiêu chí BB2.4: `e695a34a8864fe6a0a53af619cdc9f2c4eeb7719`.
 - Crosswalk BB2.4: `1bfa45d85d6fd49d736a5fc17aa6704f28188efb`.
+
+
+## 13. Cập nhật BB2.5 — cơ sở kinh doanh thực phẩm nông, lâm, thủy sản chuyên doanh (02/12/2026)
+
+Kiểm tra nhánh review xác nhận tài liệu đối chiếu từng dòng BB2.5 chưa tồn tại; bộ tiêu chí lập trình BB2.5 đã có và được dùng làm nguồn, không tạo lại.
+
+- Crosswalk mới: `docs/product/ATTP-V1-BB2.5-line-by-line-crosswalk.md`.
+- Bộ tiêu chí đã rà soát/hiệu chỉnh: `docs/product/ATTP-V1-BB2.5-programmable-criteria.md`.
+- Kiểm đếm: 8 nhóm; 104 mã tiêu chí duy nhất (10/12/12/16/12/14/10/18); 80 test; 23 SOP.
+- Đã đối chiếu 104/104 mã, ghi nhận 20 phát hiện BB25-AUD-01..20 và 36 kiểm thử bổ sung BB25-X01..X36.
+- Hiệu chỉnh BB25-06-04 để thể hiện rõ chiều phát hiện hành vi bị cấm: phát hiện sử dụng thuốc hoặc động vật diệt chuột, côn trùng trong khu vực kinh doanh/bảo quản thực phẩm là dấu hiệu không phù hợp.
+- Hiệu chỉnh BB25-05-12 thành dữ liệu định tuyến có/không sử dụng nước đá, hóa chất, phụ gia; không phải nghĩa vụ lập văn bản giải trình, không chấm điểm.
+- Bổ sung kiểm soát: nhật ký dịch hại là bằng chứng hỗ trợ, không mặc định mẫu nhật ký bắt buộc; nhóm 4 là tiêu chí chính về nguồn gốc/nhãn, nhóm 8 về bao gói/bảo quản/vận chuyển để tránh chấm trùng.
+- Trọng tâm pháp lý: Điều 2, Điều 3 VBHN 88/2026/VBHN-TT-BNNMT. Phải định danh đúng hoạt động, địa điểm, nhóm sản phẩm, trạng thái bao gói và trường hợp loại trừ; không coi loại trừ chứng nhận là miễn toàn bộ nghĩa vụ ATTP hoặc mọi hình thức kiểm tra/quản lý.
+- Phần II mẫu BB2.5 năm 2024 có trường đăng ký/tập huấn/sức khỏe không tự động trở thành thành phần hồ sơ TTHC nộp ban đầu; TTHC 2.001827 theo TT22/2026 và QĐ1908/QĐ-BNNMT.
+- Kết luận: BB2.5 đạt cấu trúc 8 nhóm và đối chiếu vòng 1; **chưa đủ điều kiện khóa cấu hình chạy thật**. Còn phải xác minh đối tượng loại trừ, cơ sở nhỏ lẻ/bao gói sẵn, nhiều địa điểm, chứng nhận tương đương, ranh giới BB2.2/BB2.3, quy chuẩn sản phẩm, thú y, nước/nước đá, sức khỏe người bán và thẩm quyền/quy trình Phú Thọ.
+- Không thay đổi code, API, schema, Supabase, Vercel, môi trường triển khai hoặc Production.
+
+SHA sau fetch xác minh:
+- Bộ tiêu chí BB2.5: `0b70f05e52d1a80b874503af9556a2140bac1c74`.
+- Crosswalk BB2.5: `4eb2a5f3efcba322dbb15e2ca84a4aaeaccf07ed`.
