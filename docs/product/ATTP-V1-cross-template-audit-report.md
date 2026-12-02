@@ -304,3 +304,27 @@ SHA tệp đối chiếu sau khi fetch xác minh: `4211d706c66a5e00087c351455166
 - Không thay đổi code, API, schema, Supabase, Vercel, môi trường triển khai hoặc Production.
 
 SHA tệp đối chiếu sau khi fetch xác minh: `1ecabd88655b1b1931f66402d834bd744227d085`.
+
+
+## 11. Cập nhật BB2.3 — kho lạnh bảo quản thực phẩm nông, lâm, thủy sản (02/12/2026)
+
+Đã kiểm tra nhánh review: tài liệu đối chiếu BB2.3 trước đó chưa tồn tại; bộ tiêu chí lập trình đã tồn tại và được dùng làm nguồn, không tạo lại bộ tiêu chí.
+
+- Tài liệu đối chiếu: `docs/product/ATTP-V1-BB2.3-line-by-line-crosswalk.md`.
+- Bộ tiêu chí nguồn đã được hiệu chỉnh: `docs/product/ATTP-V1-BB2.3-programmable-criteria.md`.
+- Kiểm đếm sau fetch: 10 nhóm; 137 mã tiêu chí duy nhất phân bổ 12/10/13/8/18/10/28/10/12/16; 80 test gốc; 24 SOP.
+- Đã đối chiếu 137/137 mã, phân lớp yêu cầu đối ứng trực tiếp, có điều kiện/chờ xác minh, bằng chứng hỗ trợ/quản trị rủi ro và định tuyến; 137 mã không phải 137 nghĩa vụ pháp lý độc lập.
+- Ghi nhận 18 phát hiện BB23-AUD-01..18 và 36 kiểm thử bổ sung BB23-X01..X36.
+- Đã hiệu chỉnh 10 dòng/diễn đạt tiêu chí để phản ánh yêu cầu trực tiếp trong mẫu/hướng dẫn: phòng đệm, 200/220 lux, độ chính xác nhiệt kế 0,5°C, nhiệt kế tự ghi, -20°C ±2°C, tâm sản phẩm ≤ -18°C, khoảng cách 15/50 cm và lưu hồ sơ 2 năm.
+- Điểm trọng yếu: mẫu nhóm 7 ghi “nhiệt kế tự ghi”, trong khi hướng dẫn mô tả nhiệt kế độ chính xác 0,5°C và cảm biến tại vị trí nóng nhất. Phải bảo toàn yêu cầu tự ghi, nhưng không tự diễn giải thành bắt buộc IoT/cloud.
+- Điểm trọng yếu: nhóm 9 của mẫu có cụm “người tiếp xúc với thủy sản” dù phạm vi BB2.3 là kho lạnh bảo quản thực phẩm nông, lâm, thủy sản. Không tự thu hẹp phạm vi chỉ còn thủy sản; ghi nhận sai khác nguồn và đề nghị cơ quan có thẩm quyền hướng dẫn/đính chính.
+- Thông số 200/220 lux, -20°C ±2°C, tâm sản phẩm ≤ -18°C, độ chính xác 0,5°C, vị trí cảm biến, khoảng cách 15/50 cm và lưu hồ sơ 2 năm đều được nêu trong hướng dẫn BB2.3. Không được tự đặt thành tùy chọn; nếu quy chuẩn chuyên ngành/văn bản mới có khác biệt phải lập phiếu xung đột căn cứ, trình người có thẩm quyền xử lý.
+- Xe lạnh ≤ -18°C chỉ áp dụng cho trường hợp vận chuyển sản phẩm đông lạnh theo hướng dẫn; không áp cho mọi xe hoặc mặt hàng mát.
+- Tách kho lạnh độc lập khỏi kho nội bộ của BB2.2, BB2.1, BB2.4, BB2.5, BB1.5; kho thuê ngoài phải tách trách nhiệm chủ kho và chủ hàng.
+- Phần II mẫu có trường đăng ký/tập huấn/sức khỏe không tự động trở thành thành phần hồ sơ TTHC nộp ban đầu; TTHC 2.001827 phải theo TT22/2026 và QĐ1908/QĐ-BNNMT.
+- Kết luận: BB2.3 đạt cấu trúc 10 nhóm và đối chiếu vòng 1; **chưa đủ điều kiện khóa cấu hình chạy thật** do còn phải xác minh quy chuẩn sản phẩm, thiết bị tự ghi, môi chất lạnh, thiết bị áp lực, sức khỏe người lao động, thời hạn lưu hồ sơ, thẩm quyền và quy trình Phú Thọ.
+- Không thay đổi code, API, schema, Supabase, Vercel, môi trường triển khai hoặc Production.
+
+SHA sau fetch xác minh:
+- Bộ tiêu chí BB2.3: `13e8083c6c1899a338028cccf88f507c3b1ad5da`.
+- Crosswalk BB2.3: `1ecabd88655b1b1931f66402d834bd744227d085`.
