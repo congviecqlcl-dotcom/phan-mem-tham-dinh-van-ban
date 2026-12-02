@@ -429,3 +429,18 @@ Nguồn chính thức/nguồn văn bản:
 - Thông tư 08/2021/TT-BNNPTNT xác nhận ban hành đồng thời hai quy chuẩn: https://congbao.chinhphu.vn/tai-ve-van-ban-so-08-2021-tt-bnnptnt-34152-36536?format=pdf
 
 Trạng thái: ma trận đã được hiệu chỉnh về phạm vi quy chuẩn sản phẩm; vẫn **chưa khóa pháp lý cuối cùng** vì cần xác minh hiệu lực/sửa đổi tại ngày thẩm định, phân loại sản phẩm thực tế, nhánh i-ốt, nước, bao bì, phụ gia, nhãn và TTHC/thẩm quyền địa phương. Không thay đổi code, API, database/schema, Supabase, Vercel hoặc Production.
+
+
+## 14.3. Cập nhật BB2.6 — phiếu định danh sản phẩm muối và công đoạn (02/12/2026)
+
+Kiểm tra danh mục tài liệu trên nhánh review xác nhận đã có tài liệu phân loại cơ sở/điều hướng 14 mẫu, bộ tiêu chí BB2.6, crosswalk BB2.6 và ma trận căn cứ kỹ thuật muối; **chưa có phiếu chuyên biệt định danh từng SKU và công đoạn muối**. Vì vậy không tạo lại tài liệu router chung; đã bổ sung tài liệu chuyên biệt:
+
+- Tài liệu mới: docs/product/ATTP-V1-BB2.6-product-and-process-identification.md.
+- Phạm vi: định danh từng SKU/sản phẩm; nguồn nguyên liệu; thành phần/công thức; i-ốt/phụ gia; công đoạn và đơn vị thực hiện; nước; bao bì; kho/vận chuyển; nhãn; hồ sơ sản phẩm; phiếu kiểm nghiệm.
+- Có ma trận định tuyến sơ bộ giữa QCVN 01-193, QCVN 01-194, nhánh i-ốt/phụ gia, muối công nghiệp, muối gia vị/hỗn hợp và ranh giới BB2.6/BB2.7/BB2.8.
+- Bổ sung quy tắc không định tuyến chỉ từ tên thương mại hoặc mã HS; xử lý xung đột giữa nhãn, công thức, hồ sơ sản phẩm, phiếu thử nghiệm và mã HS; mỗi SKU/công thức có phiên bản riêng.
+- Có 20 kiểm thử SALT-ID-01..20; đầu ra gồm bản ghi định danh, sơ đồ công đoạn, ma trận trách nhiệm, bản đồ bằng chứng và đề xuất căn cứ chờ công chức xác nhận.
+- Tài liệu router chung được cập nhật để dẫn chiếu phiếu BB2.6 chuyên biệt, không nhân đôi trường dữ liệu và quy tắc tổng thể.
+- Lưu ý pháp lý: QCVN 01-193 nêu mã HS 25010010 hoặc 2501.00.91; QCVN 01-194 nêu mã HS 2501.0092. Danh mục kiểm tra chuyên ngành được ban hành/cập nhật sau có thể thể hiện mã khác; đây là điểm phải lưu phiên bản và xác minh theo hồ sơ phân loại, không tự chọn một mã làm kết luận. Nguồn Công báo Chính phủ xác nhận TT08/2021 ban hành cả hai QCVN và hiệu lực từ 04/08/2022.
+- Kết luận: đã hoàn thành mẫu thu thập/định danh ở mức tài liệu. Chưa có dữ liệu SKU thực tế nên chưa thể áp dụng để xác định sản phẩm cụ thể hoặc khóa các chỉ tiêu kỹ thuật. Chưa đủ điều kiện cấu hình chạy thật.
+- Không thay đổi mã nguồn, API, schema/migration, Supabase, Vercel, môi trường triển khai hoặc Production.
