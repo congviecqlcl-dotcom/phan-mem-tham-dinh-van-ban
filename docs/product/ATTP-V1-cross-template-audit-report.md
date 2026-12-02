@@ -241,4 +241,4 @@ SHA tệp đối chiếu sau fetch xác minh: `274c6a681c7ae435848d2606ab6b62b61
 - Lưu ý địa phương: không mặc định Phú Thọ có cảng cá thuộc thẩm quyền trực tiếp. Có thể giữ BB1.5 trong danh mục mẫu toàn quốc nhưng không bật quy trình địa phương nếu chưa xác minh đối tượng và nhiệm vụ hợp pháp.
 - Không thay đổi mã nguồn, API, schema, Supabase, Vercel, môi trường triển khai hoặc Production.
 
-SHA tệp đối chiếu sau khi fetch xác minh sẽ được ghi nhận tại bước xác minh bên dưới.
+SHA tệp đối chiếu sau khi fetch xác minh: `e7051c01c259d594b11496c61a3c38b607a0a523`.
