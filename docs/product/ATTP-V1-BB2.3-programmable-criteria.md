@@ -87,6 +87,8 @@ Không thuộc diện cấp Giấy chứng nhận không đồng nghĩa miễn n
 4. Quy chuẩn kỹ thuật tương ứng theo loại sản phẩm, trạng thái sản phẩm, điều kiện bảo quản và phạm vi kho.
 5. Quy định về môi chất lạnh, thiết bị áp lực, an toàn lao động, kiểm định/hiệu chuẩn, môi trường, hóa chất, nhãn hàng hóa và truy xuất nguồn gốc trong phạm vi áp dụng.
 
+**Làm rõ để cấu hình không làm yếu yêu cầu của mẫu:** Mẫu biên bản tại Phần III, nhóm 7 ghi rõ “nhiệt kế tự ghi”; hướng dẫn tại mục 7.3 đồng thời nêu nhiệt kế độ chính xác 0,5°C và đầu cảm biến tại vị trí có nhiệt độ cao nhất. Vì vậy, tiêu chí BB23-07-07 không được đặt thành điều kiện “chỉ khi pháp luật yêu cầu” hoặc diễn giải thành bắt buộc phải có hệ thống IoT/đám mây; phải bảo toàn yêu cầu nhiệt kế tự ghi của mẫu và xác minh cách thức thiết bị tự ghi, chu kỳ ghi, khả năng đọc/xuất dữ liệu. Các tiêu chí về 200/220 lux, -20°C ± 2°C, tâm sản phẩm ≤ -18°C, khoảng cách 15/50 cm và lưu hồ sơ 2 năm là nội dung được nêu trực tiếp trong hướng dẫn BB2.3; không được tùy tiện gắn nhãn “không bắt buộc”. Nếu có quy chuẩn chuyên ngành hoặc văn bản mới điều chỉnh khác đi thì phải lập phiếu xung đột căn cứ và trình người có thẩm quyền, không tự bỏ thông số.
+
 ### 2.2. Các thông số trong hướng dẫn mẫu BB2.3
 
 Hướng dẫn BB2.3 tại Công báo 1329+1330 có nêu các thông số/điều kiện cụ thể, gồm:
@@ -229,7 +231,7 @@ Căn cứ tham chiếu mẫu: Luật ATTP Điều 20 khoản 1 điểm a; QCKT t
 
 | Mã | Tiêu chí nguyên tử | Bằng chứng/phương pháp |
 |---|---|---|
-| BB23-02-01 | Có phòng đệm hoặc giải pháp kết cấu tương đương phù hợp thiết kế kho không? | Bản vẽ, quan sát |
+| BB23-02-01 | Có phòng đệm được thiết kế, cấu tạo phù hợp với kho không? | Bản vẽ, quan sát |
 | BB23-02-02 | Thiết kế/cấu tạo phòng đệm có hạn chế khí nóng và hơi ẩm xâm nhập kho không? | Quan sát, dữ liệu nhiệt/ẩm |
 | BB23-02-03 | Chiều rộng phòng đệm có phù hợp diện tích và luồng vận hành kho không? | Đo đạc, bản vẽ |
 | BB23-02-04 | Khu vực bốc dỡ có đủ diện tích và thiết kế hạn chế dao động nhiệt khi mở cửa không? | Quan sát, dữ liệu |
@@ -255,8 +257,8 @@ Căn cứ tham chiếu mẫu: Luật ATTP Điều 20 khoản 1 điểm b; QCKT t
 | BB23-03-07 | Nền có thoát hết nước khi xả băng/vệ sinh không? | Quan sát, thử thoát nước |
 | BB23-03-08 | Nền, tường, trần có được bảo trì, không nứt vỡ, đọng nước hoặc hư hỏng gây nhiễm bẩn không? | Quan sát, hồ sơ bảo trì |
 | BB23-03-09 | Hệ thống chiếu sáng có đủ cho hoạt động xếp dỡ, vận chuyển và thao tác không? | Đo lux, vị trí đo |
-| BB23-03-10 | Nếu áp dụng hướng dẫn định lượng của mẫu, cường độ chiếu sáng có đạt 200 lux trong kho không? | Đo lux; ghi điều kiện áp dụng và căn cứ |
-| BB23-03-11 | Nếu áp dụng hướng dẫn định lượng của mẫu, cường độ chiếu sáng có đạt 220 lux tại phòng đệm và phòng bao gói lại không? | Đo lux; ghi điều kiện áp dụng và căn cứ |
+| BB23-03-10 | Cường độ chiếu sáng trong kho có đạt 200 lux theo hướng dẫn BB2.3 không? | Đo lux; ghi điều kiện áp dụng và căn cứ |
+| BB23-03-11 | Cường độ chiếu sáng tại phòng đệm và phòng bao gói lại có đạt 220 lux theo hướng dẫn BB2.3 không? | Đo lux; ghi điều kiện áp dụng và căn cứ |
 | BB23-03-12 | Đèn tại kho, phòng đệm, phòng bao gói lại có chụp bảo vệ/an toàn phù hợp không? | Quan sát |
 | BB23-03-13 | Hệ thống chiếu sáng có được bảo trì và vệ sinh không? | Nhật ký, quan sát |
 
@@ -327,22 +329,22 @@ Căn cứ tham chiếu mẫu: Luật ATTP Điều 20 khoản 1 điểm b; QCKT t
 | BB23-07-02 | Có xác định nhiệt độ yêu cầu của từng sản phẩm từ căn cứ đúng phạm vi không? | QCVN/tiêu chuẩn/nhãn/hồ sơ kỹ thuật |
 | BB23-07-03 | Có theo dõi nhiệt độ kho bằng nhiệt kế/thiết bị phù hợp không? | Thiết bị, dữ liệu |
 | BB23-07-04 | Nhiệt kế có đặt tại vị trí dễ nhìn, dễ đọc và đại diện phù hợp không? | Quan sát |
-| BB23-07-05 | Độ chính xác nhiệt kế có đáp ứng yêu cầu của hướng dẫn mẫu/tiêu chuẩn áp dụng không? | Hồ sơ kỹ thuật, hiệu chuẩn |
+| BB23-07-05 | Nhiệt kế có độ chính xác 0,5°C theo hướng dẫn BB2.3 không? | Hồ sơ kỹ thuật, hiệu chuẩn |
 | BB23-07-06 | Đầu cảm biến có đặt tại vị trí có nhiệt độ cao nhất trong kho theo hướng dẫn mẫu không? | Sơ đồ khảo sát nhiệt, vị trí cảm biến |
-| BB23-07-07 | Có hệ thống ghi nhiệt độ tự động/liên tục khi thuộc yêu cầu áp dụng không? | Cấu hình, dữ liệu |
+| BB23-07-07 | Có nhiệt kế tự ghi được lắp đặt và bố trí phù hợp theo mẫu BB2.3 không? | Cấu hình, dữ liệu |
 | BB23-07-08 | Dữ liệu nhiệt độ có đủ liên tục, có dấu thời gian và không bị sửa không có kiểm soát không? | Log gốc, audit log |
 | BB23-07-09 | Có cảnh báo và xử lý khi nhiệt độ vượt giới hạn theo sản phẩm không? | Cấu hình cảnh báo, hồ sơ sự cố |
 | BB23-07-10 | Có đánh giá ảnh hưởng của thời gian vượt nhiệt độ đến từng lô sản phẩm không? | Hồ sơ sai lệch, quyết định xử lý của người có trách nhiệm |
-| BB23-07-11 | Nếu áp dụng hướng dẫn định lượng BB2.3 cho kho đông, nhiệt độ kho có ổn định -20°C ± 2°C không? | Dữ liệu liên tục, căn cứ và phạm vi |
-| BB23-07-12 | Nếu áp dụng hướng dẫn định lượng BB2.3 cho sản phẩm đông lạnh, nhiệt độ tâm sản phẩm có ≤ -18°C không? | Phép đo đúng phương pháp, mã lô, người đo |
+| BB23-07-11 | Nhiệt độ kho lạnh có duy trì ổn định ở -20°C ± 2°C theo hướng dẫn BB2.3 không? | Dữ liệu liên tục, căn cứ và phạm vi |
+| BB23-07-12 | Nhiệt độ tâm sản phẩm có đạt ≤ -18°C theo hướng dẫn BB2.3 không? | Phép đo đúng phương pháp, mã lô, người đo |
 | BB23-07-13 | Sản phẩm có được bao gói phù hợp và ghi nhãn theo quy định không? | Quan sát, mẫu nhãn |
 | BB23-07-14 | Có biện pháp ngăn nhiễm chéo giữa các loại thực phẩm khác nhau không? | Sơ đồ phân khu, bao gói, quan sát |
 | BB23-07-15 | Sản phẩm có được bao gói kín khi cần để ngăn nhiễm chéo không? | Quan sát |
 | BB23-07-16 | Các lô hàng có được xếp riêng và nhận diện rõ không? | Mã lô, sơ đồ kho |
 | BB23-07-17 | Có hệ thống quản lý vị trí hàng hóa, nhập/xuất và trạng thái lô không? | Phần mềm/sổ, thử truy xuất |
 | BB23-07-18 | Không khí lạnh có lưu thông tốt, không bị cản trở bởi cách xếp hàng không? | Quan sát, sơ đồ luồng gió |
-| BB23-07-19 | Kho có duy trì khoảng cách hàng hóa tối thiểu 15 cm với sàn khi áp dụng hướng dẫn mẫu không? | Đo đạc, ghi vị trí |
-| BB23-07-20 | Kho có duy trì khoảng cách tối thiểu 50 cm với tường, trần, giàn lạnh và quạt gió khi áp dụng hướng dẫn mẫu không? | Đo đạc |
+| BB23-07-19 | Kho có duy trì khoảng cách hàng hóa tối thiểu 15 cm với sàn theo hướng dẫn BB2.3 không? | Đo đạc, ghi vị trí |
+| BB23-07-20 | Kho có duy trì khoảng cách tối thiểu 50 cm với tường, trần, giàn lạnh và quạt gió theo hướng dẫn BB2.3 không? | Đo đạc |
 | BB23-07-21 | Lối đi có đủ để người và phương tiện xếp dỡ thuận tiện, an toàn không? | Đo đạc, quan sát |
 | BB23-07-22 | Có quy trình vệ sinh kho và kiểm soát vệ sinh trong thời gian bảo quản không? | SOP, nhật ký |
 | BB23-07-23 | Có kiểm soát xả băng, nước ngưng và nguy cơ rơi giọt/nhiễm bẩn sản phẩm không? | Quan sát, nhật ký |
@@ -409,7 +411,7 @@ Căn cứ tham chiếu mẫu: Luật ATTP Điều 20 khoản 1 điểm b; QCKT t
 | BB23-10-13 | Khi giám sát vượt giới hạn, có hành động sửa chữa kịp thời và đánh giá lô bị ảnh hưởng không? | Hồ sơ sai lệch/CAPA |
 | BB23-10-14 | Hồ sơ có rõ ràng, chính xác, phù hợp thực tế và dễ xuất trình không? | Lấy mẫu hồ sơ, phỏng vấn |
 | BB23-10-15 | Thời hạn lưu trữ hồ sơ có được xác định theo đúng quy định hiện hành cho từng loại hồ sơ không? | Danh mục hồ sơ, căn cứ |
-| BB23-10-16 | Nếu áp dụng hướng dẫn mẫu về thời hạn lưu 2 năm, có ghi rõ phạm vi và xác minh không có quy định chuyên ngành khác chi phối không? | Đối chiếu pháp lý trước khi cấu hình |
+| BB23-10-16 | Hồ sơ thuộc phạm vi hướng dẫn BB2.3 có được lưu trữ tối thiểu 2 năm, đồng thời tuân thủ thời hạn dài hơn hoặc khác nếu quy định chuyên ngành yêu cầu không? | Đối chiếu pháp lý trước khi cấu hình |
 
 ## 5. Quy tắc chọn tiêu chí theo loại kho và sản phẩm
 
