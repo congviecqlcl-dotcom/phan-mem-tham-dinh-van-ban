@@ -281,3 +281,26 @@ SHA tệp đối chiếu sau khi fetch xác minh: `5a4d715bf6417ac0b5a42ab751388
 - Không thay đổi code, API, schema, Supabase, Vercel, môi trường triển khai hoặc Production.
 
 SHA tệp đối chiếu sau khi fetch xác minh: `4211d706c66a5e00087c35145516679e14fac160`.
+
+
+## 10. Cập nhật BB2.2 — đối chiếu cơ sở thu gom, sơ chế, chế biến (02/12/2026)
+
+Đã kiểm tra nhánh và xác nhận trước đó **chưa có** `ATTP-V1-BB2.2-line-by-line-crosswalk.md`; bộ tiêu chí lập trình BB2.2 đã tồn tại và được dùng làm nguồn đối chiếu, không tạo lại bộ tiêu chí.
+
+- Tài liệu chi tiết: `docs/product/ATTP-V1-BB2.2-line-by-line-crosswalk.md`.
+- Nguồn: TT17/2024/TT-BNNPTNT, Phụ lục II, mẫu BB2.2 và hướng dẫn; Công báo Chính phủ số 1325+1326 ngày 12/12/2024.
+- Kiểm đếm bộ tiêu chí nguồn: 150 mã duy nhất, phân bổ 8/20/14/14/13/18/15/18/15/15; 75 test BB22-T01..T75; 20 SOP SOP22-01..SOP22-20. Cấu trúc khớp 10 nhóm chính thức.
+- Đã đối chiếu 150/150 mã, phân lớp yêu cầu nền/phân rã/có điều kiện/bằng chứng hỗ trợ/router; 150 mã không đồng nghĩa 150 nghĩa vụ pháp lý độc lập.
+- Ghi nhận 18 phát hiện BB22-AUD-01..18 và 36 kiểm thử bổ sung BB22-X01..X36.
+- Phát hiện trọng yếu: router phải phân biệt BB2.2 với kho lạnh độc lập BB2.3, kinh doanh BB2.5, chợ đầu mối BB2.4, cơ sở sản xuất ban đầu, giết mổ BB2.1, cảng cá/tàu cá và cơ sở sản xuất nước đá BB1.6; cơ sở đa hoạt động phải trình công chức xác nhận.
+- Phải tách “không thuộc diện cấp Giấy chứng nhận” theo VBHN 88/2026 khỏi nghĩa vụ ATTP và đối tượng kiểm tra; chứng nhận HACCP/ISO/GMP tương đương phải xác minh phạm vi, hiệu lực, tổ chức cấp và điều kiện loại trừ, không chỉ ghi nhận là tài liệu hỗ trợ.
+- BB22-07-04 hiện diễn đạt “trái hướng dẫn mẫu không?” chưa rõ chiều; sửa thành câu hỏi có/không trung tính và đánh giá không phù hợp khi sử dụng thuốc/động vật diệt chuột, côn trùng trong khu vực sản xuất/bảo quản thực phẩm.
+- BB22-01-02/03 phải thể hiện đúng nhánh “khoảng cách an toàn hoặc có giải pháp xử lý nguồn ô nhiễm”; không đặt khoảng cách số khi không có căn cứ.
+- Nhóm nguyên liệu phải định tuyến chứng từ thú y/kiểm dịch theo loại hàng, loài, tuyến và trường hợp pháp luật yêu cầu. Nước/nước đá, phụ gia, chất hỗ trợ, tồn dư, bao bì, ghi nhãn, nhiệt độ bảo quản và giới hạn môi trường phải chọn đúng sản phẩm/công đoạn/mục đích/ngày áp dụng.
+- Nhãn hàng hóa bao gói sẵn chỉ áp dụng khi sản phẩm thuộc diện; không áp cùng bộ trường cho thực phẩm chưa bao gói sẵn.
+- Hướng dẫn BB2.2 yêu cầu GMP/SOP; HACCP/ISO 22000 là chương trình được khuyến khích, không biến chứng nhận tự nguyện thành điều kiện bắt buộc chung.
+- Tách hồ sơ nộp TTHC với tài liệu cơ sở lưu/xuất trình và bằng chứng thực địa. Phần II biên bản không tự động làm phát sinh thành phần hồ sơ nộp thêm; TTHC 2.001827 phải theo TT22/2026 và QĐ1908/QĐ-BNNMT đã rà soát.
+- Kết luận: BB2.2 đạt cấu trúc 10 nhóm và ánh xạ vòng 1; **chưa đủ điều kiện khóa cấu hình chạy thật** do còn cần khóa router đối tượng/thẩm quyền, sửa logic, xác minh quy chuẩn sản phẩm, nghĩa vụ sức khỏe/kiến thức, môi trường, ghi nhãn và quy trình Phú Thọ.
+- Không thay đổi code, API, schema, Supabase, Vercel, môi trường triển khai hoặc Production.
+
+SHA tệp đối chiếu sau khi fetch xác minh: `1ecabd88655b1b1931f66402d834bd744227d085`.
