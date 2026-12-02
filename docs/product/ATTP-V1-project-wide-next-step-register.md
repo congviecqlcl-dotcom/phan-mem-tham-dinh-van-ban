@@ -319,3 +319,116 @@ Không tạo thêm kế hoạch mới. Thực hiện theo trình tự sau khi x�
 
 **Kết luận G0 sau hiệu chỉnh:** không còn đúng nếu nói dự án chỉ có một nhánh review và chưa có mã Auth. Repository có nhiều nhánh, trong đó `feature/docuguard-v2-hardening` là ứng viên nhánh phát triển được sổ bàn giao ghi nhận và có Auth ở mức mã nguồn. G0 vẫn chưa hoàn tất vì chưa xác minh được nhánh/deployment thực tế và Supabase project đang vận hành.
 
+
+
+## 12. Đối chiếu sâu các nhánh phát triển, PR và CI theo HEAD (02/12/2026)
+
+### 12.1. Mốc repository/nhánh tại thời điểm kiểm tra
+
+Đã truy vấn lại GitHub branches và pull requests. Repository có 10 nhánh; các HEAD được GitHub trả về:
+
+| Nhánh | HEAD |
+|---|---|
+| `main` | `695d3386b83cd7029ded4cadac193b56679ddb5f` |
+| `feature/docuguard-v2-hardening` | `417cd5233ac0ee8709d6cb33aa5d5a0d615a91bc` |
+| `feature/attp-dossier-review-v1` | `f15b50b714a66d4e3ab7db5895e2423eff8f5dbb` |
+| `feature/admin-role-management-v1` | `2b798c132de32ccc5f705b1c5edae77e8ff69f0f` |
+| `security/supabase-auth-implementation` | `ce84520f5012250af3b81be0d0edbab889910d83` |
+| `security/supabase-auth-integration-plan` | `2634d9de94f91d9e490fd112337272f12d687735` |
+| `work/attp-ocr-integration-20261111` | `579957b8bfe7a53d9da913a09bce114732e4791f` |
+| `safety-review/legal-rule-warnings` | `8dc5b56cbbd16ca1df2a3e6507bec7c8ecd9be14` |
+| `safety-review/attp-audit-hardening` | `a239530d02eff55bd9ffc780cb071cc4b40b9c0f` |
+| `docs/project-consolidation-20261118` | `5f3bca3e18332bfa6b49e0f00adcde26079dca77` |
+
+HEAD là mốc kiểm tra, không phải bằng chứng triển khai. Mọi so sánh sau này phải truy vấn lại HEAD trước khi hành động.
+
+### 12.2. Kết quả so sánh quan hệ commit và thay đổi còn phân nhánh
+
+Đã dùng GitHub compare API để so sánh V2 với các nhánh liên quan:
+
+| Nhánh so với V2 | Kết quả compare | Nhận định |
+|---|---|---|
+| Auth implementation | V2 chứa lịch sử mới hơn; nhánh Auth không có commit riêng đi trước V2 trong phép so sánh | Mã Auth ở nhánh chuyên biệt đã được kế thừa trong lịch sử V2; không cần cherry-pick lại theo trạng thái compare hiện tại |
+| Dossier review | V2 chứa lịch sử mới hơn; nhánh dossier không có commit riêng đi trước V2 | Nhánh tính năng hồ sơ đã được kế thừa; không nhập lại toàn nhánh |
+| Admin role management | V2 chứa lịch sử mới hơn; nhánh admin không có commit riêng đi trước V2 | Nhánh quản trị đã được kế thừa theo lịch sử commit; vẫn cần kiểm thử hành vi thực tế |
+| Main | V2 có lịch sử mới hơn main | Main không phải bản có đầy đủ thay đổi V2 theo mốc hiện tại |
+| OCR integration | Hai nhánh phân kỳ; nhánh OCR có 10 commit chưa nằm trong V2, V2 có 53 commit không nằm trong nhánh OCR | Có phần thay đổi OCR cần review chọn lọc; không merge/cherry-pick nguyên nhánh |
+| Legal rule warnings | Hai nhánh phân kỳ; nhánh legal warnings có 9 commit chưa nằm trong V2, V2 có 163 commit không nằm trong nhánh này | Có thay đổi cảnh báo pháp lý và test riêng cần review chọn lọc |
+| Safety review ATTP | Hai nhánh phân kỳ; nhánh safety review có 99 commit chưa nằm trong V2, V2 có 163 commit không nằm trong nhánh này | Chủ yếu là gói tài liệu kiểm toán/BB2.6 và hồ sơ quyết định; không nhập nguyên nhánh vào ứng dụng |
+
+Lưu ý: số ahead/behind là quan hệ commit của GitHub compare tại thời điểm gọi, không phải số chức năng đã nghiệm thu. Kết luận “đã kế thừa” chỉ nói về quan hệ lịch sử commit; không chứng minh mọi hành vi của tính năng đã chạy đúng.
+
+### 12.3. Phát hiện cụ thể ở hai nhánh còn phân kỳ
+
+**OCR — `work/attp-ocr-integration-20261111`:**
+- So sánh cho thấy thay đổi khác biệt tại `index.html`, `src/components/AttpDossierReview.tsx`, `src/components/DocumentAuditor.tsx`, `src/utils/browserPdfOcr.ts`.
+- Bản OCR branch có các giới hạn xử lý kỹ thuật nhìn thấy trực tiếp trong `browserPdfOcr.ts`: tệp tối đa 25 MB; PDF tối đa 100 trang; giới hạn điểm ảnh/kích thước canvas; hủy tài nguyên trang/canvas/worker; sử dụng tài nguyên OCR phục vụ từ cùng origin.
+- Bản V2 có phiên bản `browserPdfOcr.ts` khác và ngắn hơn; vì vậy không được kết luận các biện pháp giới hạn trên đã có trong V2.
+- Cần đánh giá cả mặt lợi và rủi ro: giới hạn tài nguyên giúp giảm nguy cơ quá tải trình duyệt, nhưng ngưỡng 25 MB/100 trang/điểm ảnh là giới hạn kỹ thuật của ứng dụng, không phải chuẩn pháp lý hoặc ngưỡng chất lượng OCR đã hiệu chuẩn.
+
+**Cảnh báo pháp lý — `safety-review/legal-rule-warnings`:**
+- Khác biệt nằm ở `SAFETY_REVIEW.md`, `server.ts`, `src/utils/auditEngine.ts` và tệp test mới `tests/audit-legal-heuristics.test.ts`.
+- Tệp test có các trường hợp kiểm tra rằng việc khớp từ khóa về hiệu lực văn bản, phân loại A/B/C, nhãn cảnh báo thực phẩm bảo vệ sức khỏe và cụm từ quảng cáo không được tự biến thành kết luận vi phạm; kết quả phải ở mức cảnh báo/xem xét ngữ cảnh.
+- Đây là hướng kiểm soát an toàn phù hợp với nguyên tắc không suy luận kết luận pháp lý từ cụm từ đơn lẻ, nhưng chưa được chứng minh đã tích hợp vào V2 hoặc đã chạy test trên V2.
+- Cần review diff và test trên nhánh tích hợp riêng sau khi xác định nhánh chuẩn; không cherry-pick trước khi kiểm tra xung đột logic với audit engine hiện tại.
+
+### 12.4. Phát hiện nghiệp vụ cần lưu ý trong V2
+
+Đọc trực tiếp `AttpDossierReview.tsx` trên V2 cho thấy:
+- Màn hình hồ sơ có luồng tải danh sách hồ sơ và gọi Supabase REST trực tiếp bằng access token và anon key.
+- Checklist mặc định hiện là danh sách cố định gồm thông tin/pháp lý cơ sở, địa điểm/mặt bằng, nhân sự, thiết bị, quy trình, kiểm soát ATTP và tài liệu khác.
+- Điều này chưa chứng minh checklist được sinh động theo sản phẩm × hoạt động × cơ sở × phạm vi pháp lý như định hướng tài liệu kiến trúc.
+- Việc gọi REST trực tiếp từ trình duyệt không tự chứng minh RLS/GRANT/Storage đã cấu hình đúng; cần kiểm thử bằng JWT của từng vai trò khi có phạm vi read-only/test được phê duyệt.
+- Không truy vấn hoặc thay đổi Supabase trong lần rà soát này.
+
+### 12.5. PR và trạng thái CI/checks theo HEAD
+
+Đã truy vấn toàn bộ PR đang mở; hiện có 6 PR, cả 6 đều ở trạng thái `open` và `draft=true`:
+
+| PR | Nội dung | Head → Base | Tình trạng |
+|---|---|---|---|
+| #1 | Giảm khẳng định tuyệt đối trong thẩm định AI | safety-review/attp-audit-hardening → main | Draft, cập nhật 02/12/2026 |
+| #2 | Hạ mức kết luận của quy tắc pháp lý chưa xác minh | safety-review/legal-rule-warnings → main | Draft |
+| #3 | Kế hoạch tích hợp Supabase Auth | security/supabase-auth-integration-plan → main | Draft |
+| #4 | Tích hợp đăng nhập Supabase và bảo vệ API | security/supabase-auth-implementation → main | Draft |
+| #5 | Quản trị tài khoản – danh sách chỉ đọc | feature/admin-role-management-v1 → main | Draft |
+| #6 | Không gian thẩm định hồ sơ ATTP theo cơ sở | feature/attp-dossier-review-v1 → feature/admin-role-management-v1 | Draft |
+
+PR #6 có base là nhánh admin, không phải V2 hoặc main. Không tự đổi base hoặc merge; cần quyết định lại cấu trúc PR sau khi xác nhận nhánh chuẩn.
+
+Kiểm tra checks/status theo các HEAD:
+- V2: có check `Vercel Preview Comments` thành công và status Vercel “Deployment has completed”; không thấy check TypeScript/build/test tại đúng HEAD V2 trong kết quả check-runs đã truy vấn.
+- OCR branch: có Vercel Preview Comments và status Vercel thành công; không thấy check TypeScript/build/test tại đúng HEAD OCR.
+- Legal warnings: có TypeScript lint and production build thành công tại HEAD ghi nhận; tuy nhiên không được suy ra test của nhánh này đã chạy nếu tên check chỉ xác nhận lint/build.
+- Auth implementation: có TypeScript lint and production build thành công tại HEAD ghi nhận; không thay thế kiểm thử runtime/RLS.
+- Dossier review: có Vercel Preview Comments và status Vercel thành công; không thấy check TypeScript/build/test tại đúng HEAD.
+- Safety review ATTP: có hai check cùng tên TypeScript lint and production build hoàn tất thành công, cùng Vercel Preview Comments; check trùng cần được đối chiếu run ID nếu dùng làm hồ sơ nghiệm thu.
+
+Đã đọc `.github/workflows/quality.yml` trên V2. Workflow hiện chỉ kích hoạt:
+- `pull_request` vào `main`;
+- `push` vào `safety-review/attp-audit-hardening`.
+
+Do đó, push trực tiếp vào nhánh V2/OCR/legal warnings không tự kích hoạt workflow chất lượng này theo cấu hình hiện tại. V2 hiện chưa có PR mở hướng vào main trong danh sách PR; vì vậy thiếu bằng chứng CI quality tự động ở đúng HEAD V2 là khoảng trống cấu hình cần xử lý. Không tự sửa workflow khi chưa xác nhận chiến lược nhánh và quy trình CI mong muốn.
+
+### 12.6. Kết luận điều phối và việc đã thực hiện
+
+1. Không cherry-pick lại Auth, dossier review hoặc admin role management vào V2 theo compare hiện tại; lịch sử commit cho thấy các nhánh đó đã được kế thừa.
+2. Không merge nguyên nhánh OCR; lập danh sách diff để review chọn lọc bốn tệp và các commit liên quan.
+3. Không merge nguyên nhánh legal warnings; review chọn lọc các thay đổi audit engine, server và test để bảo đảm không làm sai luồng hiện tại.
+4. Giữ PR #1–#6 ở trạng thái hiện tại; không đổi base, không chuyển draft thành ready, không merge.
+5. Bổ sung yêu cầu kiểm soát CI: workflow chất lượng phải chạy trên nhánh phát triển chuẩn và các PR tích hợp vào nhánh đó; trước khi sửa cần xác nhận chiến lược nhánh.
+6. Không coi Vercel status thành công là bằng chứng build/test nghiệp vụ hoặc xác minh runtime Auth/DB/RLS.
+7. Đã hoàn tất bước rà soát compare, PR và check-runs theo các HEAD được GitHub trả về; chưa chạy test cục bộ hoặc test tích hợp, không truy cập Preview được bảo vệ và không khảo sát Supabase.
+
+### 12.7. Bước tiếp theo đề xuất sau lần rà soát này
+
+Thứ tự nhỏ nhất có giá trị:
+- **G0-A:** Chủ dự án/đầu mối kỹ thuật xác nhận `feature/docuguard-v2-hardening` có tiếp tục là nhánh phát triển chuẩn hay không; xác nhận Vercel project/deployment và Supabase project/môi trường tương ứng.
+- **G0-B:** Sau khi xác nhận nhánh chuẩn, review diff OCR và legal warnings theo từng commit/tệp; lập quyết định tích hợp có kiểm soát, không merge tự động.
+- **G0-C:** Thiết kế sửa workflow CI để chạy trên nhánh phát triển chuẩn và PR vào nhánh đó; chỉ thực hiện sau khi chốt chiến lược nhánh.
+- **G0-D:** Chỉ sau khi có phạm vi read-only được xác nhận mới đối chiếu Supabase schema/RLS/GRANT/RPC/Storage với các truy vấn của V2.
+- **G1/G3:** Kiểm thử các rủi ro nghiệp vụ checklist cố định, OCR resource limits, legal warning heuristics, Auth và quyền theo role trước khi mở luồng hồ sơ thật.
+
+**Trạng thái G0:** đã hoàn tất thêm phần đối chiếu GitHub branch/PR/CI tĩnh; chưa đóng G0 tổng thể vì chưa xác nhận được ứng dụng/deployment đang vận hành, project Supabase và nhánh chuẩn cuối cùng.
+
+**Giới hạn hành động:** không merge/cherry-pick, không sửa code/workflow, không chạy workflow, không thay đổi Supabase/Vercel/secrets, không nạp dữ liệu, không truy cập/bypass Preview SSO và không triển khai Production.
