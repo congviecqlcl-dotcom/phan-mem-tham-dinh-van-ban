@@ -369,3 +369,28 @@ Kiểm tra nhánh review xác nhận tài liệu đối chiếu từng dòng BB2
 SHA sau fetch xác minh:
 - Bộ tiêu chí BB2.5: `0b70f05e52d1a80b874503af9556a2140bac1c74`.
 - Crosswalk BB2.5: `4eb2a5f3efcba322dbb15e2ca84a4aaeaccf07ed`.
+
+
+## 11. Cập nhật BB2.6 — đối chiếu cơ sở sản xuất chế biến muối (02/12/2026)
+
+Đã kiểm tra trực tiếp danh mục `docs/product` trên nhánh review:
+- Bộ tiêu chí nguồn BB2.6 đã tồn tại; không tạo lại hoặc ghi đè.
+- Trước khi thực hiện, chưa có tệp `ATTP-V1-BB2.6-line-by-line-crosswalk.md`.
+- Đã tạo tài liệu đối chiếu mới: `docs/product/ATTP-V1-BB2.6-line-by-line-crosswalk.md`.
+
+Nguồn đối chiếu:
+- `docs/product/ATTP-V1-BB2.6-programmable-criteria.md`, SHA `01246c7f379b61daca68997c2159f38249261979`.
+- Mẫu BB2.6 và hướng dẫn thẩm định tại Phụ lục II TT17/2024/TT-BNNPTNT; tài liệu nguồn người dùng cung cấp `12.1. Phu luc kem TT 17-2024-BNN(1).doc`, trang PDF 195–211.
+
+Kết quả kiểm đếm/đối chiếu:
+- Đúng 6 nhóm mẫu; 89/89 mã tiêu chí nguyên tử được truy vết, phân bổ 18/13/13/17/15/13.
+- Đối chiếu phần I–VIII của biểu mẫu; phần hướng dẫn cách ghi, nguyên tắc đánh giá, phân loại và hướng dẫn chi tiết nhóm 1–6.
+- Đặc tả nguồn có 18 bước SOP và 60 tình huống kiểm thử; giữ nguyên, không tạo lại.
+- Ghi nhận 18 phát hiện BB26-AUD-01..18 và 20 kiểm thử bổ sung BB26-X01..X20.
+- Điểm cần khóa riêng: phân biệt BB2.6/BB2.7/BB2.8; không biến trường tập huấn/sức khỏe trong mẫu 2024 thành thành phần hồ sơ TTHC; không chấm trùng nước giữa nhóm 1 và 4; bổ sung kiểm soát nhánh muối i-ốt; không tự đặt ngưỡng kim loại nặng/nước/phụ gia; không suy rộng phiếu thử nghiệm; giữ Human-gate đối với lấy mẫu, chỉ định chỉ tiêu, kết luận, thời hạn khắc phục và ký.
+- Tài liệu kết luận hoàn thành đối chiếu cấu trúc/truy vết vòng 1; chưa khóa căn cứ QCVN/TCVN, TTHC, thẩm quyền và quy trình địa phương; chưa được phê duyệt cấu hình chạy thật.
+- Không thay đổi code, API, schema, Supabase, Vercel, môi trường triển khai hoặc Production.
+
+SHA sau khi fetch xác minh:
+- Bộ tiêu chí BB2.6: `01246c7f379b61daca68997c2159f38249261979`.
+- Crosswalk BB2.6: `8701c0ee19a408d7b0b201b9040a7f528e96dd4c`.
