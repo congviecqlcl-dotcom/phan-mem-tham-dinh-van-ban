@@ -444,3 +444,4 @@ Kiểm tra danh mục tài liệu trên nhánh review xác nhận đã có tài 
 - Lưu ý pháp lý: QCVN 01-193 nêu mã HS 25010010 hoặc 2501.00.91; QCVN 01-194 nêu mã HS 2501.0092. Danh mục kiểm tra chuyên ngành được ban hành/cập nhật sau có thể thể hiện mã khác; đây là điểm phải lưu phiên bản và xác minh theo hồ sơ phân loại, không tự chọn một mã làm kết luận. Nguồn Công báo Chính phủ xác nhận TT08/2021 ban hành cả hai QCVN và hiệu lực từ 04/08/2022.
 - Kết luận: đã hoàn thành mẫu thu thập/định danh ở mức tài liệu. Chưa có dữ liệu SKU thực tế nên chưa thể áp dụng để xác định sản phẩm cụ thể hoặc khóa các chỉ tiêu kỹ thuật. Chưa đủ điều kiện cấu hình chạy thật.
 - Không thay đổi mã nguồn, API, schema/migration, Supabase, Vercel, môi trường triển khai hoặc Production.
+- SHA tài liệu định danh sau fetch xác minh: aad326b9529dc0a1b3c2067a290d961c43a6b9ad.
