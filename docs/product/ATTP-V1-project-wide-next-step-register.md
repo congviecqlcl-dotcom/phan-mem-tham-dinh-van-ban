@@ -224,3 +224,32 @@ Trong lần rà soát này, hành động phù hợp là tạo sổ điều ph�
 - Đây là rà soát repository và tài liệu, không phải kiểm toán toàn bộ runtime, không xác minh deployment hiện hành, không kiểm thử xâm nhập, không xác minh pháp lý độc lập toàn bộ văn bản.
 - Các kết quả từ tài liệu security/database là snapshot theo thời điểm/commit ghi trong từng tài liệu; cần khảo sát lại trước mọi thay đổi.
 - Không sửa mã nguồn, API, schema, dữ liệu, RLS, RPC, Storage, secrets, Vercel, Supabase hoặc Production trong bước tổng hợp này.
+
+## 10. Kiểm tra lại đề xuất bước tiếp theo — xác nhận trạng thái (02/12/2026)
+
+Đã kiểm tra lại trực tiếp nhánh `safety-review/attp-audit-hardening`, cây repository và lịch sử commit; đồng thời đọc lại sổ điều phối này, sổ quyết định BB2.6, phiếu DEC-01, báo cáo kiểm toán tổng thể, `SAFETY_REVIEW.md` và báo cáo tích hợp Auth/API.
+
+Kết quả tại thời điểm kiểm tra:
+- HEAD hiện tại: `e12a076b87c283d1762f6e0fd15c18822ae37151`.
+- Repository có 81 tệp; commit mới nhất vẫn là commit tạo sổ điều phối toàn dự án. Không thấy commit mới hơn ghi nhận phê duyệt hoặc thay đổi phạm vi triển khai.
+- Sổ điều phối toàn dự án đã có G0–G5 và chỉ rõ G0 là bước tiếp theo; không cần tạo thêm một bản kế hoạch song song.
+- Phiếu DEC-01 vẫn ghi DỰ THẢO TRÌNH XEM XÉT — CHƯA PHÊ DUYỆT; sổ DEC ghi DEC-01 CHỜ XEM XÉT. Không tìm thấy người phê duyệt, ngày, kết quả hoặc biên bản mới trong repository.
+- DEC-02 chưa có bằng chứng môi trường kiểm thử cô lập; DEC-03 mới có mapping logic/repository, chưa có mapping vật lý được duyệt; DEC-04 vẫn chưa được phép triển khai; DEC-05 chưa đủ bằng chứng Auth/API/RLS/GRANT/RPC/Storage/audit trail; DEC-06 chưa có phê duyệt dataset/manifest; DEC-07 chưa đủ điều kiện và 10 ca SIM-TEST vẫn NOT_RUN.
+- `SAFETY_REVIEW.md` vẫn ghi các điều kiện chặn về xác thực/phân quyền API, rate limiting/kiểm soát ngân sách AI, bảo vệ Preview, kiểm toán lưu trữ/log và xác minh căn cứ pháp lý. Các phát hiện này là rà soát tĩnh theo commit/thời điểm ghi trong tài liệu; chưa được coi là kiểm thử runtime mới.
+- Báo cáo Auth integration tiếp tục chỉ ra repository đã rà soát chưa chứng minh có Supabase Auth/DB trong ứng dụng; chưa đủ cơ sở kết luận đây chắc chắn là ứng dụng đang chạy hoặc không có lớp bảo vệ ngoài nền tảng.
+
+### Quyết định điều phối sau lần kiểm tra
+
+**Không tạo lại tài liệu kế hoạch; giữ nguyên thứ tự G0–G5.** Bước tiếp theo vẫn là G0, nhưng có hai phần việc phải do đúng chủ thể cung cấp/xác nhận:
+
+1. Chủ dự án/đầu mối kỹ thuật xác nhận repository và nhánh là nguồn ứng dụng cần phát triển; xác nhận ứng dụng nào đang chạy, quan hệ với hosting/Vercel, Supabase project và môi trường DEV/STAGING/PRODUCTION. Không suy đoán từ tên project hoặc tài liệu snapshot.
+2. Đầu mối nghiệp vụ xác nhận bộ căn cứ, quy trình nội bộ, phân cấp/ủy quyền và người có trách nhiệm phê duyệt cấu hình hiện hành tại Phú Thọ.
+
+Phần có thể tự thực hiện an toàn trong phạm vi phiên này đã hoàn thành: kiểm tra lại repository/tài liệu và xác nhận không có thay đổi trạng thái quyết định. Phần không thể tự xác nhận thay chủ dự án/đầu mối có thẩm quyền là danh tính hệ thống đang chạy, môi trường triển khai và phê duyệt DEC-01.
+
+### Giới hạn hành động
+
+Không kết nối hoặc truy vấn Supabase; không thay đổi Auth/RLS/GRANT/RPC/Storage; không thay đổi Vercel/secrets/deployment; không nạp dữ liệu, chạy test tích hợp, sửa code/API/schema, merge hoặc tác động Production. Việc người dùng yêu cầu rà soát/tiếp tục không thay thế quyết định DEC-01 hay phê duyệt kỹ thuật/nghiệp vụ riêng.
+
+**Kết luận:** đề xuất bước tiếp theo đã có và đã được làm rõ. Không phát sinh một bước tài liệu mới. Giữ G0 làm điểm thực hiện kế tiếp; chờ xác nhận đúng hệ thống/môi trường và quyết định cần thiết trước khi mở các cổng sau.
+
