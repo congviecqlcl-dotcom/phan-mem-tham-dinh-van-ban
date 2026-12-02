@@ -432,3 +432,92 @@ Thứ tự nhỏ nhất có giá trị:
 **Trạng thái G0:** đã hoàn tất thêm phần đối chiếu GitHub branch/PR/CI tĩnh; chưa đóng G0 tổng thể vì chưa xác nhận được ứng dụng/deployment đang vận hành, project Supabase và nhánh chuẩn cuối cùng.
 
 **Giới hạn hành động:** không merge/cherry-pick, không sửa code/workflow, không chạy workflow, không thay đổi Supabase/Vercel/secrets, không nạp dữ liệu, không truy cập/bypass Preview SSO và không triển khai Production.
+
+
+## 13. Review nội dung diff OCR và legal warnings ở mức mã nguồn (02/12/2026)
+
+### 13.1. OCR — các thay đổi có giá trị và các thay đổi không được nhập nguyên trạng
+
+Đã đọc các phiên bản đối chiếu của `index.html`, `AttpDossierReview.tsx`, `DocumentAuditor.tsx` và `browserPdfOcr.ts`.
+
+**Những điểm có giá trị cần đưa vào backlog xem xét:**
+- Giới hạn kích thước tệp, số trang PDF, kích thước canvas và tổng điểm ảnh nhằm tránh cấp phát bộ nhớ quá lớn.
+- Giải phóng canvas, page và worker trong các nhánh lỗi/thành công.
+- Hỗ trợ OCR ảnh và PDF scan có giới hạn tài nguyên rõ ràng.
+- Metadata trang, confidence và trạng thái cần kiểm tra phải được bảo toàn xuyên suốt luồng thẩm định.
+
+**Những điểm không được sao chép từ OCR branch sang V2:**
+- `DEFAULT_CHECKLIST` trong OCR branch đặt `required: true` cho sáu nhóm tài liệu chung (thông tin pháp lý, địa điểm, nhân sự, thiết bị, quy trình, kiểm soát ATTP). Chưa có căn cứ để coi tất cả các nhóm này là thành phần hồ sơ TTHC bắt buộc cho mọi loại cơ sở/hoạt động. V2 hiện đặt `required: false`, an toàn hơn về mặt không tự phát sinh nghĩa vụ nộp tài liệu. Không nhập thay đổi required=true.
+- `DocumentAuditor.tsx` trên V2 đã có `OcrPageEvidence`, `detectCompositeDocument`, `compositeSegments`, cảnh báo rà soát OCR và cơ chế yêu cầu đối chiếu lại khi người dùng chỉnh sửa nội dung sau OCR. OCR branch cũ hơn thiếu một phần các cấu trúc này. Không thay toàn bộ tệp V2 bằng phiên bản OCR branch.
+- `browserPdfOcr.ts` của V2 đã có nhận dạng trang, confidence và trạng thái trang, nhưng thiếu giới hạn tài nguyên tệp/trang/pixel/canvas nhìn thấy ở OCR branch. Hướng phù hợp là thiết kế một thay đổi nhỏ, giữ nguyên mô hình kết quả và vòng đời OCR của V2, bổ sung guard/cleanup có kiểm thử; không thay toàn bộ module.
+- OCR branch thay metadata HTML thành tiếng Việt (`lang=vi`, tiêu đề/mô tả DocuGuard AI), trong khi V2 hiện còn `lang=en` và nội dung mặc định “My Google AI Studio App”. Đây là khoảng trống rõ ràng so với yêu cầu giao diện tiếng Việt. Tuy nhiên, chưa sửa trực tiếp vì cần xác nhận V2 là nhánh chuẩn trước.
+
+**Điểm cần kiểm thử trước khi tích hợp guard OCR:**
+- Tệp sát ngưỡng và vượt ngưỡng; PDF 0 trang, 1 trang, 100 trang, 101 trang; trang kích thước bất thường; ảnh quá lớn; worker/script lỗi; hủy xử lý giữa chừng.
+- Xác minh giới hạn 25 MB/100 trang/20 triệu pixel/10.000 pixel mỗi chiều là lựa chọn kỹ thuật có căn cứ tải thực tế, không phải ngưỡng pháp luật hoặc cam kết chất lượng.
+- Không dùng confidence 65 làm kết luận OCR chính xác nếu chưa hiệu chuẩn theo tập tài liệu tiếng Việt có nhãn.
+
+### 13.2. Legal warnings — nội dung an toàn hơn nhưng có xung đột tích hợp
+
+Đã đọc `src/utils/auditEngine.ts` của V2 và legal warnings, cùng `tests/audit-legal-heuristics.test.ts` ở nhánh legal warnings.
+
+**Các thay đổi có giá trị:**
+- Chuyển phát hiện số hiệu văn bản cần kiểm tra từ `severity: error` sang `warning`; không khẳng định hết hiệu lực chỉ do khớp số hiệu.
+- Chuyển phát hiện từ khóa A/B/C từ lỗi sang cảnh báo cần xác minh ngữ cảnh.
+- Chuyển phát hiện thiếu cụm cảnh báo trên văn bản OCR/trích xuất thành cảnh báo cần kiểm tra toàn bộ nhãn, ảnh và phạm vi sản phẩm.
+- Cụm từ quảng cáo như “chữa khỏi hoàn toàn” được xử lý như tín hiệu xem xét ngữ cảnh, tránh kết luận khi câu đang phủ định hoặc phản bác.
+- Có bốn test thể hiện các tình huống này.
+
+**Xung đột kỹ thuật cần xử lý trước khi tích hợp:**
+- V2 có bước lọc `evidenceBackedIssues`: chỉ giữ issue nếu `currentContent` là đoạn trích nguyên văn có trong nội dung nguồn sau chuẩn hóa.
+- Legal warnings branch dùng `currentContent` dạng mô tả tổng quát như “Phát hiện số hiệu văn bản thuộc danh sách cần rà soát” hoặc “Phát hiện nội dung có nhắc đến xếp loại A/B/C”; các chuỗi này không phải trích dẫn nguyên văn của tài liệu.
+- Vì vậy, nếu chỉ chép các rule legal warnings vào V2 mà không thiết kế lại provenance/evidence, các cảnh báo có thể bị bộ lọc của V2 loại bỏ. Không thể chỉ cherry-pick `auditEngine.ts` rồi cho rằng các cảnh báo sẽ hoạt động.
+- `server.ts` của legal warnings có lịch sử/tệp khác đáng kể và ngắn hơn V2; không thay toàn bộ `server.ts` của V2 bằng bản nhánh legal warnings.
+- Cần tách rõ: `matchedText` (đoạn nguồn thật), `reviewSignal` (loại tín hiệu), `legalConclusion` (nếu có căn cứ đã xác minh) và `humanDisposition`. Một cảnh báo không được giả làm bằng chứng trích dẫn.
+
+**Phương án tích hợp đề xuất:**
+1. Giữ nguyên kiểm soát evidence/provenance hiện có của V2.
+2. Thiết kế kiểu dữ liệu cảnh báo có đoạn nguồn thực, vị trí/trang và giải thích vì sao chỉ là tín hiệu.
+3. Khi không có đoạn nguồn trích xuất đáng tin cậy, trả về trạng thái “cần kiểm tra tài liệu gốc”, không giả tạo trích dẫn.
+4. Áp dụng mức warning/review cho các heuristics có nguy cơ false positive.
+5. Viết test tích hợp trực tiếp trên phiên bản V2, bao gồm trường hợp văn bản gốc, trích dẫn lịch sử, phủ định, phản bác, tài liệu ghép và OCR thiếu trang.
+6. Kiểm tra nội dung pháp lý cụ thể với văn bản chính thức trước khi chuyển một cảnh báo thành quy tắc kết luận.
+
+### 13.3. Phát hiện backlog bổ sung trên V2
+
+| Mã | Phát hiện | Mức ưu tiên | Hành động đề xuất |
+|---|---|---|---|
+| V2-UI-01 | `index.html` đang khai báo `lang=en` và tên ứng dụng mặc định Google AI Studio | Cao | Chuyển metadata sang tiếng Việt sau khi xác nhận nhánh chuẩn |
+| V2-OCR-01 | OCR PDF chưa có guard kích thước tệp/trang/pixel/canvas tương đương OCR branch | Cao | Thiết kế patch tối thiểu, giữ OcrPageEvidence và cleanup, thêm test |
+| V2-OCR-02 | Confidence OCR chưa có bằng chứng hiệu chuẩn trên bộ tài liệu có nhãn | Cao | Lập tập chuẩn, đo precision/recall hoặc chỉ số phù hợp theo từng loại tài liệu; không coi ngưỡng hiện tại là chuẩn |
+| V2-ATT-01 | Checklist hồ sơ có nhóm mặc định chung; cần phân biệt yêu cầu TTHC và bằng chứng hỗ trợ thẩm định | Cao | Dùng router/căn cứ đã duyệt; không tự đặt required=true |
+| V2-LEGAL-01 | Một số heuristic ở V2 vẫn dùng `severity: error` cho các dấu hiệu từ khóa về hiệu lực, A/B/C, nhãn và quảng cáo | Cao | Review giảm mức kết luận và thêm test ngữ cảnh; không kết luận pháp lý tự động |
+| V2-LEGAL-02 | Evidence filter của V2 không tương thích trực tiếp với currentContent mô tả chung ở legal branch | Cao | Chuẩn hóa provenance và schema cảnh báo trước tích hợp |
+| V2-CI-01 | Workflow quality không kích hoạt push trên nhánh V2; hiện chỉ PR vào main và push vào safety-review | Cao | Chốt branch strategy rồi cập nhật trigger và required checks |
+| V2-SEC-01 | Gọi Supabase REST trực tiếp từ trình duyệt; chưa có bằng chứng kiểm thử RLS/GRANT theo role thực tế | Chặn vận hành hồ sơ thật | Chỉ xác minh read-only/test trong môi trường được duyệt |
+
+### 13.4. Quyết định sau review diff
+
+- Không nhập nguyên nhánh OCR vào V2.
+- Không nhập `required: true` của checklist OCR branch.
+- Không thay toàn bộ `DocumentAuditor.tsx` hoặc `server.ts` bằng phiên bản ở nhánh cũ.
+- Chỉ xem xét bổ sung giới hạn tài nguyên OCR theo patch tối thiểu, sau khi xác nhận nhánh chuẩn và có test.
+- Chỉ xem xét áp dụng legal warnings sau khi giải quyết xung đột provenance/evidence và có test trên V2.
+- Có thể đưa metadata tiếng Việt vào backlog sửa nhỏ; chưa sửa vì chưa có xác nhận nhánh chuẩn.
+- Không thực hiện thay đổi mã nguồn trong lần review này.
+
+### 13.5. Trạng thái và việc tiếp theo
+
+**Đã hoàn thành:** review tĩnh các khác biệt cốt lõi của OCR và legal warnings, xác định cụ thể thay đổi nên giữ, thay đổi không nên nhập và xung đột kỹ thuật.
+
+**Chưa thể thực hiện an toàn:** sửa V2, cập nhật workflow CI, truy vấn Supabase hoặc kiểm thử tích hợp, vì chưa có xác nhận nhánh chuẩn và môi trường được phép.
+
+Bước tiếp theo sau xác nhận G0-A là tạo một PR thay đổi nhỏ trên nhánh chuẩn đã xác nhận, tách thành các phạm vi độc lập:
+1. Metadata/UI tiếng Việt.
+2. OCR resource guards và cleanup.
+3. Legal warning/provenance + tests.
+4. CI triggers/required checks.
+
+Không gộp bốn nội dung vào một thay đổi lớn; mỗi PR phải có test và điều kiện nghiệm thu riêng.
+
+**Giới hạn:** đây là review mã nguồn tĩnh, không phải kết quả chạy test. Không merge/cherry-pick, không sửa code/workflow, không truy vấn/thay đổi Supabase/Vercel và không triển khai.
