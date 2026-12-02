@@ -253,3 +253,69 @@ Không kết nối hoặc truy vấn Supabase; không thay đổi Auth/RLS/GRANT
 
 **Kết luận:** đề xuất bước tiếp theo đã có và đã được làm rõ. Không phát sinh một bước tài liệu mới. Giữ G0 làm điểm thực hiện kế tiếp; chờ xác nhận đúng hệ thống/môi trường và quyết định cần thiết trước khi mở các cổng sau.
 
+## 11. Mở rộng rà soát toàn bộ các nhánh GitHub — hiệu chỉnh kết luận G0 (02/12/2026)
+
+### 11.1. Lý do cập nhật
+
+Lần rà soát trước chủ yếu kiểm tra nhánh `safety-review/attp-audit-hardening`. Cách kiểm tra đó chưa đủ để kết luận về toàn bộ repository vì repository còn nhiều nhánh phát triển khác. Đặc biệt, các nhánh triển khai Supabase Auth và DocuGuard V2 đã có mã nguồn xác thực/phân quyền mà nhánh safety-review không chứa.
+
+Vì vậy, kết luận trước rằng “repository chưa chứng minh có Supabase Auth/DB” chỉ đúng với mã nguồn/nhánh đã khảo sát tại thời điểm đó; không được khái quát thành kết luận cho tất cả nhánh của repository.
+
+### 11.2. Danh mục nhánh đã phát hiện và kiểm tra
+
+| Nhánh | HEAD tại lần kiểm tra | Bằng chứng nội dung | Ý nghĩa và giới hạn |
+|---|---|---|---|
+| `main` | `695d3386b83cd7029ded4cadac193b56679ddb5f` | 24 tệp; mã nguồn ứng dụng cũ, không thấy module Auth/Supabase trong cây đã đọc | Không nên mặc định là nhánh phát triển mới nhất |
+| `security/supabase-auth-implementation` | `ce84520f5012250af3b81be0d0edbab889910d83` | Có `server/auth.ts`, `src/utils/auth.ts`, `tests/auth.test.ts`; các route parse/audit/batch/chat gắn `requireAppRole` | Đã có triển khai Auth ở mức mã nguồn và unit test; chưa tự chứng minh runtime/CI/DB/RLS |
+| `security/supabase-auth-integration-plan` | `2634d9de94f91d9e490fd112337272f12d687735` | Có `SECURITY_REMEDIATION_PLAN.md` | Là nhánh kế hoạch; không đồng nhất với nhánh đã triển khai Auth |
+| `feature/docuguard-v2-hardening` | `417cd5233ac0ee8709d6cb33aa5d5a0d615a91bc` | 54 tệp; có `server/auth.ts`, `src/utils/auth.ts`, `tests/auth.test.ts`, `AttpDossierReview`, `AdminUsers`, 00–08 kiến trúc; các route chính gắn `requireAppRole` | Đây là nhánh được tài liệu `04_PROJECT_STATE_AND_HANDOVER.md` ghi nhận là nhánh phát triển; là ứng viên nhánh làm việc chính theo hồ sơ hiện có, chưa phải xác nhận deployment |
+| `feature/attp-dossier-review-v1` | `f15b50b714a66d4e3ab7db5895e2423eff8f5dbb` | Có Auth, phân hệ hồ sơ ATTP, OCR và các route được bảo vệ | Nhánh tính năng nền; cần đối chiếu với V2 trước khi chọn cherry-pick/merge |
+| `feature/admin-role-management-v1` | `2b798c132de32ccc5f705b1c5edae77e8ff69f0f` | Có Auth, endpoint quản trị người dùng | Nhánh tính năng chuyên biệt; không mặc định là nhánh chính |
+| `work/attp-ocr-integration-20261111` | `579957b8bfe7a53d9da913a09bce114732e4791f` | Có Auth, hồ sơ ATTP/OCR và các route được bảo vệ | Nhánh công việc OCR; cần đối chiếu trước khi hợp nhất |
+| `docs/project-consolidation-20261118` | `5f3bca3e18332bfa6b49e0f00adcde26079dca77` | 32 tệp; tài liệu tổng hợp dự án | Nhánh tài liệu, không tự xem là nhánh ứng dụng |
+| `safety-review/attp-audit-hardening` | `2c780e133ae7a068df540659134ba68ee36bb2aa` | 81 tệp; có hồ sơ kiểm toán, BB2.6 và sổ điều phối | Nhánh rà soát/tài liệu hiện tại; không đại diện cho toàn bộ mã nguồn phát triển |
+| `safety-review/legal-rule-warnings` | `8dc5b56cbbd16ca1df2a3e6507bec7c8ecd9be14` | Nhánh cảnh báo quy tắc pháp lý | Cần đối chiếu nội dung nếu chuẩn bị hợp nhất quy tắc |
+ 
+Danh mục trên là các nhánh trả về từ GitHub tại thời điểm truy vấn; HEAD có thể thay đổi. Các SHA là mốc kiểm tra, không phải xác nhận đã triển khai.
+
+### 11.3. Xác minh Auth ở các nhánh phát triển
+
+Đã đọc trực tiếp `server.ts`, `server/auth.ts`, `src/utils/auth.ts`, `package.json` và `tests/auth.test.ts` ở các nhánh liên quan.
+
+Trên `feature/docuguard-v2-hardening`:
+- `server.ts` import `requireAppRole` và gắn middleware cho `/api/parse-document`, `/api/audit-document`, `/api/batch-audit-documents`, `/api/chat`, `/api/ai-status`, `/api/session` và `/api/admin/users`.
+- `server/auth.ts` xác minh bearer token qua Supabase Auth, đọc trạng thái tài khoản và vai trò, fail-closed khi cấu hình/xác minh không khả dụng; không tin role do client gửi.
+- `src/utils/auth.ts` có các luồng đăng nhập, phiên, đổi mật khẩu và thao tác xác thực phía trình duyệt.
+- `tests/auth.test.ts` có unit tests cho thiếu token, thiếu cấu hình, tài khoản không hoạt động, vai trò không hợp lệ và trường hợp được phép.
+
+Trên `security/supabase-auth-implementation`, `feature/attp-dossier-review-v1`, `feature/admin-role-management-v1` và `work/attp-ocr-integration-20261111`, cũng tìm thấy mã Auth và middleware ở các route chính theo từng phạm vi nhánh.
+
+**Giới hạn:** đây là xác minh mã nguồn và sự hiện diện của test, không phải kết quả chạy test tại lần rà soát này. Chưa chứng minh được:
+- biến môi trường Supabase của từng deployment đang trỏ đúng project;
+- schema, RLS, GRANT, RPC, Storage thực tế tương thích với mã;
+- tài khoản/role thực tế và phân công hồ sơ hoạt động đúng;
+- các route được bảo vệ ở môi trường đang chạy;
+- CI hiện tại pass cho đúng HEAD;
+- Preview hiện hành được bảo vệ và không chứa dữ liệu nhạy cảm.
+
+### 11.4. Hiệu chỉnh kết luận và quyết định G0
+
+1. **Đã xác định được ứng viên nhánh phát triển theo tài liệu dự án:** `feature/docuguard-v2-hardening`, vì `docs/architecture/04_PROJECT_STATE_AND_HANDOVER.md` trên nhánh đó ghi rõ nhánh phát triển được ghi nhận là nhánh này; nhánh nền từng ghi nhận là `feature/attp-dossier-review-v1`.
+2. **Chưa xác định được nhánh đang gắn với deployment thực tế:** không có bằng chứng deployment hiện hành tương ứng SHA/branch, cũng chưa xác minh Vercel/hosting runtime.
+3. **Đã xác minh có triển khai Auth trong mã ở nhánh V2 và các nhánh tính năng:** vì vậy phải thay cách diễn đạt “chưa có Auth” bằng “đã có mã Auth ở các nhánh phát triển; chưa xác minh runtime và tích hợp với project/môi trường đang chạy”.
+4. **Không được sửa nhánh safety-review để thay thế nhánh V2 hoặc tự merge/cherry-pick:** việc chọn nhánh chuẩn cần tuân theo sổ bàn giao, PR, CI và xác nhận của chủ dự án.
+5. **G0 đã tiến thêm một phần:** đã nhận diện ứng viên nhánh phát triển và các nhánh có Auth; vẫn chưa đóng G0 vì thiếu xác nhận deployment/hosting, Supabase project thực tế, môi trường và quyền kiểm tra tương ứng.
+
+### 11.5. Bước tiếp theo nhỏ nhất có giá trị
+
+Không tạo thêm kế hoạch mới. Thực hiện theo trình tự sau khi xác định đúng phạm vi:
+
+- Đối chiếu `feature/docuguard-v2-hardening` với các nhánh Auth/dossier/admin/OCR và `main`; lập bảng khác biệt theo tệp/commit/feature, xác định thay đổi nào đã nằm trong V2 và thay đổi nào còn phân nhánh.
+- Kiểm tra trạng thái PR/CI gắn với HEAD của nhánh V2 và nhánh review; không suy ra CI pass từ commit cũ.
+- Đối chiếu hồ sơ bàn giao với deployment/hosting hiện hành theo quyền được cấp; không truy cập hoặc vượt qua SSO protection.
+- Chỉ sau khi chủ dự án xác nhận nhánh chuẩn và môi trường được phép khảo sát mới kiểm tra chỉ đọc Supabase schema/RLS/GRANT/RPC/Storage. Không dùng service_role để chứng minh RLS.
+
+**Không thực hiện trong lần cập nhật:** không merge, cherry-pick, sửa code, chạy workflow, thay đổi Supabase/Vercel/secrets, nạp dữ liệu, truy cập Preview được bảo vệ hoặc triển khai Production.
+
+**Kết luận G0 sau hiệu chỉnh:** không còn đúng nếu nói dự án chỉ có một nhánh review và chưa có mã Auth. Repository có nhiều nhánh, trong đó `feature/docuguard-v2-hardening` là ứng viên nhánh phát triển được sổ bàn giao ghi nhận và có Auth ở mức mã nguồn. G0 vẫn chưa hoàn tất vì chưa xác minh được nhánh/deployment thực tế và Supabase project đang vận hành.
+
