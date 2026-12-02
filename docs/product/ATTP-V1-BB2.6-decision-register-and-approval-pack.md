@@ -292,3 +292,37 @@ Phiếu này là kết quả rà soát tài liệu trên nhánh review tại ng�
 - DEC-07 chỉ thực hiện sau khi test chạy và có bằng chứng. Không được điền trước kết quả.
 
 **Kết luận rà soát:** Bộ hồ sơ đã đủ cấu trúc để trình xin ý kiến về phạm vi và nguyên tắc. Chưa đủ bằng chứng để phê duyệt môi trường, phân quyền, ánh xạ dữ liệu, triển khai kỹ thuật hoặc nghiệm thu. Trước mắt, bước khả thi là trình DEC-01 và yêu cầu đầu mối kỹ thuật cung cấp bằng chứng phục vụ DEC-02/03/05; không tự thực hiện các thay đổi bị chặn.
+
+## 10. Cập nhật sau khảo sát chỉ đọc và chuẩn bị hồ sơ kỹ thuật (02/12/2026)
+
+Đã kiểm tra lại nhánh review, lịch sử commit, cây thư mục và trạng thái các hồ sơ DEC. HEAD trước cập nhật: `ad5a40e8a1f86771ae3408109c82e608ecf18824`.
+
+Đã bổ sung ba tài liệu, nhưng phạm vi của chúng cần được hiểu chính xác:
+
+| Tài liệu | Kết quả | Giới hạn |
+|---|---|---|
+| `ATTP-V1-BB2.6-readonly-data-mapping-report.md` | Đã khảo sát tĩnh repository và lập mapping logic/đối chiếu các bảng được mô tả trong tài liệu security | Chưa truy vấn catalog Supabase hiện hành; chưa xác minh project liên kết; chưa phải mapping vật lý được duyệt |
+| `ATTP-V1-BB2.6-technical-change-proposal-draft.md` | Đã lập dự thảo kiến trúc, gói công việc, rủi ro và cổng kiểm soát | Không phải phê duyệt DEC-04; không cho phép sửa code/API/schema/Auth/RLS/Storage |
+| `ATTP-V1-BB2.6-test-execution-pack-draft.md` | Đã chuẩn hóa phiếu thực thi cho 10 ca SIM-TEST | Tất cả vẫn NOT_RUN; chưa có môi trường cô lập, manifest tệp và phê duyệt chạy test |
+
+### 10.1. Cập nhật trạng thái từng DEC
+
+| Mã | Trạng thái hiện tại sau rà soát | Việc tiếp theo hợp lệ |
+|---|---|---|
+| DEC-01 | CHỜ XEM XÉT — chưa tìm thấy quyết định/biên bản phê duyệt trong repository | Trình người có thẩm quyền xem xét phiếu DEC-01; không tự ghi nhận chấp thuận |
+| DEC-02 | CHƯA ĐỦ BẰNG CHỨNG | Chỉ xác minh môi trường/project/catalog khi có cho phép rõ ràng; cần bằng chứng cô lập trước khi nạp dữ liệu hoặc chạy test |
+| DEC-03 | ĐÃ CÓ MAPPING TÀI LIỆU Ở MỨC LOGIC/REPOSITORY; CHƯA CÓ MAPPING VẬT LÝ ĐƯỢC DUYỆT | Sau khi có chấp thuận khảo sát và xác định đúng project, lập mapping catalog thực tế; chưa tạo schema |
+| DEC-04 | CHƯA ĐƯỢC PHÉP TRIỂN KHAI | Chỉ trình đề xuất thay đổi chi tiết sau khi đủ đầu vào và có phê duyệt riêng |
+| DEC-05 | CHƯA ĐỦ BẰNG CHỨNG | Cần xác minh Auth/API/RLS/GRANT/RPC/Storage và ma trận phân công; chưa cấp quyền hoặc sửa cấu hình |
+| DEC-06 | CHỜ XEM XÉT | Cần phê duyệt đúng bộ SIM-BB2.6-001, manifest/hash và quy tắc quản lý tệp trước khi nạp vào môi trường test |
+| DEC-07 | CHƯA ĐỦ ĐIỀU KIỆN | Chỉ xem xét sau khi test thực tế có log, bằng chứng, hồi quy và xử lý lỗi |
+
+### 10.2. Phạm vi đã làm và chưa làm
+
+**Đã làm:** khảo sát tĩnh mã nguồn/tài liệu trong repository; lập mapping logic; lập dự thảo kiến trúc; chuẩn bị phiếu thực thi test; xác minh lại không có commit/biên bản phê duyệt mới trong nhánh tại thời điểm rà soát.
+
+**Chưa làm:** không kết nối Supabase; không truy vấn catalog; không xác định project đang kết nối; không tạo hoặc xác minh môi trường test; không nạp dataset; không gọi API triển khai; không chạy test; không sửa code/API/schema/migration; không thay đổi Auth/RLS/RPC/Storage, Vercel, secrets hoặc Production.
+
+### 10.3. Kết luận cổng tiếp theo
+
+Bước tiếp theo **không phải tiếp tục tạo thêm tài liệu trùng lặp hoặc tự kết nối Supabase**. Điểm chặn hiện tại là quyết định DEC-01 và phạm vi cho phép khảo sát hệ thống. Hồ sơ DEC-01 hiện vẫn là dự thảo và chưa có kết quả của người có thẩm quyền. Vì vậy, dừng ở trạng thái chờ quyết định; không tự coi yêu cầu tiếp tục công việc của người dùng là thay thế quyết định phê duyệt nội bộ.
