@@ -547,3 +547,14 @@ Kiểm tra lại cây Git xác nhận đã có sổ đăng ký quyết định t
 - Không coi thiếu tài liệu trong repo là bằng chứng chắc chắn rằng hoạt động chưa từng diễn ra ở nơi khác; trạng thái được giới hạn là “chưa có trong hồ sơ đã kiểm tra”.
 
 Kết luận: đã hoàn thiện bước chuẩn bị hồ sơ trình duyệt ở mức tài liệu. Chưa có quyết định nào được xác nhận là đã phê duyệt; chưa chạy test, chưa thay đổi code/API/schema, Supabase, Vercel hoặc Production. Hồ sơ cơ sở thực tế vẫn G0.
+
+
+## 14.10. Phiếu trình xem xét DEC-01 BB2.6 (02/12/2026)
+
+Rà soát mục 14.9 xác định bước khả thi tiếp theo là trình xin ý kiến DEC-01; chưa có quyết định được ghi nhận trong repo. Đã lập phiếu riêng:
+- `docs/product/ATTP-V1-BB2.6-DEC-01-submission-note.md`.
+- Phiếu dẫn chiếu đặc tả tích hợp phiên bản 1.0 và SHA; trình bày nội dung xin chấp thuận phạm vi cùng 10 ca SIM-TEST-01..10.
+- Nêu rõ đề xuất chỉ chấp thuận phạm vi/tiêu chí để chuyển sang khảo sát các cổng sau; không phải phê duyệt code/API/schema, môi trường, nạp dữ liệu, kiểm thử tích hợp hoặc vận hành.
+- Bổ sung điều kiện an toàn, danh mục tài liệu kèm theo và vùng ghi nhận kết quả/người có thẩm quyền/căn cứ/ngày/chữ ký; không tự điền kết quả phê duyệt.
+- Trạng thái phiếu: dự thảo; DEC-01 vẫn CHỜ XEM XÉT. 10 ca vẫn chưa thực thi; hồ sơ cơ sở thực tế vẫn G0.
+- Không thay đổi code/API/schema/migration, Supabase, Vercel, secrets hoặc Production.
