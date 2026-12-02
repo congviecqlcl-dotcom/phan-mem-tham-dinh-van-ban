@@ -187,6 +187,19 @@ Mỗi phát hiện phải có mã tiêu chí, dữ kiện, vị trí, sản ph�
 
 Không có trạng thái AI tự kết luận chính thức Đạt/Không đạt.
 
+## 3A. Khóa cách hiểu tiêu chí và logic đánh giá
+
+- 104 mã BB25 là phân rã thao tác của 8 nhóm trong mẫu; không phải 104 nghĩa vụ pháp lý độc lập.
+- Mỗi tiêu chí phải lưu chiều đánh giá: câu hỏi có dạng “có phát hiện hành vi bị cấm” thì câu trả lời “có” là dấu hiệu không phù hợp; không mặc định mọi câu trả lời “có” là đạt.
+- BB25-06-04 là câu hỏi phát hiện hành vi bị cấm theo hướng dẫn BB2.5. Nếu phát hiện sử dụng thuốc hoặc động vật diệt chuột, côn trùng trong khu vực kinh doanh/bảo quản thực phẩm, phải ghi nhận là dấu hiệu không phù hợp; không được đảo logic.
+- BB25-05-12 chỉ là trường dữ liệu định tuyến xác định có/không sử dụng nước đá, hóa chất, phụ gia; không phải yêu cầu cơ sở phải lập văn bản giải trình “không sử dụng”.
+- BB25-06-03 (nhật ký dịch hại) là bằng chứng hỗ trợ; hướng dẫn yêu cầu hiệu quả kiểm soát thực tế, không quy định bắt buộc một mẫu nhật ký riêng.
+- BB25-08-06 về nhãn hàng bao gói sẵn phải liên kết BB25-04-06/07; tiêu chí chính về tính đầy đủ/đúng nhãn thuộc nhóm 4, không chấm trùng cùng một sai lệch ở nhóm 8.
+- BB25-04-16: lấy mẫu/kiểm nghiệm chỉ khi Đoàn quyết định theo đánh giá nguy cơ; AI không chọn mẫu, chỉ tiêu hoặc kết luận kết quả.
+- BB25-07-02/03/04: áp dụng theo đúng người trực tiếp bán hàng, nghĩa vụ sức khỏe/kiến thức và danh mục bệnh do cơ quan có thẩm quyền quy định tại thời điểm đánh giá; không tự đặt chu kỳ khám, xét nghiệm hoặc mẫu giấy.
+- BB25-01-10 và các trường dữ liệu pháp lý là kiểm soát phạm vi, không tự tạo thêm điều kiện ATTP ngoài mẫu.
+- Nhóm 4 là tiêu chí chính về nguồn gốc, truy xuất, nhãn và chứng từ thú y; nhóm 8 là bao gói, bảo quản, vận chuyển. Bằng chứng có thể dùng chung nhưng phát hiện chỉ có một nhóm chính để tránh chấm trùng.
+
 ## 4. Bộ tiêu chí nguyên tử theo 8 nhóm BB2.5
 
 Mã BB25-xx-xx là mã nghiệp vụ ổn định. Mỗi tiêu chí phải có phạm vi áp dụng, sản phẩm/hoạt động, chủ thể chịu trách nhiệm, căn cứ, phương pháp và bằng chứng.
@@ -286,7 +299,7 @@ Căn cứ tham chiếu mẫu: Luật ATTP Điều 10 khoản 2 điểm a, c; Đi
 | BB25-05-09 | Hóa chất/phụ gia có nằm trong danh mục được phép sử dụng đúng mục đích không? | Đối chiếu quy định hiện hành |
 | BB25-05-10 | Hóa chất/phụ gia có được bảo quản, sử dụng đúng hướng dẫn và quy định không? | Hồ sơ, quan sát |
 | BB25-05-11 | Có kiểm soát nguy cơ hóa chất lẫn vào thực phẩm không? | Quan sát, SOP |
-| BB25-05-12 | Nếu không sử dụng nước đá/hóa chất/phụ gia, có ghi nhận lý do không áp dụng và xác nhận không? | Phỏng vấn, quan sát |
+| BB25-05-12 | Đã xác định tình trạng có/không sử dụng nước đá, hóa chất và phụ gia để định tuyến đúng nhánh tiêu chí chưa? | Phỏng vấn, quan sát |
 
 ### Nhóm 6 — Phòng, chống động vật gây hại và xử lý chất thải, nước thải
 
@@ -297,7 +310,7 @@ Căn cứ tham chiếu mẫu: Luật ATTP Điều 19 khoản 1 điểm c; Điề
 | BB25-06-01 | Có biện pháp ngăn chặn và kiểm soát động vật gây hại không? | Quan sát, SOP |
 | BB25-06-02 | Thiết bị phòng chống động vật gây hại có bền, không gỉ và dễ vệ sinh/bảo dưỡng không? | Quan sát |
 | BB25-06-03 | Có nhật ký theo dõi và xử lý động vật gây hại không? | Nhật ký, hợp đồng |
-| BB25-06-04 | Có sử dụng thuốc/động vật diệt chuột, côn trùng trong khu vực kinh doanh/bảo quản thực phẩm không? | Quan sát, hồ sơ |
+| BB25-06-04 | Có phát hiện sử dụng thuốc hoặc động vật diệt chuột, côn trùng trong khu vực kinh doanh, bảo quản thực phẩm không? | Quan sát, hồ sơ |
 | BB25-06-05 | Rãnh thoát nước có không thấm nước và thoát nhanh không? | Quan sát |
 | BB25-06-06 | Rãnh thoát nước có đọng nước, tắc nghẽn hoặc gây mùi không? | Quan sát |
 | BB25-06-07 | Hệ thống thoát nước có ngăn lây nhiễm cho sản phẩm không? | Sơ đồ, quan sát |
