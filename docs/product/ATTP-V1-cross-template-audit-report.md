@@ -445,3 +445,19 @@ Kiểm tra danh mục tài liệu trên nhánh review xác nhận đã có tài 
 - Kết luận: đã hoàn thành mẫu thu thập/định danh ở mức tài liệu. Chưa có dữ liệu SKU thực tế nên chưa thể áp dụng để xác định sản phẩm cụ thể hoặc khóa các chỉ tiêu kỹ thuật. Chưa đủ điều kiện cấu hình chạy thật.
 - Không thay đổi mã nguồn, API, schema/migration, Supabase, Vercel, môi trường triển khai hoặc Production.
 - SHA tài liệu định danh sau fetch xác minh: aad326b9529dc0a1b3c2067a290d961c43a6b9ad.
+
+
+## 14.4. Cập nhật BB2.6 — quy trình tiếp nhận hồ sơ thí điểm và chỉ mục bằng chứng (02/12/2026)
+
+Rà soát cây thư mục `docs/product` và toàn bộ cây Git của nhánh `safety-review/attp-audit-hardening`: đã có phiếu định danh sản phẩm/công đoạn BB2.6, ma trận căn cứ, crosswalk và router chung; **chưa tìm thấy bộ hồ sơ cơ sở thí điểm hoặc tài liệu tiếp nhận hồ sơ thực tế đã được gắn với một cơ sở/SKU cụ thể**. Không tự tạo dữ liệu cơ sở.
+
+Đã tạo tài liệu:
+- `docs/product/ATTP-V1-BB2.6-pilot-case-intake-and-evidence-checklist.md`.
+- Tài liệu xác định phạm vi hồ sơ thí điểm, cổng chọn đúng hoạt động BB2.6/BB2.7/BB2.8, danh mục 14 nhóm dữ liệu/bằng chứng, sổ đăng ký tệp gốc, quy tắc phiên bản và bảo mật.
+- Bổ sung quy trình thao tác 10 bước, cổng sẵn sàng G0–G5 và 18 tình huống kiểm thử INTAKE-01..18.
+- Phân biệt tài liệu phục vụ thí điểm với thành phần hồ sơ TTHC, tài liệu cơ sở phải lưu/xuất trình và bằng chứng thực địa; không tạo nghĩa vụ nộp tài liệu mới.
+- Ghi nhận trạng thái hiện tại của bộ tài liệu dự án là **G0 — chưa có hồ sơ cơ sở thực tế được gắn vào**. Đây là trạng thái kiểm kê repo, không phải nhận định về cơ sở cụ thể.
+- Quy định phương án thay thế có kiểm soát: chỉ dùng dữ liệu giả lập nếu gắn nhãn SIMULATED; không dùng làm bằng chứng thẩm định, kết luận pháp lý hoặc căn cứ cấp giấy.
+- Đã đối chiếu nguồn Công báo: TT08/2021/TT-BNNPTNT ban hành đồng thời QCVN 01-193:2021/BNNPTNT và QCVN 01-194:2021/BNNPTNT, hiệu lực 04/08/2022. Việc chọn quy chuẩn cho SKU cụ thể vẫn cần đối chiếu phạm vi/định nghĩa và dữ liệu sản phẩm.
+- Kết luận: đã hoàn thiện công cụ để tiếp nhận một hồ sơ thí điểm có kiểm soát. Chưa thể điền phiếu định danh hay thực hiện kiểm thử trên cơ sở thật khi chưa có dữ liệu và chấp thuận sử dụng dữ liệu.
+- Không thay đổi mã nguồn, API, schema/migration, Supabase, Vercel, môi trường triển khai hoặc Production.
