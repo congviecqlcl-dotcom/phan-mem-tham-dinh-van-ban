@@ -515,3 +515,22 @@ Kiểm tra lại cây thư mục xác nhận trước đó chưa có đặc tả
 - Trạng thái đặc tả: DỰ THẢO, chưa có phê duyệt DEC-01..07; chưa chạy test, chưa thay đổi code/API/schema, Supabase, Vercel hoặc Production. Hồ sơ cơ sở thực tế vẫn G0.
 
 Commit tạo đặc tả: `0ce9c4b65ebe56ae8152a4777fcab6499e1afc0b`.
+
+
+
+## 14.8. Sổ đăng ký quyết định và bộ hồ sơ trình phê duyệt BB2.6 (02/12/2026)
+
+Kiểm tra cây Git trên nhánh review xác nhận đặc tả tích hợp tại mục 14.7 đã liệt kê 07 quyết định DEC-01..DEC-07, nhưng chưa có tài liệu riêng để trình xem xét và ghi nhận kết quả/điều kiện phê duyệt. Không tự ghi nhận quyết định thay người có thẩm quyền.
+
+Đã tạo:
+- `docs/product/ATTP-V1-BB2.6-decision-register-and-approval-pack.md`.
+- Chuyển 07 DEC thành sổ đăng ký có nội dung cần quyết định, phương án đề xuất, điều kiện/kiểm soát, mặc định an toàn và trường ghi nhận kết quả/người duyệt/ngày/căn cứ.
+- Bổ sung trình tự cổng quyết định, danh mục bằng chứng cần thu thập trước khi trình ký và điều kiện dừng.
+- Làm rõ DEC-04 (thay đổi code/API) chưa được phép triển khai; DEC-07 (nghiệm thu) chỉ có thể quyết định sau khi có kết quả chạy test và bằng chứng thực tế.
+- Đề xuất phương án an toàn: chỉ chấp thuận chuẩn bị/khảo sát theo từng cổng; không suy diễn thành phê duyệt code, schema, môi trường hoặc vận hành.
+- Trạng thái cả 07 quyết định vẫn CHỜ XEM XÉT/CHƯA ĐỦ ĐIỀU KIỆN; không có chữ ký, ngày duyệt hoặc kết quả được tự điền.
+
+Trạng thái sau cập nhật:
+- Đã có đủ tài liệu để trình xem xét 07 quyết định ở mức hồ sơ dự thảo.
+- Chưa có DEC nào được phê duyệt; chưa chạy 10 ca test; hồ sơ cơ sở thực tế vẫn G0.
+- Không thay đổi code/API/schema/migration, Supabase, Vercel, secrets hoặc Production.
