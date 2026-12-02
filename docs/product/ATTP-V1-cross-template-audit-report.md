@@ -558,3 +558,18 @@ Rà soát mục 14.9 xác định bước khả thi tiếp theo là trình xin �
 - Bổ sung điều kiện an toàn, danh mục tài liệu kèm theo và vùng ghi nhận kết quả/người có thẩm quyền/căn cứ/ngày/chữ ký; không tự điền kết quả phê duyệt.
 - Trạng thái phiếu: dự thảo; DEC-01 vẫn CHỜ XEM XÉT. 10 ca vẫn chưa thực thi; hồ sơ cơ sở thực tế vẫn G0.
 - Không thay đổi code/API/schema/migration, Supabase, Vercel, secrets hoặc Production.
+
+## 14.11. Rà soát đề xuất bước tiếp theo và cập nhật hồ sơ DEC-01..07 (02/12/2026)
+
+Đã kiểm tra lại branch, 15 commit gần nhất, cây thư mục và fetch trực tiếp phiếu DEC-01, sổ quyết định, đặc tả tích hợp cùng ba tài liệu mới về mapping, phương án kỹ thuật và kiểm thử.
+
+Kết quả kiểm tra:
+- HEAD trước cập nhật: `ad5a40e8a1f86771ae3408109c82e608ecf18824`; ba commit mới nhất trước lần rà soát lần lượt tạo báo cáo mapping chỉ đọc, dự thảo phương án kỹ thuật và bộ hồ sơ kiểm thử.
+- Phiếu DEC-01 vẫn ghi DỰ THẢO TRÌNH XEM XÉT — CHƯA PHÊ DUYỆT; chưa có kết quả, người phê duyệt, ngày hoặc biên bản được ghi nhận.
+- Sổ quyết định vẫn ghi DEC-01 CHỜ XEM XÉT; DEC-02/03/05/06 chưa đủ điều kiện/bằng chứng; DEC-04 chưa được phép triển khai; DEC-07 chưa đủ điều kiện.
+- Báo cáo mapping mới chỉ là khảo sát tĩnh repository và mapping logic; chưa xác minh project Supabase đang liên kết, chưa truy vấn catalog hiện hành, chưa lập mapping vật lý.
+- Dự thảo kỹ thuật không thay thế phê duyệt DEC-04. Bộ hồ sơ kiểm thử không thay thế phê duyệt DEC-02/06; 10 ca SIM-TEST vẫn NOT_RUN.
+
+Đã cập nhật sổ đăng ký quyết định tại mục 10 để phân biệt rõ: việc đã hoàn thành, bằng chứng còn thiếu, trạng thái từng DEC và bước tiếp theo được phép. Không tạo lại tài liệu đã có.
+
+Kết luận: đã hoàn thành phần khảo sát chỉ đọc trong phạm vi repository và chuẩn bị hồ sơ tài liệu. **Chưa đủ căn cứ để kết nối/khảo sát Supabase, xác nhận môi trường, nạp dữ liệu hoặc chạy test** khi chưa có quyết định/cho phép tương ứng. Điểm chặn là DEC-01 và việc xác định phạm vi cho phép khảo sát tiếp theo. Không thay đổi code/API/schema/migration, Supabase, Vercel, secrets hoặc Production.
