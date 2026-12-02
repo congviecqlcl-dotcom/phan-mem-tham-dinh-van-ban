@@ -248,3 +248,12 @@ Theo thứ tự, không làm trùng:
    - https://thuvienphapluat.vn/van-ban/Bo-may-hanh-chinh/Quyet-dinh-1908-QD-BNNMT-2026-cong-bo-thu-tuc-hanh-chinh-Quan-ly-chat-luong-nong-lam-san-706919.aspx
 
 Lưu ý: Tài liệu này là đặc tả điều hướng ở mức nghiệp vụ. Không thay thế việc đọc từng mẫu/hướng dẫn chính thức, không phải ý kiến pháp lý cuối cùng, không chứng minh cơ sở cụ thể thuộc mẫu nào và chưa được phê duyệt để vận hành.
+
+
+## 12. Liên kết chuyên biệt BB2.6 — định danh sản phẩm muối
+
+Đối với cơ sở có hoạt động sản xuất/chế biến muối, sau khi router tổng thể đề xuất BB2.6, phải sử dụng thêm phiếu chuyên biệt tại:
+docs/product/ATTP-V1-BB2.6-product-and-process-identification.md.
+
+Phiếu chuyên biệt này quản lý dữ liệu ở cấp SKU/sản phẩm và công đoạn; tài liệu router hiện tại tiếp tục quản lý cơ sở/địa điểm/hoạt động và lựa chọn mẫu BB. Không nhập lẫn hai tầng dữ liệu, không tạo hai nguồn sự thật cho cùng một trường. Kết quả định danh sản phẩm chỉ là đầu vào để công chức xác nhận nhánh căn cứ; không tự động chốt QCVN, ngưỡng, mẫu BB hoặc kết luận thẩm định.
+
