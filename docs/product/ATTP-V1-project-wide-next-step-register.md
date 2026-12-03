@@ -794,3 +794,83 @@ Lỗi `record_finding_support_link_review` tham chiếu `app_users.id/auth_user_
 7. Chỉ sau các bước trên mới chạy test Auth/RLS/Storage bằng tài khoản thử nghiệm và dữ liệu SIMULATED.
 
 **Giới hạn:** các thay đổi V2 ở mục 16.3 chỉ là commit trên nhánh phát triển; CI đang FAILED tại bước cài phụ thuộc. Không merge PR, không chạy migration, không thay đổi Supabase, không đổi secrets, không mở/bypass Preview SSO, không deploy/promote Production.
+
+
+---
+
+## 17. Tái kiểm kê toàn dự án trước khi tiếp tục triển khai (03/12/2026)
+
+### 17.1. Phạm vi và phương pháp
+
+Đã đối chiếu trực tiếp nhánh GitHub, toàn bộ cây tệp V2, PR, GitHub Actions, deployment Vercel, danh sách migration, Supabase Security Advisor và truy vấn SQL chỉ đọc. Không chạy DDL/DML, không sửa dữ liệu, không thay đổi cấu hình môi trường, không giải mã secret.
+
+### 17.2. Kết quả kiểm kê mã nguồn và CI
+
+- Nhánh chuẩn vẫn hiện diện: `main`, `feature/docuguard-v2-hardening`, `safety-review/attp-audit-hardening`; các nhánh chức năng/auth/OCR cũ vẫn còn. Không xóa nhánh hoặc đóng PR vì chưa có quyết định lưu trữ.
+- Cây V2 tại `faafa5c89a207c7f492e42eb4a0c41a43401df4b` có 73 entry, không có `supabase/` và không có migration file. Đây là thiếu sót quản trị schema đã được ghi ở mục 16; tiếp tục xác nhận, không tạo migration giả.
+- `package.json` khai báo trực tiếp `tesseract.js@6.0.1`, `pdfjs-dist@3.11.174`, `@tesseract.js-data/vie@1.0.0`, `tesseract.js-core@6.0.0`; phần workspace root trong `bun.lock` chưa khai báo các dependency này và lockfile không có package record cho ba gói Tesseract. Đây là nguyên nhân cụ thể cần xử lý bằng Bun 1.2.22; không thể chỉ thêm tên gói vào phần workspace vì cần Bun giải quyết và ghi đầy đủ graph/integrity.
+- Workflow đã được cấu hình đúng hướng: Bun 1.2.22, `bun install --frozen-lockfile`, TypeScript, unit tests, production build; trigger PR vào `main`/V2 và push V2/review.
+- CI run #340 (`47012197221`) thất bại tại bước cài phụ thuộc: `lockfile had changes, but lockfile is frozen`. TypeScript, unit tests và build đều bị skip. Không có căn cứ kết luận mã nguồn đã qua CI.
+- Môi trường thực thi hiện tại không có Bun và không có khả năng tải gói để tái tạo lockfile đáng tin cậy. Vì vậy chưa ghi một lockfile thủ công hoặc bỏ `--frozen-lockfile`; cần chạy `bun install` bằng Bun 1.2.22 trong môi trường có kết nối, review toàn bộ diff rồi commit.
+
+### 17.3. Kết quả đối chiếu Vercel
+
+- Project Vercel vẫn là `phan-mem-tham-dinh-van-ban`, Node runtime cấu hình `24.x`, SSO protection bật cho deployment không dùng custom domain.
+- V2 Preview mới nhất được đối chiếu: READY, commit `faafa5c...`, deployment `dpl_Aap6Y5KMXrRQDXrVV7fXm9hfCC2F`. READY chỉ xác nhận build/deployment được tạo; không chứng minh chức năng, Auth, RLS hoặc mapping Supabase đúng.
+- Review Preview: READY tại commit `615b2d8...`.
+- Production hiện vẫn là deployment READY từ `main@695d338...`; không có bằng chứng Production đã nhận V2.
+- Thuộc tính project `live=false` được API trả về nhưng chưa đủ căn cứ diễn giải thành “dự án đã tắt” hoặc “không hoạt động”; không thay đổi trạng thái dự án.
+- Chưa giải quyết được việc chứng minh biến `SUPABASE_URL` của Preview trỏ đúng project DEV; không đọc/giải mã giá trị bí mật.
+
+### 17.4. Xác minh lại Supabase bằng truy vấn chỉ đọc
+
+Project ứng viên `cong-chuc-tham-dinh-attp-dev` / ref `nresxqsvdhzqoetsvhhr` tiếp tục có 47 migration records. Truy vấn SQL chỉ đọc ngày 03/12/2026 xác nhận:
+- 64 bảng public, cả 64 đều bật RLS.
+- `public.app_users` hiện chỉ có các cột `user_id`, `display_name`, `is_active`, `created_at`; không có `id` hoặc `auth_user_id`.
+- ACL của `has_app_role(text[])` chỉ thể hiện EXECUTE cho `postgres` và `service_role`; không có EXECUTE cho `authenticated`. Kết quả này phù hợp với kiểm thử trước đó: gọi helper dưới role authenticated thất bại SQLSTATE `42501`.
+- Các hàm `record_finding_support_link_review(uuid,text,text,text,text)`, `refresh_lot_balance_assessment(uuid)`, `refresh_traceability_chain_gate(uuid)` vẫn tồn tại; không cấp thêm quyền và chưa thực thi để thay đổi dữ liệu.
+- Security Advisor hiện trả 01 cảnh báo: Leaked Password Protection Disabled. Cần chủ dự án bật/đánh giá trong Auth settings sau khi kiểm tra tác động; chưa tự thay đổi.
+- Performance Advisor trước đó trả các cảnh báo FK chưa có index bao phủ và index chưa được sử dụng. Không thêm/xóa index chỉ theo cảnh báo; phải đối chiếu truy vấn thực tế, kế hoạch thực thi và tải.
+
+### 17.5. Kiểm kê PR và trùng lặp
+
+Hiện tìm thấy 06 PR còn mở ở trạng thái Draft:
+- #1 giảm khẳng định tuyệt đối trong thẩm định AI;
+- #2 cảnh báo pháp lý chưa xác minh;
+- #3 kế hoạch Supabase Auth;
+- #4 tích hợp Supabase Auth và bảo vệ API;
+- #5 quản trị tài khoản chỉ đọc;
+- #6 không gian hồ sơ ATTP.
+
+Các chủ đề #1–#5 đã có nội dung tương ứng trong nhánh V2 hoặc tài liệu rà soát; cần so sánh commit/patch trước khi nhập bất kỳ PR nào. PR #6 có dấu hiệu nội dung đã nằm trong lịch sử V2 nhưng vẫn cần đối chiếu ancestry/diff lần cuối trước khi quyết định đóng. Không tạo PR mới, không merge, không đóng PR trong đợt kiểm kê này.
+
+### 17.6. Bảng quyết định: đã có / cần hoàn thiện / chưa được phép làm
+
+| Hạng mục | Hiện trạng sau kiểm tra | Xử lý |
+|---|---|---|
+| Nguyên tắc kiến trúc và ranh giới AI–công chức | Đã có Master Spec 2.1-draft | Giữ nguyên; tiếp tục chuyển thành tiêu chí nghiệm thu |
+| Ma trận miền nghiệp vụ, dữ liệu, pháp lý | Đã có các tài liệu 01–08 | Không tạo tài liệu trùng; rà soát tính nhất quán và nguồn pháp lý |
+| OCR PDF giới hạn tài nguyên | Đã có guard và unit tests | Chờ CI; sau đó kiểm thử PDF giả lập và hiệu chuẩn riêng |
+| CI workflow | Đã có | Giữ frozen lock; sửa lockfile đúng quy trình |
+| Lockfile | Chưa đồng bộ, thiếu Tesseract package records | CHẶN CI; chưa thể tự tái tạo trong môi trường hiện tại |
+| Migration history | Remote có 47 records, repo V2 không có migration source | CHẶN thay đổi DB; xác định nguồn gốc 47 migration và khôi phục lịch sử có kiểm chứng |
+| RLS/helper role | Có lỗi EXECUTE đã xác nhận | CHẶN xác minh quyền runtime; chuẩn bị migration và test/rollback |
+| RPC review | Có hàm tham chiếu sai cột `app_users` theo tài liệu rà soát | Chưa cấp EXECUTE; sửa sau khi xác định đúng mô hình định danh |
+| Auth/API | Middleware đã có trong V2 | Chưa nghiệm thu nếu thiếu JWT thật, vai trò hợp lệ/không hợp lệ, tài khoản khóa và kiểm thử âm |
+| Storage | Bucket riêng tư, có policy | Chưa nghiệm thu nếu thiếu test upload/download/cross-dossier bằng JWT |
+| Vercel Preview | Deployment READY, SSO bật | Chỉ kiểm thử có kiểm soát; xác minh mapping Supabase, không bypass SSO |
+| Production | Vẫn ở main commit cũ | Không triển khai/promote |
+| Legal/ATTP | Master Spec và registry có khung; chưa đủ bằng chứng toàn bộ căn cứ hiện hành | Chưa nghiệm thu pháp lý; cần nguồn chính thức và kiểm tra phạm vi/thời điểm |
+| Luồng hồ sơ end-to-end | Chưa có bằng chứng nghiệm thu đầy đủ | Chưa mở G4/G5 |
+
+### 17.7. Kế hoạch thực hiện tiếp theo, tránh tạo việc trùng
+
+1. **Ưu tiên 1 – khôi phục CI:** dùng Bun 1.2.22 chạy `bun install` trên đúng commit V2; review lockfile diff; xác nhận đủ dependency Tesseract/PDF.js; commit riêng; chạy lại CI đến khi lint, test, build đều PASS.
+2. **Ưu tiên 2 – đóng nguồn schema:** thu thập migration SQL gốc/backup có thẩm quyền tương ứng 47 migration records; đối chiếu tuần tự với schema hiện tại; lập manifest/checksum và báo cáo chênh lệch. Không tạo migration từ suy đoán.
+3. **Ưu tiên 3 – sửa DB có kiểm soát:** lập một gói migration review duy nhất cho helper role, RPC sai cột, EXECUTE của refresh RPC và GRANT least-privilege; kèm pre-check, test theo từng role, rollback và xác nhận chủ dự án trước khi áp dụng.
+4. **Ưu tiên 4 – xác minh môi trường:** chứng minh Preview trỏ đúng Supabase DEV bằng project ref không tiết lộ secret; xác nhận service role chỉ nằm ở server runtime và không xuất hiện trong bundle/source map/log.
+5. **Ưu tiên 5 – test tích hợp:** Auth, RLS, Storage và API bằng tài khoản SIMULATED theo từng vai trò; bao gồm truy cập chéo hồ sơ, token hết hạn/sai, user inactive, thiếu role, lỗi Gemini, fallback, OCR lỗi và giới hạn tải.
+6. **Ưu tiên 6 – nghiệm thu nghiệp vụ/pháp lý:** rà soát các ma trận 01–08, 14 mẫu/BB2.6, nguồn pháp lý chính thức và hai tuyến thẩm quyền; chạy bộ hồ sơ chuẩn, tình huống biên và luồng end-to-end.
+7. Chỉ trình cổng G4/G5 khi có bằng chứng kiểm thử, hồ sơ rủi ro đã đóng hoặc được chấp nhận, người phụ trách nghiệp vụ/pháp lý xác nhận và chủ dự án phê duyệt.
+
+**Kết luận đợt kiểm kê 03/12/2026:** Không phát hiện lý do để tạo thêm một bộ tài liệu kiến trúc hoặc bảo mật trùng lặp. Các tài liệu nền tảng đã có; việc thiếu nằm ở tính đồng bộ lockfile, nguồn migration, quyền DB và bằng chứng kiểm thử tích hợp. Do đó giữ nguyên các tài liệu hiện có, cập nhật mục này làm nhật ký tổng hợp; chưa thực hiện thay đổi code/DB/deployment ngoài phạm vi an toàn.
