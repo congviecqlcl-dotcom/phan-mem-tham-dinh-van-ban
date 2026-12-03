@@ -114,3 +114,24 @@ Không đưa khóa bí mật vào mã nguồn, biến `VITE_*`, giao diện trì
 ## 6. Ranh giới của tài liệu này
 
 Tài liệu này ghi lại phát hiện và thiết kế triển khai. Nó **không** có nghĩa API đã được bảo vệ, Supabase Auth đã được tích hợp hoặc ứng dụng đã đủ điều kiện vận hành. Những kết luận đó chỉ được đưa ra sau khi mã được triển khai trên nhánh thử nghiệm và các kiểm thử có bằng chứng hoàn tất.
+
+
+---
+
+## Cập nhật trạng thái triển khai trên nhánh DocuGuard V2 (03/12/2026)
+
+Các nội dung ở mục 1.1 và mục 6 phản ánh thời điểm rà soát ban đầu, không còn mô tả đầy đủ trạng thái mã nguồn hiện tại trên nhánh `feature/docuguard-v2-hardening`.
+
+Đối chiếu mã V2 cho thấy:
+- Đã có `server/auth.ts` với middleware `requireAppRole`: xác minh Bearer token qua Supabase Auth, truy vấn hồ sơ `app_users` và vai trò `user_roles` bằng JWT người dùng, kiểm tra trạng thái hoạt động và từ chối mặc định khi thiếu cấu hình/lỗi.
+- Các tuyến `/api/parse-document`, `/api/audit-document`, `/api/batch-audit-documents`, `/api/ai-status`, `/api/chat`, `/api/session` và `/api/admin/users` đã được gắn middleware vai trò trong mã V2; tuyến quản trị yêu cầu `QUAN_TRI`.
+- Giao diện đăng nhập và helper phiên Supabase Auth đã có; API danh sách người dùng chỉ đọc đã có.
+
+Tuy nhiên, việc có mã không đồng nghĩa đã nghiệm thu bảo mật. Các điều kiện còn mở:
+1. CI của V2 đang dừng tại `bun install --frozen-lockfile` do lockfile chưa đồng bộ; lint, test và build chưa chạy.
+2. Unit test Auth hiện mô phỏng fetch; chưa thay thế kiểm thử tích hợp với Supabase thật bằng JWT của các vai trò.
+3. Lỗi quyền EXECUTE của `has_app_role(text[])` đối với `authenticated` đã được xác nhận trên DB ứng viên; do đó các policy phụ thuộc helper có thể bị từ chối.
+4. Chưa xác minh đầy đủ rate limit dùng chung, ngân sách Gemini, xử lý XSS/session storage, lưu trữ/log dữ liệu và truy cập chéo hồ sơ.
+5. Chưa chứng minh Vercel Preview kết nối đúng Supabase DEV.
+
+Vì vậy, đánh giá chính xác hiện tại là: **middleware và giao diện Auth đã được triển khai trong nhánh V2; tích hợp runtime và bảo mật tổng thể CHƯA ĐƯỢC NGHIỆM THU**. Giữ nguyên các điều kiện chặn trước khi merge/deploy.
