@@ -4,10 +4,6 @@ on:
   push:
     branches:
       - fix/docuguard-v2-ci-build-20261203
-    paths:
-      - 'package.json'
-      - 'bun.lock'
-      - '.github/workflows/refresh-bun-lockfile.yml'
 
 permissions:
   contents: write
