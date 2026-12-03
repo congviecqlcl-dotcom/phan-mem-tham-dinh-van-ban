@@ -689,3 +689,108 @@ Bật RLS trên tất cả bảng là điểm tích cực nhưng không đủ k�
 
 **Không thực hiện:** không cấp/revoke GRANT; không sửa policy/function/view/bucket; không chạy migration; không giải mã/tiết lộ secrets; không tạo user hoặc dữ liệu; không mở/bypass Preview SSO; không thay đổi Vercel/Supabase/Production.
 
+
+
+## 16. Cập nhật sau khi chủ dự án xác nhận chiến lược nhánh và rà soát V2 (03/12/2026)
+
+### 16.1. Quyết định điều phối đã được chủ dự án xác nhận
+
+- `main`: giữ Production hiện tại.
+- `feature/docuguard-v2-hardening`: nhánh phát triển chuẩn.
+- `safety-review/attp-audit-hardening`: chỉ dùng cho kiểm toán/tài liệu; không dùng làm nhánh triển khai ứng dụng.
+- Không tự động merge PR, promote Preview hoặc thay đổi Production.
+
+### 16.2. Đối chiếu lại GitHub và quan hệ nhánh
+
+Tại lần kiểm tra 03/12/2026:
+- V2 HEAD trước các cập nhật trong mục này: `417cd5233ac0ee8709d6cb33aa5d5a0d615a91bc`.
+- `main`: `695d3386b83cd7029ded4cadac193b56679ddb5f`.
+- So sánh main → V2: V2 ahead 244 commit, behind 0.
+- So sánh V2 với OCR branch: hai nhánh phân kỳ; OCR branch có 10 commit riêng, V2 có 53 commit riêng so với merge base.
+- So sánh V2 với legal warnings: hai nhánh phân kỳ; legal warnings có 9 commit riêng, V2 có 163 commit riêng so với merge base.
+- So sánh V2 với nhánh kiểm toán: hai nhánh phân kỳ; nhánh kiểm toán có 103 commit riêng, V2 có 163 commit riêng so với merge base.
+- PR #1–#6 vẫn Draft. PR #6 có head `feature/attp-dossier-review-v1` tại commit `f15b50b...`, base `feature/admin-role-management-v1`; commit head này là merge-base của nhánh OCR với V2, cho thấy dossier branch đã nằm trong lịch sử tổ tiên của V2. PR #6 có dấu hiệu không còn mang thay đổi mới so với V2, nhưng chưa đóng/chuyển base khi chưa rà soát PR đầy đủ và chưa có yêu cầu riêng về thao tác quản trị PR.
+- Các nhánh đều không bật branch protection theo trường `protected=false` từ API branches. Chưa xác minh rulesets/required checks; cần cấu hình bảo vệ main và V2 sau khi xác nhận quyền quản trị repo.
+
+### 16.3. Việc đã thực hiện trên V2 theo chiến lược đã duyệt
+
+Đã cập nhật trực tiếp trên `feature/docuguard-v2-hardening`, không đụng `main`:
+1. `.github/workflows/quality.yml`: PR trigger bao gồm `main` và V2; push trigger bao gồm V2 và nhánh rà soát. Giữ các bước TypeScript, unit tests và production build.
+2. `index.html`: chuyển `lang=vi`, tiêu đề và mô tả sang tiếng Việt; mô tả rõ kết quả AI chỉ là hỗ trợ và cần công chức xác minh.
+3. `src/utils/browserPdfOcr.ts`: thêm giới hạn kỹ thuật 25 MiB/tệp, 100 trang, 10.000 pixel mỗi chiều, 20 triệu pixel/trang; kiểm tra trước khi cấp phát canvas; giải phóng canvas và page trong `finally`; giữ worker/pdf cleanup hiện có.
+4. Thêm `tests/browser-pdf-ocr-limits.test.ts` kiểm thử ranh giới và trường hợp vượt giới hạn.
+
+Các thay đổi được ghi thành các commit riêng trên V2:
+- CI trigger: `d41fcad6e8221eabdc2cbfde81e7f7e8485d59b3`.
+- Metadata tiếng Việt: `ab68ff2284a6bf6daecb786b731dd6e7fba5dceb`.
+- OCR resource guards: `2ba8b420af3d9e6c3fe217139a682bcbdffa1682`.
+- OCR tests: `faafa5c89a207c7f492e42eb4a0c41a43401df4b`.
+
+### 16.4. Kết quả CI — chưa đạt
+
+Workflow đã được kích hoạt trên V2 (run #340, ID `47012197221`) nhưng **FAILED tại bước cài phụ thuộc**, chưa chạy TypeScript, unit test hoặc production build.
+
+Log xác định:
+- Lệnh: `bun install --frozen-lockfile`.
+- Lỗi: `lockfile had changes, but lockfile is frozen`.
+- Nguyên nhân có bằng chứng: workspace dependency list trong `bun.lock` chưa phản ánh các dependency khai báo trong `package.json`, gồm `tesseract.js`, `pdfjs-dist`, `@tesseract.js-data/vie`, `tesseract.js-core`.
+- Không được bỏ `--frozen-lockfile` để che lỗi. Cần chạy Bun đúng phiên bản CI trên nhánh V2, tái tạo `bun.lock`, review diff khóa phụ thuộc rồi commit; sau đó chạy lại CI. Chưa có kết quả kiểm thử cho các thay đổi metadata/OCR ở mục 16.3.
+
+### 16.5. Vercel environment metadata — kết luận có giới hạn
+
+Đã đọc metadata biến môi trường Vercel với chế độ không giải mã:
+- Các biến `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `GEMINI_API_KEY` được đặt cho target Preview.
+- `APP_URL` có target Production và Preview.
+- Không thấy các biến Supabase/Gemini nói trên có target Production trong danh sách metadata được trả về.
+- Không đọc/giải mã bất kỳ secret nào. Vì giá trị Supabase URL được mã hóa trong metadata, chưa thể so sánh project ref với `nresxqsvdhzqoetsvhhr`; do đó chưa chứng minh V2 Preview đang kết nối đúng project DEV ứng viên.
+- Có `SUPABASE_SERVICE_ROLE_KEY` target Preview; phải xác minh server-only usage, không được dùng trong biến `VITE_*`, bundle frontend, source map hoặc response. Không đưa giá trị secret vào log/tài liệu.
+
+### 16.6. Đối chiếu Auth và ứng dụng V2
+
+Rà soát tĩnh V2 cho thấy:
+- Các API nghiệp vụ `/api/parse-document`, `/api/audit-document`, `/api/batch-audit-documents`, `/api/ai-status`, `/api/chat`, `/api/session`, `/api/admin/users` có middleware `requireAppRole`; route admin yêu cầu `QUAN_TRI`.
+- Middleware xác minh Bearer token qua Supabase Auth, đọc `app_users` và `user_roles` bằng JWT người dùng, kiểm tra `is_active`, không tin role do client gửi và fail-closed khi cấu hình/lookup lỗi.
+- `/api/health` không gắn middleware; cần bảo đảm chỉ trả thông tin tình trạng tối thiểu, không tiết lộ biến môi trường, cấu hình, stack trace hoặc dữ liệu nội bộ.
+- Unit tests Auth đã có nhưng run CI mới nhất chưa tới bước test do cài phụ thuộc thất bại; chưa có bằng chứng runtime JWT/RLS.
+- V2 dùng Supabase REST trực tiếp ở một số đường frontend/server; phải kiểm thử RLS với JWT thật, không dùng service_role để chứng minh quyền của người dùng.
+- Vercel metadata chỉ cho thấy target Preview; không đủ chứng minh giá trị URL trỏ đúng project hoặc runtime đang hoạt động.
+
+### 16.7. Migration và đồng bộ schema — điều kiện chặn mới được củng cố
+
+- Cây V2 tại commit `faafa5c...` có 73 entry, không có thư mục `supabase/` hoặc migration file.
+- Supabase project ứng viên có 47 migration records.
+- Tài liệu `ATTP-database-hardening-review.md` đã nêu thiếu `supabase/migrations` trên nhánh rà soát; đối chiếu V2 lần này xác nhận tình trạng tương tự.
+- Vì vậy chưa có nguồn migration trong repo để tái tạo schema remote hoặc chứng minh schema hiện tại được kiểm soát phiên bản. Đây là rủi ro quản trị thay đổi: không được sửa DB trực tiếp; cần khôi phục/thiết lập migration history từ nguồn có thẩm quyền sau khi đối chiếu 47 migration records, không tự sinh migration giả từ snapshot.
+
+### 16.8. Cập nhật Supabase findings
+
+Tài liệu `docs/security/ATTP-rpc-rls-compatibility-matrix.md` đã có kết quả test transaction-scoped: `SET LOCAL ROLE authenticated` gọi `has_app_role` thất bại SQLSTATE `42501` (permission denied). Như vậy DB-SEC-01 không còn chỉ là suy luận từ ACL; có bằng chứng test quyền helper thất bại. Cần giữ nguyên kết luận chặn cho đến khi migration được review, chạy trên môi trường test và xác minh lại dưới JWT thật.
+
+Lỗi `record_finding_support_link_review` tham chiếu `app_users.id/auth_user_id` vẫn cần sửa theo thiết kế; chưa cấp EXECUTE cho client. Hai hàm `refresh_*` vẫn cần rà soát EXECUTE anon và policy ghi. GRANT rộng vẫn phải thu hẹp theo ma trận least-privilege đã có trong tài liệu bảo mật; không áp dụng SQL review drafts trực tiếp.
+
+### 16.9. Trạng thái cổng công việc sau lần cập nhật
+
+| Cổng | Trạng thái | Bằng chứng còn thiếu |
+|---|---|---|
+| G0-A nhánh chuẩn | ĐÃ XÁC NHẬN | Không còn |
+| G0-A Vercel ↔ Supabase | CHƯA ĐÓNG | Đối chiếu URL project ref an toàn; xác nhận môi trường |
+| G0-B OCR/legal integration | ĐANG REVIEW | OCR CI pass; legal warning provenance/test trên V2 |
+| G0-C CI | ĐÃ CẤU HÌNH, CI FAILED | Đồng bộ bun.lock; chạy lint/test/build thành công |
+| G0-D DB read-only audit | ĐÃ KHẢO SÁT | Migration source, JWT test, RLS/Storage runtime test |
+| G1 nghiệp vụ/pháp lý | CHƯA ĐÓNG | Nghiệm thu căn cứ và cấu hình 14 mẫu/BB2.6 |
+| G2 dữ liệu/phân công | CHƯA ĐÓNG | Chốt hồ sơ gốc, phân công, mapping vật lý |
+| G3 bảo mật | CHƯA ĐÓNG | Khắc phục DB-SEC, xác minh runtime, quota/rate limit, secret exposure |
+| G4 tính năng V1 | CHƯA NGHIỆM THU | Luồng hồ sơ end-to-end |
+| G5 triển khai | BỊ KHÓA | Không có bằng chứng nghiệm thu và phê duyệt |
+
+### 16.10. Bước tiếp theo ưu tiên
+
+1. Đồng bộ `bun.lock` với `package.json` bằng Bun 1.2.22; review diff, commit và chạy lại CI.
+2. Sau CI, kiểm tra OCR tests và thực hiện test biên OCR thực tế trên tập PDF giả lập; hiệu chuẩn confidence riêng, không coi ngưỡng 65 là chuẩn.
+3. Thiết lập nguồn migration có kiểm soát bằng cách đối chiếu 47 migration records với lịch sử migration thật; không áp dụng SQL sửa quyền khi chưa có test plan và rollback.
+4. Chuẩn bị migration review cho helper `has_app_role`, lỗi cột `app_users`, EXECUTE anon của hai RPC và GRANT least-privilege; trình duyệt trước khi chạy.
+5. Xác minh Vercel Preview URL project ref qua giao diện quản trị, không xuất secret; xác nhận server-only handling của service role.
+6. Review legal warnings theo schema provenance; không tích hợp heuristic nếu không có đoạn trích nguồn và vị trí.
+7. Chỉ sau các bước trên mới chạy test Auth/RLS/Storage bằng tài khoản thử nghiệm và dữ liệu SIMULATED.
+
+**Giới hạn:** các thay đổi V2 ở mục 16.3 chỉ là commit trên nhánh phát triển; CI đang FAILED tại bước cài phụ thuộc. Không merge PR, không chạy migration, không thay đổi Supabase, không đổi secrets, không mở/bypass Preview SSO, không deploy/promote Production.
