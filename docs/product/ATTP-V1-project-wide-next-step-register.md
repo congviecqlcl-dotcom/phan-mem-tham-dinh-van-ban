@@ -874,3 +874,76 @@ Các chủ đề #1–#5 đã có nội dung tương ứng trong nhánh V2 hoặ
 7. Chỉ trình cổng G4/G5 khi có bằng chứng kiểm thử, hồ sơ rủi ro đã đóng hoặc được chấp nhận, người phụ trách nghiệp vụ/pháp lý xác nhận và chủ dự án phê duyệt.
 
 **Kết luận đợt kiểm kê 03/12/2026:** Không phát hiện lý do để tạo thêm một bộ tài liệu kiến trúc hoặc bảo mật trùng lặp. Các tài liệu nền tảng đã có; việc thiếu nằm ở tính đồng bộ lockfile, nguồn migration, quyền DB và bằng chứng kiểm thử tích hợp. Do đó giữ nguyên các tài liệu hiện có, cập nhật mục này làm nhật ký tổng hợp; chưa thực hiện thay đổi code/DB/deployment ngoài phạm vi an toàn.
+
+
+---
+
+## 18. Đối chiếu sâu nhánh, PR, tài liệu cũ và giao diện V2 (03/12/2026)
+
+### 18.1. Quan hệ giữa các nhánh chức năng và V2
+
+Đã dùng Git compare để đối chiếu nhánh nguồn với `feature/docuguard-v2-hardening`:
+- `feature/attp-dossier-review-v1` có merge-base đúng bằng commit đầu nhánh `f15b50b714a66d4e3ab7db5895e2423eff8f5dbb`, và V2 đi trước 57 commit, không có commit riêng phía nhánh nguồn.
+- `feature/admin-role-management-v1` có merge-base đúng bằng `2b798c132de32ccc5f705b1c5edae77e8ff69f0f`; V2 đi trước 115 commit.
+- `security/supabase-auth-implementation` có merge-base đúng bằng `ce84520f5012250af3b81be0d0edbab889910d83`; V2 đi trước 132 commit.
+- `security/supabase-auth-integration-plan` có merge-base đúng bằng `2634d9de94f91d9e490fd112337272f12d687735`; V2 đi trước 166 commit.
+
+Do đó PR #3, #4, #5, #6 có head commit nằm trong lịch sử tổ tiên của V2; nội dung nhánh nguồn đã được đưa vào V2 về mặt lịch sử Git. Không tạo thêm PR thay thế và không cherry-pick các commit này lần nữa. Các PR vẫn đang mở Draft; không tự đóng vì việc đóng PR là thay đổi trạng thái quản trị cần chủ dự án quyết định.
+
+PR #1 và #2 trỏ tới hai nhánh rà soát có lịch sử đã phân kỳ với V2. Không thể kết luận toàn bộ patch đã nằm trong V2 chỉ dựa vào tên PR hoặc chủ đề. Phải so sánh từng tệp/commit có giá trị còn thiếu trước khi chọn cherry-pick hoặc đóng PR. Không merge toàn bộ hai nhánh rà soát vào V2.
+
+### 18.2. Tài liệu bảo mật cũ và trạng thái V2
+
+Đã phát hiện `SECURITY_REMEDIATION_PLAN.md` và `SAFETY_REVIEW.md` còn mô tả API thiếu middleware xác thực như trạng thái hiện tại, trong khi V2 đã có `server/auth.ts`, middleware `requireAppRole` và giao diện Auth.
+
+Đã bổ sung phần cập nhật có ngày 03/12/2026 vào cả hai tài liệu trên V2 để phân biệt phát hiện lịch sử với trạng thái mã hiện tại. Kết luận đã hiệu chỉnh:
+- Middleware và giao diện Auth đã có trong V2.
+- Chưa nghiệm thu runtime, JWT/RLS thật, Storage, rate limit dùng chung, ngân sách Gemini, session/XSS, log/dữ liệu và kết nối Preview–Supabase.
+- Lỗi quyền EXECUTE `has_app_role` vẫn chặn xác minh RLS.
+Không xóa nội dung lịch sử gốc.
+
+### 18.3. Lỗi liên kết và ngôn ngữ giao diện
+
+Đã phát hiện footer trong `src/App.tsx` dùng URL repository cũ không đúng tên repository hiện tại; cả liên kết “Kho mã nguồn” và liên kết “Triển khai trên Vercel” trước đó đều trỏ tới repository cũ. Đã sửa hai URL sang repository chuẩn `congviecqlcl-dotcom/phan-mem-tham-dinh-van-ban` và Việt hóa hai nhãn footer.
+
+Các commit trên nhánh V2:
+- `bb1fd7d3cd2ddfbe08304438d6b6ba71dfabffbb`: sửa link kho mã nguồn và Việt hóa nhãn.
+- `dffd46d1082a4bbdc9fd9fadbc7fadca88f63d55`: sửa tiếp URL clone trên Vercel còn sót.
+- `e39920682b729c66ad1fabb4f02be0a6f3de31af`: cập nhật kế hoạch khắc phục bảo mật.
+- `f0dbf638fbf70b9073722e347eddbafa00aaed8d`: cập nhật báo cáo rà soát an toàn lịch sử.
+
+Đã đọc lại mã sau cập nhật và xác nhận liên kết kho mã nguồn trỏ đúng repository; liên kết Vercel clone đã được sửa sang cùng repository. Cần kiểm tra trực quan trên Preview sau khi deployment mới hoàn tất.
+
+### 18.4. Đối chiếu pháp lý giữa tài liệu và registry
+
+- `docs/architecture/08_LEGAL_APPLICABILITY_MATRIX.md` có nội dung phân tích một số trạng thái pháp lý cụ thể (ví dụ Nghị định 46/2026/NĐ-CP và Nghị quyết 15/2026/NQ-CP).
+- `data/legal-registry/registry.json` hiện đặt `registryStatus = DRAFT_NOT_LEGAL_AUTHORITY`; các bản ghi khởi tạo vẫn là `CHUA_XAC_MINH`, chưa có ngày kiểm tra, người kiểm tra, người phê duyệt hoặc danh sách điều khoản.
+- `docs/legal-registry/README.md` quy định chỉ bản ghi đã xác minh và được duyệt mới được dùng làm căn cứ.
+
+Đây là khoảng cách giữa tài liệu nghiên cứu và dữ liệu vận hành: nội dung trong tài liệu 08 chưa được chuyển thành bản ghi pháp lý được duyệt trong registry. Không tự động nâng trạng thái registry hoặc kích hoạt quy tắc. Cần rà soát nguồn chính thức, lưu bản gốc, lập quan hệ hiệu lực/chuyển tiếp và có người phụ trách pháp chế phê duyệt trước khi sử dụng.
+
+### 18.5. Rủi ro kỹ thuật bổ sung cần đưa vào kiểm thử
+
+Rà soát mã V2 cho thấy:
+- `src/utils/auth.ts` lưu session trong `sessionStorage`; cần đánh giá nguy cơ truy cập token khi có XSS, chính sách CSP, bề mặt render HTML và luồng refresh/logout. Chưa đủ bằng chứng để kết luận có lỗ hổng khai thác, nhưng phải có test/security review.
+- `server.ts` có các giới hạn kích thước và số lượng đầu vào; chưa tìm thấy bằng chứng đã có rate limit dùng chung hoặc quota theo người dùng cho Gemini. Cần kiểm tra sâu trước khi mở ra Internet.
+- `/api/health` không gắn middleware; hiện trả trạng thái, tên service và thời điểm. Cần giữ nội dung tối thiểu, không thêm cấu hình hoặc thông tin nhạy cảm.
+- `src/components/AttpDossierReview.tsx` có luồng hồ sơ/tệp; chưa chứng minh được kiểm soát phân công hồ sơ theo đơn vị/công chức, lịch sử không ghi đè và quyền truy cập chéo bằng JWT thực tế.
+- Unit tests Auth hiện mô phỏng HTTP/fetch; không thay thế kiểm thử tích hợp Supabase thật.
+
+### 18.6. CI và deployment sau cập nhật
+
+- CI run #348 (`47024574035`) trên commit `f0dbf638...` tiếp tục thất bại tại bước `bun install --frozen-lockfile`; các bước lint, unit tests và build bị skip.
+- CI run #347 (`47024534170`) được kích hoạt trên commit `f0dbf638...` trước đó và chưa được coi là bằng chứng pass.
+- Sau các commit cập nhật giao diện, run #348 vẫn là kết quả chặn hiện tại; cần chạy lại sau khi lockfile được đồng bộ.
+- Các deployment Vercel Preview được kích hoạt cho nhiều commit do cập nhật tuần tự; phải kiểm tra deployment gắn với HEAD cuối cùng, không chọn deployment READY cũ hơn làm bằng chứng cho mã mới.
+
+### 18.7. Kết luận cập nhật và hành động
+
+1. Không nhập lại PR #3–#6; các commit đầu nhánh đã là tổ tiên V2. Chưa đóng PR nếu chưa có xác nhận quản trị.
+2. Rà soát patch PR #1–#2 riêng lẻ; không merge toàn nhánh phân kỳ.
+3. Đã sửa link repository và nhãn footer; kiểm tra trực quan sau khi Preview HEAD READY.
+4. Giữ registry ở trạng thái dự thảo; đối chiếu pháp lý chính thức và duyệt trước khi kích hoạt.
+5. Bổ sung kiểm thử session/XSS, rate limit/quota, phân công và truy cập chéo hồ sơ.
+6. Ưu tiên cao nhất vẫn là đồng bộ lockfile bằng Bun 1.2.22 trong môi trường có kết nối; không bỏ frozen lockfile.
+7. Không có thay đổi Supabase, migration, secret, PR merge, SSO hoặc Production trong đợt này.
