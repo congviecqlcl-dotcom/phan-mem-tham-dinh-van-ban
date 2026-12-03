@@ -2,9 +2,9 @@ name: Quality checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/docuguard-v2-hardening]
   push:
-    branches: [safety-review/attp-audit-hardening]
+    branches: [feature/docuguard-v2-hardening, safety-review/attp-audit-hardening]
 
 permissions:
   contents: read
