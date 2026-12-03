@@ -185,3 +185,23 @@ Không nên thêm một token bí mật cố định vào mã trình duyệt đ�
 - Vẫn chưa xác minh được lớp xác thực/phân quyền ở nền tảng triển khai; không được suy luận từ việc chưa thấy middleware trong `server.ts` rằng toàn bộ hệ thống chắc chắn công khai hoặc chắc chắn được bảo vệ.
 - Các quy tắc pháp lý dùng từ khóa/regex vẫn cần được hạ xuống dạng dấu hiệu rà soát nếu chưa có nguồn chính thức và ngữ cảnh đủ để kết luận. Riêng quy tắc về hiệu lực văn bản và phân loại cơ sở theo A/B/C cần được kiểm chứng pháp lý trước khi dùng như kết luận.
 - Trạng thái an toàn vẫn là **chưa đủ điều kiện triển khai công khai** cho đến khi xác minh xác thực/phân quyền, giới hạn tần suất/chi phí, xử lý dữ liệu hồ sơ và căn cứ pháp lý.
+
+
+---
+
+## Cập nhật trạng thái so với nhánh DocuGuard V2 (03/12/2026)
+
+Các ghi nhận trong báo cáo này là lịch sử rà soát ở các commit/nhánh trước. Không sử dụng riêng các nhận định “chưa có middleware xác thực” trong phần rà soát ban đầu để mô tả nhánh `feature/docuguard-v2-hardening` hiện tại.
+
+Đã đối chiếu mã V2:
+- `server/auth.ts` có middleware `requireAppRole` xác minh Bearer token qua Supabase Auth, kiểm tra `app_users.is_active` và vai trò trong `user_roles`, từ chối mặc định khi thiếu cấu hình hoặc lỗi.
+- Các API nghiệp vụ và API quản trị đã gắn middleware vai trò trong mã V2.
+- Có giao diện đăng nhập, quản lý phiên và unit tests cho một số nhánh xác thực.
+
+Những điểm vẫn chưa được xác minh:
+- CI V2 chưa qua bước cài phụ thuộc; TypeScript, unit tests và build chưa chạy thành công trên commit V2 mới nhất đã kiểm tra.
+- Unit tests không chứng minh Supabase runtime/RLS hoạt động; DB hiện có lỗi quyền EXECUTE helper `has_app_role` với role `authenticated`.
+- Chưa có kiểm thử JWT thật theo vai trò, kiểm thử Storage/cross-dossier, rate limit dùng chung, kiểm soát chi phí Gemini, kiểm thử XSS/session và kiểm toán log/dữ liệu.
+- Chưa xác nhận Preview đang kết nối đúng Supabase DEV.
+
+**Trạng thái hiện tại:** phát hiện thiếu middleware ở mã cũ đã được xử lý trong nhánh V2; không được coi là đã hoàn tất nghiệm thu bảo mật. Các điều kiện kiểm thử và DB nêu trên vẫn là cổng chặn. Báo cáo gốc được giữ lại để bảo toàn lịch sử, phần cập nhật này dùng để tránh hiểu nhầm trạng thái hiện hành.
