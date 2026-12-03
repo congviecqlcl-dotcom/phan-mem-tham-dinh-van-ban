@@ -133,7 +133,7 @@ export default function App() {
           <div className="flex items-center gap-3">
             <a href="https://github.com/congviecqlcl-dotcom/phan-mem-tham-dinh-van-ban" target="_blank" rel="noreferrer noopener" className="text-neutral-700 hover:text-neutral-900 font-medium underline underline-offset-2">Kho mã nguồn</a>
             <span>•</span>
-            <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fcongviecqlcl-dotcom%2FPh-nmm-th-m-nh-vnbn-tr-c-khi-ph-th-nh" target="_blank" rel="noreferrer noopener" className="text-neutral-900 font-semibold hover:text-emerald-700 underline underline-offset-2">Triển khai trên Vercel</a>
+            <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fcongviecqlcl-dotcom%2Fphan-mem-tham-dinh-van-ban" target="_blank" rel="noreferrer noopener" className="text-neutral-900 font-semibold hover:text-emerald-700 underline underline-offset-2">Triển khai trên Vercel</a>
           </div>
         </div>
       </footer>
