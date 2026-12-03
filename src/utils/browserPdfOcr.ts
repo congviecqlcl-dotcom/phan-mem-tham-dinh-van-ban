@@ -7,6 +7,40 @@ type OcrPageResult = {
   status: "dat" | "can_kiem_tra" | "khong_doc_duoc";
 };
 
+// Technical resource guards for browser-side OCR. These are operational safeguards,
+// not legal requirements or guarantees of OCR accuracy.
+export const PDF_OCR_MAX_FILE_BYTES = 25 * 1024 * 1024;
+export const PDF_OCR_MAX_PAGES = 100;
+export const PDF_OCR_MAX_DIMENSION = 10_000;
+export const PDF_OCR_MAX_PIXELS = 20_000_000;
+
+export function validatePdfOcrFileSize(fileSize: number): void {
+  if (!Number.isFinite(fileSize) || fileSize <= 0) {
+    throw new Error("Tệp PDF rỗng hoặc có kích thước không hợp lệ.");
+  }
+  if (fileSize > PDF_OCR_MAX_FILE_BYTES) {
+    throw new Error("Tệp PDF vượt giới hạn 25 MiB dành cho OCR trên trình duyệt.");
+  }
+}
+
+export function validatePdfOcrPageCount(pageCount: number): void {
+  if (!Number.isInteger(pageCount) || pageCount < 1) {
+    throw new Error("Tệp PDF không có trang hợp lệ để nhận dạng.");
+  }
+  if (pageCount > PDF_OCR_MAX_PAGES) {
+    throw new Error("Tệp PDF vượt giới hạn 100 trang dành cho OCR trên trình duyệt.");
+  }
+}
+
+export function validatePdfOcrPageDimensions(width: number, height: number): void {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    throw new Error("Kích thước trang PDF không hợp lệ.");
+  }
+  if (width > PDF_OCR_MAX_DIMENSION || height > PDF_OCR_MAX_DIMENSION || width * height > PDF_OCR_MAX_PIXELS) {
+    throw new Error("Trang PDF vượt giới hạn kích thước xử lý OCR trên trình duyệt.");
+  }
+}
+
 export type PdfOcrResult = {
   text: string;
   pages: OcrPageResult[];
@@ -60,6 +94,7 @@ async function createVietnameseWorker() {
 // Uploaded document bytes, rendered page images, OCR worker, WASM core and Vietnamese
 // traineddata are served from the application's own origin. No document is sent to a CDN.
 export async function recognizeScannedPdf(file: File): Promise<PdfOcrResult> {
+  validatePdfOcrFileSize(file.size);
   await loadLocalScript("/ocr/pdf.min.js", "pdfjs");
   const pdfjs = window.pdfjsLib;
   if (!pdfjs?.getDocument) throw new Error("Bộ đọc PDF nội bộ không khởi tạo được.");
@@ -71,28 +106,38 @@ export async function recognizeScannedPdf(file: File): Promise<PdfOcrResult> {
   const pages: OcrPageResult[] = [];
 
   try {
+    validatePdfOcrPageCount(pdf.numPages);
     worker = await createVietnameseWorker();
     for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
       const page = await pdf.getPage(pageNo);
-      const viewport = page.getViewport({ scale: 2 });
-      const canvas = document.createElement("canvas");
-      const context = canvas.getContext("2d");
-      if (!context) throw new Error("Trình duyệt không tạo được vùng xử lý ảnh.");
-      canvas.width = Math.ceil(viewport.width);
-      canvas.height = Math.ceil(viewport.height);
-      await page.render({ canvasContext: context, viewport }).promise;
-      const result = await worker.recognize(canvas);
-      const text = String(result?.data?.text || "").trim();
-      const confidence = Number(result?.data?.confidence || 0);
-      pages.push({
-        page: pageNo,
-        text,
-        confidence,
-        status: text.length < 20 ? "khong_doc_duoc" : confidence < 65 ? "can_kiem_tra" : "dat",
-      });
-      canvas.width = 0;
-      canvas.height = 0;
-      page.cleanup();
+      let canvas: HTMLCanvasElement | undefined;
+      try {
+        const viewport = page.getViewport({ scale: 2 });
+        const width = Math.ceil(viewport.width);
+        const height = Math.ceil(viewport.height);
+        validatePdfOcrPageDimensions(width, height);
+        canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Trình duyệt không tạo được vùng xử lý ảnh.");
+        canvas.width = width;
+        canvas.height = height;
+        await page.render({ canvasContext: context, viewport }).promise;
+        const result = await worker.recognize(canvas);
+        const text = String(result?.data?.text || "").trim();
+        const confidence = Number(result?.data?.confidence || 0);
+        pages.push({
+          page: pageNo,
+          text,
+          confidence,
+          status: text.length < 20 ? "khong_doc_duoc" : confidence < 65 ? "can_kiem_tra" : "dat",
+        });
+      } finally {
+        if (canvas) {
+          canvas.width = 0;
+          canvas.height = 0;
+        }
+        page.cleanup();
+      }
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
