@@ -648,7 +648,6 @@ YÊU CẦU ĐÁNH GIÁ:
               retryOptions: { attempts: 1 },
             },
             abortSignal: AbortSignal.timeout(75_000),
-            automaticContinuation: false,
             maxOutputTokens: 6000,
             responseSchema: {
               type: Type.OBJECT,
