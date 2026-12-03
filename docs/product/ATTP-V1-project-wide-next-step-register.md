@@ -947,3 +947,12 @@ Rà soát mã V2 cho thấy:
 5. Bổ sung kiểm thử session/XSS, rate limit/quota, phân công và truy cập chéo hồ sơ.
 6. Ưu tiên cao nhất vẫn là đồng bộ lockfile bằng Bun 1.2.22 trong môi trường có kết nối; không bỏ frozen lockfile.
 7. Không có thay đổi Supabase, migration, secret, PR merge, SSO hoặc Production trong đợt này.
+
+
+### 18.8. Kết quả kiểm tra hoàn tất sau các cập nhật (03/12/2026)
+
+- GitHub Actions run #349 (`47024653777`) trên commit `f6252ae655088773eefb499ace3085de38f484f3` của nhánh `safety-review/attp-audit-hardening`: cài phụ thuộc, TypeScript, unit tests và production build đều PASS.
+- Kết quả run #349 chỉ áp dụng cho nội dung nhánh rà soát; không được dùng làm bằng chứng CI của nhánh V2 vì V2 có `package.json` và `bun.lock` không đồng bộ.
+- V2 CI run #348 (`47024574035`) tiếp tục FAIL tại `bun install --frozen-lockfile`; log xác nhận Bun 1.2.22 đã giải quyết dependency nhưng lockfile frozen phát hiện thay đổi. Lint/test/build bị skip.
+- Vercel Preview deployment mới của V2 gắn với commit `dffd46d1082a4bbdc9fd9fadbc7fadca88f63d55` đang ở trạng thái BUILDING tại lần kiểm tra cuối; chưa ghi nhận READY.
+- Vì vậy, link giao diện đã được sửa trong mã nguồn và các tài liệu lịch sử đã được hiệu chỉnh, nhưng chưa thể xác nhận bằng bản Preview cuối cùng cho đến khi deployment hoàn tất và được kiểm tra trực quan.
