@@ -1,0 +1,37 @@
+name: Refresh Bun lockfile
+
+on:
+  push:
+    branches:
+      - fix/docuguard-v2-ci-build-20261203
+    paths:
+      - 'package.json'
+      - 'bun.lock'
+      - '.github/workflows/refresh-bun-lockfile.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    if: "!contains(github.event.head_commit.message, '[lockfile-refresh]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.22
+      - name: Regenerate lockfile
+        run: bun install
+      - name: Commit lockfile if changed
+        run: |
+          if ! git diff --quiet -- bun.lock; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add bun.lock
+            git commit -m "fix: refresh Bun lockfile [lockfile-refresh]"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
