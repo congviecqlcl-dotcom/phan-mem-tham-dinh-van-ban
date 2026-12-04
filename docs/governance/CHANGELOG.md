@@ -68,3 +68,12 @@ Mỗi thay đổi thêm lên đầu, không xóa lịch sử. Hiệu chỉnh sai
 - Not a legal/technical benchmark; no legal limits invented; no real facility data; no app/runtime test, PDF OCR benchmark, or expert adjudication performed.
 - Keep evaluator-only answer key separate from blind test input.
 
+
+## 2026-12-04 — PDF photo OCR hybrid pipeline
+- Created branch `feature/pdf-photo-ocr-hybrid` and draft PR #9 to `feature/docuguard-v2-hardening` (not main; not merged).
+- Existing OCR path was partial: OCR ran only when whole PDF had no text layer; mixed PDFs could skip image-only pages. Dossier intake only OCR'd on parser HTTP 422.
+- Updated PDF processing to inspect every page, extract meaningful text layers and OCR sparse/image-only pages in Vietnamese; preserve page order and source metadata.
+- Updated dossier intake and DocumentAuditor; added routing unit tests and technical design note.
+- GitHub Actions run 47312015343: TypeScript check, unit tests, production build all passed.
+- Vercel Preview deployment blocked by daily deployment limit; no browser/runtime verification yet. No Production/Supabase schema/RLS/secrets changes.
+
