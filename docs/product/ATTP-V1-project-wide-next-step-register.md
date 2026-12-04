@@ -1485,3 +1485,35 @@ Không tạo tài liệu trùng. Đã bổ sung thiết kế audit trail review-
 3. Chốt quyết định phân công hồ sơ và quyền lãnh đạo/quản trị trước khi viết RLS test expected results.
 4. Hoàn thiện ma trận Auth/session và test refresh/logout/recovery.
 5. Sau khi các điều kiện trên rõ ràng, trình phương án code/database; chưa thực thi thay đổi runtime.
+
+
+---
+
+## 22.17. Hoàn tất đối chiếu object-level GRANT với toàn bộ V2 source tree — 04/12/2026
+
+Đã duyệt cây thư mục `src/`, `server/`, `api/` và rà soát các file mã nguồn TypeScript/TSX liên quan.
+
+### Kết quả đối chiếu
+- Bảng trực tiếp dùng bởi V2 UI: `attp_dossiers`, `attp_dossier_documents`, `attp_dossier_checklist_items`, `attp_dossier_document_links`.
+- Auth middleware đọc `app_users`, `user_roles` bằng JWT.
+- Admin route đọc `auth.users`, `app_users`, `user_roles` bằng service_role sau QUAN_TRI.
+- Storage dùng bucket private với JWT.
+- Không thấy V2 path ghi/đọc trực tiếp `cases/assessment_*`, `findings`, `evidence_items`, `finding_support_links`, `audit_events` hoặc các RPC cũ.
+- Không thấy code path ghi audit_events.
+
+### Điều chỉnh đã thực hiện
+- Thu hẹp `attp-01-table-grants.review.sql` từ “SELECT toàn bộ public + tất cả policy-backed writes” xuống đúng 6 bảng SELECT, 4 bảng INSERT, 1 bảng UPDATE và 1 bảng DELETE theo code V2 hiện tại.
+- Cập nhật hardening review và Auth integration review để ghi rõ nguồn mã, đối tượng, phương thức truy cập và giới hạn.
+- Không xóa policy legacy trong DB; policy không có GRANT không tạo đường truy cập cho authenticated. Chưa áp dụng SQL.
+
+### Trạng thái
+- Source-to-object mapping tĩnh đã hoàn thành cho toàn bộ cây mã nguồn hiện có trên nhánh V2.
+- Chưa có kiểm thử PostgREST bằng JWT thật, Storage test, hoặc xác minh external client.
+- Cần test trên Supabase test project trước khi áp dụng draft.
+
+### Nhiệm vụ tiếp theo
+1. Chốt với nghiệp vụ mô hình phân công hồ sơ và phạm vi lãnh đạo/quản trị; đây là điều kiện để viết expected results cho RLS.
+2. Chuẩn bị test project cô lập và fixture accounts/dossiers/documents; không dùng dữ liệu thật.
+3. Kiểm tra xem Vercel deployment có cùng commit/nhánh với source được đối chiếu; không lấy Preview READY thay cho test RLS.
+4. Chạy thử draft 01/02 trong test project, đo và kiểm tra các thao tác V2, rollback sau test.
+5. Chỉ sau khi test pass mới trình phương án thay đổi DEV.
