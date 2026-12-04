@@ -1291,3 +1291,22 @@ Do đó, audit trail nghiệp vụ phụ thuộc vào việc ứng dụng/backen
 - Vì vậy, lỗi `has_app_role` là blocker đối với việc sử dụng trực tiếp cụm `cases/assessment_*` qua JWT authenticated; nhưng vấn đề lớn hơn ở V1 hiện tại là **hai phân hệ tiếp nhận hồ sơ và thẩm định tài liệu chưa được nối thành một quy trình nghiệp vụ có lưu vết**. Không giải quyết bằng cách chỉ cấp lại EXECUTE cho helper.
 
 **Kết luận điều phối:** giữ nguyên hai cụm dữ liệu hiện tại trong giai đoạn review. Trước khi tạo migration hoặc sửa RLS, phải thiết kế một nguồn hồ sơ chuẩn và bản đồ liên kết hồ sơ–tài liệu–phiên bản–dữ kiện–tiêu chí–bằng chứng–đánh giá–báo cáo. Sau đó mới quyết định tiếp tục dùng `attp_dossiers` làm hồ sơ gốc, dùng `cases` làm phiên đánh giá liên kết, hay phương án khác. Mọi quyết định phải kèm migration plan, kiểm thử theo JWT/role và rollback; không thực hiện thay đổi schema trong bước này.
+
+
+### 22.11. Cập nhật mapping dữ liệu V1 sau đối chiếu mã V2 — 04/12/2026
+
+Báo cáo mapping hiện có `docs/product/ATTP-V1-BB2.6-readonly-data-mapping-report.md` đã được bổ sung mục 7.1–7.8, kế thừa tài liệu cũ và cập nhật theo catalog DEV cùng mã V2. Không tạo báo cáo mapping thứ hai.
+
+Snapshot DEV:
+- `attp_dossiers`: 1; `attp_dossier_documents`: 7; `attp_dossier_checklist_items`: 7; `attp_dossier_document_links`: 0.
+- `cases`: 2; `case_versions`: 2; `assessment_runs`: 2; `assessment_questions`: 8; `findings`: 10; `evidence_items`: 2.
+- `rules/rule_versions`: 2/2; `storage_factor_assessments`: 9; `audit_events`: 10.
+
+Kết luận:
+1. 7 tài liệu hồ sơ hiện chưa có bản ghi liên kết checklist trong bảng `attp_dossier_document_links`.
+2. Đặc tả BB2.6 có 89 tiêu chí nhưng chưa có bằng chứng 89 tiêu chí đã được nạp/cấu hình chạy thật; không coi tài liệu Markdown là cấu hình thực thi.
+3. V2 đã có Auth và CRUD hồ sơ ATTP qua JWT trên cụm `attp_*`; phân hệ DocumentAuditor vẫn tách biệt, chưa lưu kết quả vào cụm `cases/assessment_*`.
+4. Dự thảo mapping đề xuất: một hồ sơ tiếp nhận ↔ một case đánh giá trong V1; một case có nhiều case_version; mỗi phiên bản có nhiều lượt đánh giá. Đây là **giả định để phản biện**, chưa được chủ nghiệp vụ phê duyệt.
+5. Cần giữ riêng checklist tiếp nhận, tiêu chí thẩm định đã duyệt và assessment question của từng lượt đánh giá.
+
+**Bước kế tiếp:** hoàn thiện bản mapping logic-vật lý trên tài liệu hiện có, đối chiếu quy trình nội bộ và các trường hợp nhiều sản phẩm/địa điểm/công đoạn; xin xác nhận cardinality trước khi viết migration. Không thay đổi schema hoặc dữ liệu trong bước này.
