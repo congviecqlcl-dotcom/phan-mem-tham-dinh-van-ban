@@ -212,3 +212,58 @@ Tài liệu Supabase nhấn mạnh rằng `TO authenticated` chỉ xác định 
 ---
 
 **Kết luận:** việc cần làm trước không phải viết ngay 5 policy cho 5 RPC. Việc cần làm là bổ sung/chốt mô hình phân công và ranh giới dữ liệu gốc; nếu không, RLS chỉ phân biệt được “ai có vai trò gì” mà chưa trả lời được “người đó được xử lý hồ sơ nào”.
+
+---
+
+## 12. Đối chiếu lại RLS/Storage theo catalog DEV — 04/12/2026
+
+Đã truy vấn trực tiếp `pg_policies` trên Supabase DEV. Các nhận định dưới đây là trạng thái hiện tại, không phải policy mục tiêu.
+
+### 12.1. Quyền hồ sơ của người tạo và việc thu hồi role
+
+Policy `attp_dossiers_select` và `attp_dossiers_update` yêu cầu `app_users.is_active=true`, sau đó cho phép nếu:
+- `created_by = auth.uid()`; **hoặc**
+- người dùng có role `LANH_DAO` hoặc `QUAN_TRI`.
+
+Nhánh người tạo không yêu cầu người dùng còn bất kỳ role nào trong `user_roles`. Vì vậy, khi một người vẫn `is_active=true` nhưng bị thu hồi toàn bộ role, người đó có thể vẫn đọc/cập nhật hồ sơ do mình tạo. Đây là **khoảng trống thu hồi quyền theo role**, không phải bằng chứng tài khoản inactive vẫn truy cập được.
+
+Policy INSERT có kiểm tra tài khoản active và một trong ba role hợp lệ. Cần thiết kế semantics thống nhất giữa trạng thái tài khoản, role và quyền lưu trữ hồ sơ khi người dùng chuyển công tác/nghỉ việc/bị thu hồi vai trò.
+
+### 12.2. Bảng con
+
+- SELECT trên `attp_dossier_documents`, `attp_dossier_checklist_items`, `attp_dossier_document_links` dựa vào việc nhìn thấy hồ sơ cha.
+- INSERT/UPDATE trên documents và checklist yêu cầu `created_by=auth.uid()` và tồn tại hồ sơ cha; không có kiểm tra assignment cụ thể.
+- DELETE trên `attp_dossier_document_links` cho phép người tạo liên kết xóa liên kết khi nhìn thấy hồ sơ cha.
+- UI hiện có thao tác DELETE vật lý đối với liên kết document-checklist; thao tác này chưa được chứng minh có audit event riêng.
+- Tài liệu hồ sơ có thao tác PATCH `is_removed=true` (soft remove) thay vì xóa vật lý bản ghi tài liệu.
+
+Không kết luận các policy này có thể bị khai thác nếu chưa chạy JWT test; nhưng chúng chưa đáp ứng mô hình phân công hồ sơ và audit bất biến mà thiết kế mục tiêu yêu cầu.
+
+### 12.3. Storage
+
+Bucket `attp-dossiers-private` hiện private, giới hạn 26,214,400 bytes (25 MiB), allowlist:
+- `application/pdf`
+- `application/vnd.openxmlformats-officedocument.wordprocessingml.document`
+- `text/plain`
+- `text/markdown`
+- `text/csv`
+
+Policy `attp_staff_read_documents` cho authenticated đọc object khi:
+- `bucket_id='attp-dossiers-private'`; và
+- `owner_id=auth.uid()` **hoặc** folder đầu tiên trong object name trùng ID của hồ sơ mà người dùng nhìn thấy.
+
+Policy `attp_staff_upload_documents` chỉ cho upload nếu folder đầu tiên trùng hồ sơ có `created_by=auth.uid()`.
+
+Hệ quả:
+- Lãnh đạo/quản trị có thể đọc hồ sơ người khác theo policy cha và vì vậy có thể đọc object trong thư mục hồ sơ đó.
+- Lãnh đạo/quản trị không phải người tạo hồ sơ không thể upload vào thư mục đó theo policy upload hiện tại.
+- Object do chính user sở hữu có thể thỏa nhánh owner_id của policy đọc; cần kiểm tra vòng đời và trường hợp object mồ côi/đã chuyển quyền.
+- Không có policy UPDATE/DELETE trên `storage.objects` trong hai policy được trả về.
+
+Đây là bất đối xứng quyền có thể là chủ ý hoặc lỗi nghiệp vụ; phải chốt trước khi sửa. Không tự mở quyền upload cho lãnh đạo hoặc người được giao.
+
+### 12.4. Phân công và thu hồi
+
+Catalog và mã V2 đã đọc chưa cho thấy bảng assignment runtime hoặc route quản lý phân công. Role middleware xác minh tư cách, còn RLS creator/leader/admin quyết định một số quyền hồ sơ. Không được xem hai lớp này là cơ chế phân công.
+
+**Kết luận:** thiết kế mục tiêu ở các mục 3–8 của tài liệu vẫn đúng hướng, nhưng cần bổ sung một yêu cầu chặn: quyền creator phải được xem xét cùng trạng thái role; mọi policy con/Storage phải suy ra quyền từ hồ sơ gốc và assignment còn hiệu lực; xóa liên kết phải có sự kiện audit hoặc cơ chế lưu lịch sử tương đương.
