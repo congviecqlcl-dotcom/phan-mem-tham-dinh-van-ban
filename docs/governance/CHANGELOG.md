@@ -20,3 +20,13 @@ Mỗi thay đổi thêm lên đầu, không xóa lịch sử. Hiệu chỉnh sai
 - CHANGELOG.md: commit khởi tạo 8e58b3f123f49150e030dc090d5cdecf49fa51b7.
 - MASTER-PROJECT-RECORD.md được cập nhật để liên kết các tài liệu bộ nhớ.
 - Đã fetch lại cả năm tài liệu và master record từ nhánh project-governance/master-record; xác nhận nội dung đọc được. Đây là xác minh lưu trữ, không phải kiểm thử phần mềm.
+
+
+## 2026-12-04 — Rà soát khoảng cách BB2.6 giữa đặc tả và runtime
+
+- Tạo `docs/governance/BB2.6-RUNTIME-GAP-ASSESSMENT-2026-12-04.md`; commit tạo báo cáo: `1d583fa56172d4ebc47ac6389124e671defe64c8`.
+- Đếm trực tiếp 89 mã BB26 duy nhất trong đặc tả: nhóm 1–6 lần lượt 18/13/13/17/15/13; tài liệu cũng có 18 SOP và 60 tình huống BB26-T01..T60.
+- Đối chiếu tĩnh các tệp runtime V2: auditEngine có 12 heuristic rules; server.ts dùng prompt Gemini rà soát văn bản tổng quát; DocumentAuditor gọi audit theo từng tài liệu; types chưa thể hiện provenance/criterion version đầy đủ.
+- Không tìm thấy mã BB26/SIM-TEST trong các tệp runtime đã kiểm tra; BB2.6 docs không có ở đường dẫn tương ứng trên V2/main. Kết luận giới hạn trong phạm vi tệp/nhánh được khảo sát, không khẳng định toàn repo.
+- 10 SIM-TEST vẫn NOT_RUN theo tài liệu; không chạy test, không kết nối Supabase, không sửa runtime/schema/RLS/secrets/Vercel/Production.
+- Cập nhật PROJECT-LEDGER L-031..L-035. Bước tiếp theo: kiểm kê toàn cây mã nguồn và lập ma trận 89 tiêu chí trước khi đề xuất thay đổi.
