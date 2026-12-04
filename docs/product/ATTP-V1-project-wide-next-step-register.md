@@ -956,3 +956,86 @@ Rà soát mã V2 cho thấy:
 - V2 CI run #348 (`47024574035`) tiếp tục FAIL tại `bun install --frozen-lockfile`; log xác nhận Bun 1.2.22 đã giải quyết dependency nhưng lockfile frozen phát hiện thay đổi. Lint/test/build bị skip.
 - Vercel Preview deployment mới của V2 gắn với commit `dffd46d1082a4bbdc9fd9fadbc7fadca88f63d55` đang ở trạng thái BUILDING tại lần kiểm tra cuối; chưa ghi nhận READY.
 - Vì vậy, link giao diện đã được sửa trong mã nguồn và các tài liệu lịch sử đã được hiệu chỉnh, nhưng chưa thể xác nhận bằng bản Preview cuối cùng cho đến khi deployment hoàn tất và được kiểm tra trực quan.
+
+
+---
+
+## 19. Tái kiểm tra toàn dự án sau các thay đổi ngày 04/12/2026
+
+### 19.1. Phạm vi kiểm tra
+
+Đợt này đối chiếu:
+- Cây mã nguồn nhánh `feature/docuguard-v2-hardening` (73 mục tại mốc commit `dffd46d1082a4bbdc9fd9fadbc7fadca88f63d55` được truy vấn).
+- Nhánh `safety-review/attp-audit-hardening` (94 mục tại thời điểm truy vấn), các nhánh Auth và tài liệu liên quan.
+- Master Spec 00, bản đồ nghiệp vụ 01, ma trận pháp lý 08, từ điển dữ liệu 06–07, Legal Registry README/JSON.
+- Sổ điều phối này, hồ sơ scope-fit-gap, SOP, bộ tiêu chí/crosswalk 14 mẫu, hồ sơ BB2.6, hồ sơ Auth/API, DB hardening, RLS/RPC, SAFETY_REVIEW và workflow CI.
+- PR #7, PR #8, trạng thái nhánh và GitHub Actions theo commit được cung cấp.
+
+Đây là rà soát repository và trạng thái GitHub có thể đọc được; không phải kiểm thử toàn bộ runtime, kiểm toán xâm nhập, kiểm tra trực quan giao diện hay xác minh pháp lý độc lập từng văn bản.
+
+### 19.2. Trạng thái quản trị nhánh và PR hiện tại
+
+- Repository mặc định `main`; V2 vẫn là nhánh phát triển chuẩn theo quyết định đã ghi tại mục 16.1; nhánh safety-review chỉ giữ vai trò kiểm toán/tài liệu.
+- Production không được suy ra đã có V2. Snapshot lịch sử tại mục 14 ghi Production gắn `main`; lần rà soát này không thực hiện promote hoặc thay đổi Production.
+- PR #7 `fix: restore DocuGuard V2 CI build`: open, Draft, base `feature/docuguard-v2-hardening`, head `fix/docuguard-v2-ci-build-20261203`, commit `e31a58298c0fb3afa78392839450a18bea77761d`. GitHub Actions run #354 / ID `47074111182` cho commit này kết thúc `success`. PR không được merge; kết quả CI chỉ xác nhận patch branch của PR #7, không phải bằng chứng nhánh V2 đã nhận thay đổi.
+- PR #8 `docs(auth): add runtime integration validation plan`: open, Draft, base `security/supabase-auth-implementation`, head `test/docuguard-auth-runtime-validation`, commit `5c96a7b4ac862fc1ab199761792ca4a9f8a5f546`. Chưa có workflow run được trả về cho commit PR #8. PR chỉ bổ sung tài liệu kiểm thử, không thay đổi mã hoặc cấu hình.
+- Không tự merge, đóng, đổi base hoặc chuyển Draft thành Ready đối với PR #1–#8. Cần rà soát trạng thái hiện tại từng PR trước khi có thao tác quản trị.
+
+### 19.3. Hiệu chỉnh trạng thái CI và OCR
+
+- V2 từng bị chặn tại `bun install --frozen-lockfile` do lockfile không đồng bộ với `package.json`.
+- PR #7 đã bổ sung thay đổi lockfile bằng Bun 1.2.22 và chỉnh các lỗi build liên quan. CI run #354 đạt; hồ sơ trước đó ghi nhận sandbox chạy frozen install, lint, 15 unit tests, build và diff check đều đạt trên PR patch.
+- Đây là tiến triển thực chất nhưng chưa phải trạng thái đã hợp nhất vào nhánh V2. Không bỏ `--frozen-lockfile` và không ghi nhận CI V2 đã đạt trước khi kiểm tra commit sau khi PR được xử lý.
+- Tài liệu mục 16–18 đã ghi nhận metadata tiếng Việt, OCR resource guards và test biên OCR đã được commit ở V2 theo các SHA nêu tại các mục đó. Tuy nhiên, phải xác định chính xác các commit đó có nằm trong HEAD hiện hành hay không trước khi sửa tiếp; không tạo lại các guard hoặc test đã có.
+- Các giới hạn OCR 25 MiB/tệp, 100 trang, 10.000 pixel mỗi chiều và 20 triệu pixel/trang là giới hạn kỹ thuật được cấu hình; chưa phải ngưỡng chất lượng OCR đã hiệu chuẩn. Cần kiểm thử bằng bộ tài liệu giả lập có nhãn và đo riêng theo loại tài liệu.
+
+### 19.4. Kiểm kê nội dung đã có và khoảng trống còn lại
+
+| Miền | Nội dung đã có | Kết luận rà soát | Việc còn thiếu có ý nghĩa |
+|---|---|---|---|
+| Kiến trúc sản phẩm | Master Spec 00 và tài liệu 01–08 | Đã có khung nguyên tắc tương đối đầy đủ; không tạo bộ kiến trúc song song | Chuyển từng nguyên tắc thành tiêu chí nghiệm thu và đối chiếu với mã V2 |
+| Nghiệp vụ V1.0 | Scope-fit-gap, vị trí việc làm, 14 nhiệm vụ/SOP | Đã có đặc tả tài liệu; chưa đồng nghĩa luồng phần mềm hoàn chỉnh | Chứng minh một hồ sơ đi từ tiếp nhận đến báo cáo, có kiểm soát người xác minh |
+| 14 mẫu/BB | So sánh, crosswalk và programmable criteria | Đã có tài liệu theo mẫu; chưa chứng minh cấu hình đã được duyệt và chạy đúng | Kiểm thử từng nhánh mẫu, tiêu chí nguyên tử, nguồn chứng cứ, điều kiện áp dụng |
+| BB2.6 | Bộ hồ sơ DEC, dữ liệu mô phỏng, test spec, test pack | Đã có gói đặc tả; các DEC và ca SIM-TEST vẫn cần bằng chứng theo sổ quyết định | Không chạy dữ liệu/test tích hợp trước khi đủ phê duyệt và môi trường cô lập |
+| Pháp lý | Ma trận 08, README và registry JSON | Registry vẫn `DRAFT_NOT_LEGAL_AUTHORITY`; các mục khởi tạo `CHUA_XAC_MINH` | Thu thập bản gốc chính thức, kiểm tra hiệu lực/điều khoản/chuyển tiếp, người rà soát và phê duyệt |
+| Auth/API | Middleware, giao diện Auth, unit tests trên nhánh phát triển | Đã có mã nguồn; chưa có bằng chứng runtime đầy đủ | JWT thật, reset email, role, tài khoản inactive, truy cập chéo, Preview↔DEV |
+| DB/RLS/RPC | Snapshot 64 bảng RLS, 73 policy, review GRANT/helper/RPC | Có phát hiện cụ thể; migration source trong V2 chưa được tìm thấy ở cây 73 mục | Khôi phục/đối chiếu migration có thẩm quyền; sửa theo gói review + rollback + JWT tests |
+| Storage | Bucket riêng tư và policy được ghi nhận trong snapshot | Chưa có bằng chứng upload/download và truy cập chéo bằng JWT | Test riêng Storage theo từng danh tính/hồ sơ giả lập |
+| OCR | PDF.js/Tesseract, giới hạn tài nguyên và test đã ghi nhận | Có guard kỹ thuật; chất lượng OCR chưa hiệu chuẩn | Bộ chuẩn tài liệu tiếng Việt có nhãn, kiểm thử trang thiếu/ghép/ảnh mờ, confidence calibration |
+| Cảnh báo pháp lý | Có nhánh legal warnings riêng và phân tích xung đột provenance | Không được nhập nguyên nhánh; nguy cơ cảnh báo bị loại bởi evidence filter | Thiết kế schema matchedText/reviewSignal/provenance/vị trí; test ngữ cảnh trên V2 |
+| Dữ liệu/audit | Từ điển dữ liệu và thiết kế nhật ký | Chưa có bằng chứng lịch sử bất biến và gắn actor/phiên bản end-to-end | Kiểm thử sửa/xóa/ghi đè, audit trail, phiên bản hồ sơ và tài liệu |
+| CI/triển khai | Workflow quality và Vercel Preview | Có tiến triển ở PR #7; chưa chứng minh V2 HEAD nhận patch và CI pass | Kiểm tra CI đúng HEAD sau khi cập nhật V2; Preview đúng commit; không coi READY là nghiệm thu |
+| Giao diện | Yêu cầu tiếng Việt; một số metadata/footer đã được sửa trong lịch sử V2 | Cần xác minh toàn bộ nhãn, thông báo lỗi, trang trống, email và tài liệu xuất | Kiểm tra trực quan trên Preview được cấp quyền; không bypass SSO |
+| Quản trị vận hành | Có mô tả vai trò và hồ sơ bảo mật | Chưa có bằng chứng đầy đủ về giám sát, backup/restore, incident và rollback | Runbook vận hành, phục hồi, ứng cứu sự cố, quản lý secrets và phân quyền người vận hành |
+
+### 19.5. Các phát hiện mới/được củng cố trong lần rà soát này
+
+1. **Không thiếu kế hoạch tổng thể:** sổ điều phối đã có các cổng G0–G5 và nhiều lần cập nhật đến mục 18. Không tạo một tài liệu kế hoạch tổng quát khác; cập nhật sổ này làm nguồn điều phối.
+2. **CI đã có bản sửa nhưng ở PR:** run #354 pass trên commit PR #7. Phải phân biệt patch branch và nhánh V2; không tự hợp nhất PR.
+3. **Kế hoạch kiểm thử runtime Auth đã được bổ sung:** PR #8 có 12 kịch bản và nguyên tắc không dùng tài khoản quản trị hiện hữu. Chưa có runtime test hoặc CI evidence.
+4. **Legal Registry vẫn khóa đúng nguyên tắc an toàn:** trạng thái dự thảo không phải lỗi cần tự động sửa thành VERIFIED. Khoảng trống là quy trình thu thập nguồn và phê duyệt thực tế.
+5. **Rủi ro migration vẫn là điều kiện chặn:** không tìm thấy thư mục migration trong cây V2 được truy vấn; snapshot Supabase trước đó ghi 47 migration records. Không tái tạo lịch sử bằng SQL suy đoán.
+6. **Đặc tả nghiệp vụ lớn hơn mức triển khai được chứng minh:** tài liệu mô hình nhiều sản phẩm/nhiều hoạt động/nhiều cơ sở, nhưng hồ sơ rà soát trước ghi nhận checklist UI còn cố định. Cần đối chiếu trực tiếp mã mới nhất trước khi kết luận thay đổi; không coi tài liệu kiến trúc là tính năng đã chạy.
+7. **Chưa có cơ sở mở vận hành hồ sơ thật:** thiếu nghiệm thu pháp lý, Auth/RLS/Storage, audit trail, OCR quality, luồng end-to-end và runbook.
+
+### 19.6. Thứ tự công việc cập nhật — không tạo trùng
+
+| Thứ tự | Việc | Cách xử lý | Điều kiện đóng |
+|---|---|---|---|
+| P0 | Xác định commit/branch V2 hiện hành và trạng thái PR #7 | Đối chiếu ancestry, diff và CI sau khi PR được xử lý; không merge thay chủ dự án | Có SHA V2 mới, checks pass đúng SHA |
+| P1 | Migration provenance và DB remediation | Chỉ thu thập/đối chiếu nguồn migration; chuẩn bị một gói migration review có pre-check, test, rollback | Có nguồn gốc 47 migration, mapping schema và phê duyệt riêng trước khi áp dụng |
+| P2 | Auth/RLS/Storage runtime | Dùng tài khoản DEV riêng và dữ liệu giả lập; theo kế hoạch ở PR #8 | Có bằng chứng theo từng role, truy cập chéo và Storage |
+| P3 | Pháp lý và 14 mẫu | Rà soát bản gốc chính thức, điều khoản, thời điểm áp dụng, TTHC địa phương; phê duyệt từng cấu hình | Registry và cấu hình được người có trách nhiệm xác minh/duyệt |
+| P4 | OCR và legal warning | Hiệu chuẩn OCR; thiết kế provenance trước khi tích hợp legal warning | Test biên, test ngữ cảnh, evidence trace đạt |
+| P5 | Nghiệp vụ end-to-end và audit | Chạy bộ hồ sơ mô phỏng đã duyệt, kiểm tra báo cáo và lịch sử | Có biên bản nghiệm thu theo vai trò và từng sản phẩm đầu ra |
+| P6 | Vận hành và phát hành | Hoàn thiện giám sát, backup/restore, rollback, incident, bảo vệ dữ liệu | Có phê duyệt chủ dự án và các đầu mối nghiệp vụ/pháp lý/bảo mật |
+
+### 19.7. Những việc đã thực hiện trong đợt này và giới hạn
+
+- Đã đọc cây repository V2 và nhánh kiểm toán, đối chiếu các tài liệu kiến trúc, sản phẩm, pháp lý, bảo mật, kiểm thử, trạng thái PR/CI.
+- Đã kiểm tra PR #7 và run #354; xác nhận CI success trên commit PR.
+- Đã kiểm tra PR #8; xác nhận PR Draft, chưa có workflow run được trả về.
+- Đã xác định nội dung đã có để tránh tạo tài liệu trùng.
+- Chưa sửa mã nguồn V2, chưa chạy kiểm thử runtime, chưa truy cập/bypass Preview SSO, chưa truy vấn hoặc thay đổi Supabase, chưa thay đổi secrets, chưa merge PR và chưa tác động Production.
+
+**Kết luận:** tiếp tục dùng sổ điều phối này làm nguồn quản trị duy nhất. Bước tiếp theo không phải viết thêm đề án; phải chốt trạng thái PR #7/commit V2, rồi triển khai theo P1–P6 với các cổng phê duyệt đã nêu. Không coi bất kỳ nội dung tài liệu hoặc trạng thái deployment READY nào là nghiệm thu nếu thiếu bằng chứng tương ứng.
