@@ -78,3 +78,14 @@ React 19, TypeScript, Vite 6, Tailwind CSS v4; Node.js/Express; Supabase/Postgre
 - Không thấy mã BB26/SIM-TEST trong các tệp runtime V2 đã kiểm tra; tài liệu BB2.6 không có ở các đường dẫn tương ứng trên V2/main. Chỉ kết luận trong phạm vi tệp đã khảo sát; cần kiểm kê các module còn lại.
 - Không chạy test, không kết nối Supabase, không nạp dataset, không sửa code/schema/RLS/secrets/Vercel/Production. DEC-01..07 vẫn là cổng phê duyệt riêng.
 - Ưu tiên tiếp theo: kiểm kê toàn cây mã nguồn; lập ma trận từng tiêu chí → nguồn pháp lý/điều kiện → dữ liệu/bằng chứng → phương pháp → runtime rule → test → human review; sau đó mới thiết kế benchmark AI–công chức.
+
+## 14. Đính chính sau kiểm kê toàn cây V2 — 04/12/2026
+
+- Commit V2 đã kiểm kê: `c762693f30e7fccb3486a3741829aad0814c5373`, 55 tệp. Báo cáo BB2.6 được bổ sung mục 10 để đính chính lượt rà soát ban đầu.
+- V2 **có** `src/components/AttpDossierReview.tsx` và App đặt tab dossier làm tab mặc định. Component tạo/quản lý hồ sơ, checklist theo dõi nội bộ, tải tệp lên bucket `attp-dossiers-private`, lưu metadata, trích xuất PDF text/DOCX/text, OCR PDF scan tại trình duyệt có xác nhận, gắn tài liệu vào checklist.
+- Tuy nhiên, AttpDossierReview không gọi `/api/audit-document`, `/api/batch-audit-documents` hoặc `runClientAuditEngine`; chưa thấy nối từ hồ sơ/tài liệu vào engine đánh giá. Checklist mặc định có `required:false` và UI cảnh báo không phải danh mục thành phần hồ sơ pháp lý.
+- DocumentAuditor là phân hệ rà soát tài liệu riêng; auditEngine có heuristic tổng quát; Gemini prompt phân tích một văn bản. Không đồng nghĩa engine thẩm định hồ sơ BB2.6.
+- LegalExplorer dùng `LEGAL_DOCUMENTS` tĩnh; `registry.json` tự ghi `DRAFT_NOT_LEGAL_AUTHORITY`, ngày cập nhật null. Không coi đây là nguồn luật chính thức/đã duyệt.
+- Kiểm thử hiện có trong cây V2 gồm auth middleware, giới hạn OCR browser và fallback audit/chat; không thấy test BB2.6/dossier-to-assessment/10 SIM-TEST trong cây V2 được kiểm kê.
+- Kết luận hiệu chỉnh: đã có phân hệ quản lý hồ sơ và một số năng lực tiếp nhận/trích xuất; chưa chứng minh pipeline thẩm định thực chất từ dossier tới kết quả theo tiêu chí, căn cứ, bằng chứng, phương pháp và human review.
+- Không chạy test, không truy cập Supabase, không sửa code/schema/RLS/secrets/Vercel/Production.
