@@ -252,3 +252,17 @@ Không chạy trên DEV đang có dữ liệu dự án hoặc Production. Cần 
 
 Mỗi dossier có document, checklist, link và object Storage giả lập. Test expected: U1 chỉ thao tác A; U2 chỉ thao tác B; U3/U4 không có quyền nội dung; U4 chỉ dùng admin users route; U5/U6/U7 bị từ chối; không payload nào được giả mạo actor hoặc scope. Không tạo bảng phân công nhiều cấp.
 
+
+
+## 12. Bổ sung test session lifecycle
+
+Test tích hợp cần bổ sung:
+- Access token hết hạn + refresh token hợp lệ → refresh đúng một lần, lưu token mới và tiếp tục request.
+- Hai request đồng thời gặp 401 → chỉ một refresh in-flight, request còn lại chờ kết quả.
+- Refresh token hết hạn/đã revoke → xóa local session và yêu cầu đăng nhập lại.
+- Logout → gọi Auth logout/revoke; refresh token cũ không thể tạo session mới.
+- Role bị thu hồi sau login → API và direct RLS/Storage đều từ chối.
+- Đổi mật khẩu với mật khẩu hiện tại sai → nếu sản phẩm yêu cầu re-auth, phải từ chối trước khi cập nhật.
+- Recovery token hash, implicit token, PKCE, link hết hạn/đã dùng và browser khác.
+
+Hiện chưa có test nào trong các tình huống trên; đây là test plan, chưa chạy.
