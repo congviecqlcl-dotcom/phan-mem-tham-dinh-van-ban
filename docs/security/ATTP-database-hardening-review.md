@@ -404,3 +404,65 @@ Sau khi đối chiếu phạm vi sản phẩm, không nên cấp EXECUTE `has_ap
 - Không cấp EXECUTE helper cho authenticated trong V1; nếu tích hợp assessment sau này phải có proposal/test JWT riêng.
 
 Như vậy helper ACL mismatch được phân loại **pre-integration blocker cho nhóm assessment/legacy**, không phải blocker của CRUD `attp_*` hiện tại. Không áp dụng SQL.
+
+
+## 13. Kết luận đối chiếu và thứ tự khắc phục đề xuất — 04/12/2026
+
+### 13.1. Bảng hiện trạng so với mục tiêu V1
+
+| Hạng mục | Hiện trạng đã xác minh | Mục tiêu V1 | Mức ưu tiên |
+|---|---|---|---|
+| Auth identity | Supabase Auth + middleware `requireAppRole` đã có | Giữ xác minh token, active, role mỗi request | Đạt một phần |
+| Session lifecycle | Có login/PKCE/recovery; không refresh; logout chỉ xóa local | Refresh, revoke logout, recovery end-to-end | P1 |
+| API role scope | Route parse/audit/batch/chat cho cả 3 role | Nội dung hồ sơ chỉ CONG_CHUC; admin route riêng | P1 |
+| Dossier RLS | Creator OR LANH_DAO/QUAN_TRI; creator không cần role CONG_CHUC | Active CONG_CHUC, owner-only | P1 |
+| Child RLS | Parent visibility + creator; chưa có role owner enforcement thống nhất | Kế thừa parent owner và active role | P1 |
+| Storage | Private; read có owner_id OR visible parent; upload creator | Object phải thuộc dossier còn quyền; owner không bypass parent | P1 |
+| Table GRANT | anon/authenticated có quyền rộng trên nhiều object | Chỉ 6 bảng SELECT và DML hiện được V2 gọi | P1 |
+| Default ACL | postgres tạo object mới có thể cấp quyền rộng | Least privilege, explicit grants | P1 |
+| Audit trail | 6 cột, 10 rows, không trigger public, không actor, không write policy client | Trigger + backend events, append-only, actor/request/reason | P1 |
+| Assessment workflow | Schema legacy, chưa có route/UI/persist V2 | Ngoài V1 cho tới khi có quyết định mở rộng | FUTURE |
+| Helper/RPC legacy | 59 policy helper không EXECUTE authenticated; RPC ghi không tương thích | Giữ ngoài quyền V1; sửa riêng khi tích hợp | FUTURE/P1 trước tích hợp |
+| FK indexes | 24 FK thiếu index, bảng nhỏ 0–9 rows | Theo dõi workload; chưa thêm index | P2 |
+| Unused indexes | 50 non-unique + 37 unique idx_scan=0 | Không xóa nếu chưa có workload/plan | P2 |
+| Password protection | Security Advisor cảnh báo chưa bật | Đánh giá và bật sau test/communication | P2 |
+| CI/Preview | CI review branch chạy; Vercel Preview READY theo commit được kiểm tra | Giữ preview-only, không Production | Đạt về build |
+| JWT/RLS/Storage test | Chưa có integration test | Test project riêng, JWT thật | P0 trước khi cho hồ sơ thật |
+
+### 13.2. Thứ tự khắc phục đề xuất
+
+**Giai đoạn A — xác nhận phạm vi và test environment**
+1. Giữ V1 theo mô hình một CONG_CHUC active xử lý dossier do mình tạo; không có assignment table.
+2. Xác nhận LANH_DAO không mặc nhiên xem hồ sơ và QUAN_TRI không xem nội dung nghiệp vụ. Nếu có yêu cầu ngoại lệ, phải mô tả rõ nhiệm vụ và quyền.
+3. Tạo Supabase test project/branch riêng; đây là thao tác tài nguyên ngoài hệ thống hiện tại, cần phê duyệt và kiểm tra chi phí trước khi tạo.
+
+**Giai đoạn B — sửa nền tảng Auth/RLS/Storage**
+1. Hoàn thiện refresh/logout/recovery/password change.
+2. Thu hẹp route xử lý nội dung về CONG_CHUC.
+3. RLS parent: active + role CONG_CHUC + `created_by=auth.uid()`; loại bỏ nhánh mở rộng LANH_DAO/QUAN_TRI.
+4. RLS child: parent thuộc cùng owner; không cho role revoked truy cập.
+5. Storage read/upload theo dossier owner; loại bỏ owner_id bypass nếu không gắn dossier.
+6. Kiểm thử toàn bộ negative cases bằng JWT thật.
+
+**Giai đoạn C — audit và least privilege**
+1. Triển khai audit schema/event và DB triggers cho DML direct PostgREST; backend events cho OCR/API/export.
+2. Chỉ bật soft-remove/unlink sau khi event audit ghi đúng trong cùng transaction hoặc có cơ chế bù trừ được phê duyệt.
+3. Áp dụng GRANT draft 01 theo 6 bảng SELECT, 4 INSERT, 1 UPDATE, 1 DELETE; không mở assessment legacy.
+4. Áp dụng default ACL draft 02; không sửa supabase_admin; giữ helper đóng với client trong V1.
+5. Kiểm thử service_role, Auth hooks, sequence và tất cả thao tác UI.
+
+**Giai đoạn D — nghiệm thu và triển khai**
+1. Chạy CI/unit/integration/security test; lưu logs, fixtures, kết quả.
+2. Kiểm tra build Preview và UAT nghiệp vụ.
+3. Chỉ khi pass mới trình phương án thay đổi Supabase DEV.
+4. Production/merge main là cổng phê duyệt riêng; không tự triển khai.
+
+### 13.3. Những việc không làm ở thời điểm này
+
+- Không chạy SQL draft trên DEV/Production.
+- Không thay đổi GRANT/REVOKE, RLS, Storage, Auth settings, sequence, default ACL.
+- Không thêm bảng assignment, index, trigger hoặc migration.
+- Không sửa mã nguồn V2.
+- Không merge review branch vào feature/main.
+- Không promote Preview thành Production.
+
