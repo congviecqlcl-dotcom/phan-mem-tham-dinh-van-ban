@@ -84,3 +84,10 @@ Mỗi dòng phải có ID, trạng thái, bằng chứng (file/commit/PR/test), 
 | L-042 | Ma trận 89 tiêu chí → mẫu/hướng dẫn → căn cứ tham chiếu → phương pháp → runtime | ĐÃ TẠO BẢN ĐỐI CHIẾU VÒNG 1; DỰ THẢO | `BB2.6-89-CRITERIA-RUNTIME-CROSSWALK-DRAFT.md`, 89/89 mã duy nhất; phân bổ 18/13/13/17/15/13 | Rà soát từng dòng với chuyên gia; bổ sung mapping dữ liệu, rule, test oracle, người duyệt |
 | L-043 | Khóa căn cứ kỹ thuật theo SKU muối | CHƯA KHÓA | Ma trận căn cứ muối nêu điểm mở về QCVN muối thực phẩm/muối tinh/i-ốt, kim loại nặng, nước, phụ gia, bao bì, nhãn | Xác minh văn bản gốc/hiệu lực/phạm vi theo ngày; không bật rule |
 | L-044 | Phân loại tiêu chí hồ sơ vs hiện trường | ĐÃ ĐỀ XUẤT PHÂN NHÓM; CHƯA DUYỆT | Ma trận phân nhóm 01–03 cần hiện trường; 04–06 hỗn hợp hồ sơ/kỹ thuật; tiêu chí cụ thể vẫn phải đánh giá điều kiện | Chuyên gia/công chức xác nhận V1 dossier-only xử lý phần nào và chuyển phần nào sang checklist hiện trường |
+### L-045 — Ma trận điều kiện áp dụng và phương pháp xác minh BB2.6
+- Ngày: 04/12/2026.
+- Tạo `docs/governance/BB2.6-APPLICABILITY-AND-VERIFICATION-METHOD-MATRIX-DRAFT.md` trên nhánh governance; commit `df9163d78bbf3cbb0cdad5003da3f8352158904f`.
+- Ma trận bao phủ 89/89 mã BB26, 6 nhóm (18/13/13/17/15/13), truy vết từng dòng tới crosswalk; phân biệt điều kiện áp dụng, phương pháp hồ sơ/hiện trường/chuyên môn và giới hạn AI/Human-gate.
+- File được fetch lại để xác minh: 89 dòng, 89 mã duy nhất; blob SHA `2a5f9b963d75245daf11ab8a2675337e8f9c334a`.
+- Trạng thái: dự thảo nghiệp vụ vòng 1; chưa phê duyệt pháp lý, chưa được cấu hình Rule Engine; không thay đổi runtime/DB/Production.
+
