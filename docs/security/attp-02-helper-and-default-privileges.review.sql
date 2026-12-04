@@ -22,6 +22,10 @@ GRANT EXECUTE ON FUNCTION public.has_app_role(text[]) TO authenticated;
 -- An empty search_path prevents object-shadowing through search_path.
 ALTER FUNCTION public.has_app_role(text[]) SET search_path = '';
 
+-- Remove the unnecessary anon access to the only inspected public sequence.
+-- Keep authenticated USAGE temporarily because the future audit insert path has not been tested.
+REVOKE ALL PRIVILEGES ON SEQUENCE public.audit_events_id_seq FROM anon;
+
 -- Tighten future objects created by postgres in public.
 -- Existing objects are not changed by ALTER DEFAULT PRIVILEGES.
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
@@ -29,6 +33,11 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
 
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
     REVOKE ALL ON FUNCTIONS FROM anon, authenticated;
+
+-- New sequences must not inherit client privileges. Any required sequence
+-- access must be granted explicitly in the migration that creates the feature.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+    REVOKE ALL ON SEQUENCES FROM anon, authenticated;
 
 -- PostgreSQL grants EXECUTE on new functions to PUBLIC by default.
 -- This global change affects functions created by postgres in every schema.
@@ -53,4 +62,6 @@ COMMIT;
 -- 4. Existing RLS policies that call the helper no longer fail with 42501.
 -- 5. A newly created test function is not executable by PUBLIC/anon/authenticated
 --    until explicitly granted.
--- 6. Re-run Security Advisor and application regression tests.
+-- 6. anon has no USAGE/SELECT/UPDATE on audit_events_id_seq; authenticated USAGE remains until its insert path is verified.
+-- 7. A newly created test sequence is not usable by anon/authenticated until explicitly granted.
+-- 8. Re-run Security Advisor and application regression tests.
