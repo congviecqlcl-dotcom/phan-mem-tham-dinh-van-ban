@@ -1233,7 +1233,7 @@ Catalog DEV hiện ghi nhận 1 hồ sơ ATTP, 7 checklist item và 7 tài liệ
 
 **Rủi ro:** không được coi toàn bộ 47 tệp là gói migration có thể áp dụng nguyên trạng cho Production hoặc môi trường sạch. Dữ liệu mẫu/backfill phải được tách khỏi schema migration hoặc có điều kiện môi trường rõ ràng, manifest, kiểm soát đối tượng đích và tiêu chí dọn dữ liệu. Giữ nguyên 47 tệp lịch sử đã phục hồi; không sửa nội dung gốc. Khi chuẩn bị triển khai môi trường khác, phải lập gói migration triển khai riêng được review và phê duyệt.
 
-Hai migration `20261019024744` và `20261019090232` có DO smoke test. Các test chạy trong ngữ cảnh migration owner, không chứng minh quyền của JWT `authenticated`, RLS hay quyền ghi của người dùng thật. Do đó không dùng chúng làm bằng chứng kiểm thử tích hợp/phân quyền.
+Hai migration `20261019024744` và `20261019090232` có DO smoke test. Các test chạy trong ngữ cảnh thực thi migration; trong khối test không có `SET ROLE authenticated` hoặc thiết lập JWT người dùng. Vì vậy chúng không chứng minh quyền của JWT `authenticated`, RLS hay quyền ghi của người dùng thật. Do đó không dùng chúng làm bằng chứng kiểm thử tích hợp/phân quyền.
 
 ### 22.7. P1 — Phân quyền hồ sơ và Storage cần thống nhất
 
