@@ -206,3 +206,8 @@ Xem [báo cáo rà soát BB2.6 đã đính chính](BB2.6-RUNTIME-GAP-ASSESSMENT-
 Đã tạo bản đối chiếu vòng 1 [BB2.6-89-CRITERIA-RUNTIME-CROSSWALK-DRAFT.md](BB2.6-89-CRITERIA-RUNTIME-CROSSWALK-DRAFT.md). File đã được fetch kiểm tra: 89 mã duy nhất, phân bổ 18/13/13/17/15/13 theo sáu nhóm.
 
 Ma trận chưa phải bản được duyệt và chưa phải cấu hình runtime. Cần tiếp tục khóa điều kiện áp dụng, căn cứ kỹ thuật theo SKU, bằng chứng, phương pháp, dữ liệu, test oracle và human gate từng tiêu chí.
+## BB2.6 — bước rà soát điều kiện áp dụng và phương pháp xác minh
+- Ma trận 89 tiêu chí: `BB2.6-APPLICABILITY-AND-VERIFICATION-METHOD-MATRIX-DRAFT.md`.
+- Phạm vi: 89 mã duy nhất; 6 nhóm 18/13/13/17/15/13; mỗi dòng nêu điều kiện áp dụng, phương pháp xác minh sơ bộ, giới hạn AI/Human-gate và phân loại theo crosswalk.
+- Trạng thái: dự thảo nghiệp vụ; chuyên gia ATTP/công chức/pháp chế phải xác nhận trước khi cấu hình. Không đồng nhất ma trận với kết luận pháp lý hoặc bằng chứng runtime.
+
