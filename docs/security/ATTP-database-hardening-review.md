@@ -79,7 +79,7 @@ These are SQL object privileges, not proof that an unauthenticated REST request 
 
 ### 6.3. Sequences
 
-The inspected public sequence is `audit_events_id_seq`; `anon`, `authenticated` and `service_role` have USAGE according to `role_usage_grants`. Do not revoke authenticated access until the actual audit-event insert path and identity/sequence behavior have been tested. No sequence privilege was changed.
+The inspected public sequence is `audit_events_id_seq`; `anon`, `authenticated` and `service_role` have USAGE according to `role_usage_grants`. Runtime privileges have not been changed. Draft 02 now proposes revoking anon only and preserving authenticated USAGE until the audit-event insert path and identity/sequence behavior have been tested.
 
 ### 6.4. Default privileges
 
@@ -288,7 +288,7 @@ Catalog hiện tại:
 58 bảng dùng helper SELECT:
 `activity_contexts`, `assessment_dimensions`, `assessment_questions`, `assessment_rule_runs`, `assessment_runs`, `audit_events`, `batches`, `canonical_entities`, `case_versions`, `cases`, `chain_gate_assessments`, `claim_evidence_links`, `claims`, `commercial_transactions`, `dimension_factors`, `document_fact_comparisons`, `dossier_gate_results`, `entity_names`, `entity_relations`, `entity_resolution_candidates`, `event_resource_usages`, `events`, `evidence_items`, `finding_support_link_review_events`, `finding_support_links`, `findings`, `knowledge_sources`, `legal_documents`, `legal_requirements`, `locations`, `lot_balance_assessments`, `method_data_requirements`, `method_versions`, `methods`, `observations`, `pesticide_registrations`, `products`, `reference_applicability_assessments`, `reference_datasets`, `reference_factor_checks`, `reference_observations`, `resources`, `rule_inputs`, `rule_run_inputs`, `rule_versions`, `rules`, `storage_design_assessments`, `storage_factor_assessments`, `storage_factor_evidence_reviews`, `storage_factor_review_decisions`, `storage_factor_review_transition_log`, `subjects`, `supply_relationships`, `supported_facts`, `temporal_checks`, `traceability_consistency_checks`, `traceability_links`, `transaction_consistency_results`.
 
-**Phân tích rủi ro:** 57 policy đọc cho phép mọi tài khoản authenticated có một trong ba role xem các dòng của các bảng tương ứng; chúng không lọc theo dossier assignment/case scope. Đây là quyền đọc theo role, không phải phân công. Vì helper không được EXECUTE bởi authenticated, các policy đó hiện có lỗi tương thích. Không cấp EXECUTE trước khi xác định những bảng nào thuộc V1 và thiết kế assignment/scope.
+**Phân tích rủi ro:** 57 policy đọc thuộc nhóm assessment/legacy chưa được V2 sử dụng trực tiếp. Không cần thiết kế assignment scope cho các bảng này trong V1 và không cấp GRANT authenticated cho chúng. Helper ACL mismatch là blocker trước khi tích hợp nhóm assessment/legacy; không phải blocker CRUD `attp_*` hiện tại. Không cấp EXECUTE helper trong V1.
 
 ### 9.2. 64/64 bảng có RLS nhưng không FORCE RLS
 
