@@ -19,7 +19,10 @@ Các tệp đã đọc:
 - `src/components/DocumentAuditor.tsx`
 - `src/components/ChatAssistant.tsx`
 - `src/types.ts`
+- `src/utils/auth.ts`
+- `server/auth.ts`
 - `server.ts`
+- `src/components/AttpDossierReview.tsx`
 
 Hiện trạng quan sát được:
 - Ứng dụng React có các khu vực: thẩm định, trợ lý, thư viện, tạo mẫu.
@@ -28,7 +31,7 @@ Hiện trạng quan sát được:
 - `ChatAssistant` là một giao diện hỏi đáp riêng.
 - Kiểu dữ liệu hiện tập trung vào `DocumentType`, `AuditIssue`, `AuditResult`, `LegalDocument`, `ChatMessage`, `DocumentFileItem`; chưa thể hiện đầy đủ cấu trúc một hồ sơ ATTP gồm hồ sơ, tài liệu thành phần, tiêu chí thẩm định, bằng chứng và kết luận theo từng tiêu chí.
 - `DocumentAuditor` có trạng thái xử lý nhiều tệp và xử lý hàng loạt. Một số trạng thái và kết quả đang được giữ trong React state; chưa đủ căn cứ từ các tệp đã xem để xác nhận có lưu hồ sơ bền vững vào cơ sở dữ liệu.
-- `server.ts` có giới hạn kích thước và kiểm tra đầu vào cho một số API; tuy nhiên, trong mã nguồn đã kiểm tra chưa thấy tích hợp Supabase Auth, xác thực phiên người dùng hoặc middleware xác định công chức được phép xử lý hồ sơ.
+- V2 đã tích hợp Supabase Auth, middleware `requireAppRole`, xác minh tài khoản active và role ở backend; có CRUD hồ sơ `attp_*` và Storage private bằng JWT. Tuy nhiên, chưa có workflow bền vững nối hồ sơ → OCR/provenance → tiêu chí → bằng chứng → phát hiện → kết quả → báo cáo; kết quả `DocumentAuditor` vẫn chủ yếu ở UI state. Session refresh/logout cũng còn khoảng trống theo rà soát bảo mật ngày 04/12/2026.
 - Danh mục văn bản được nhắc trong prompt và giao diện không tự chứng minh văn bản đã được tải toàn văn, kiểm tra hiệu lực hoặc áp dụng đúng cho từng hồ sơ.
 
 Lưu ý: đây là kết quả rà soát tĩnh các tệp nêu trên, không phải kiểm thử toàn bộ ứng dụng, không phải kiểm thử xâm nhập và không xác nhận cấu hình bảo vệ bên ngoài ứng dụng.
@@ -137,3 +140,28 @@ Tài liệu này là đánh giá phạm vi sản phẩm dựa trên mã nguồn 
 - Chạy build/test end-to-end trong phiên rà soát này.
 
 Mọi thay đổi kỹ thuật tiếp theo phải bám quyết định sản phẩm nêu tại mục 1 và thực hiện trên nhánh review trước.
+
+
+---
+
+## 10. Cập nhật trạng thái mã nguồn V2 — 04/12/2026
+
+Mục 2 của tài liệu này đã được cập nhật vì snapshot trước đây về Auth không còn đúng.
+
+### Đã có trong V2
+- Supabase Auth email/password, PKCE/recovery.
+- Middleware `requireAppRole`: xác minh Bearer token, tài khoản active và role từ Supabase.
+- CRUD hồ sơ `attp_dossiers`, tài liệu, checklist, liên kết bằng JWT người dùng.
+- Bucket private `attp-dossiers-private`; upload/read qua JWT.
+- Route parse/audit/chat/session và admin users có middleware tương ứng.
+
+### Chưa có hoặc chưa đủ
+- Chưa có luồng lưu bền vững kết quả thẩm định vào `cases/assessment_*`.
+- Chưa có mapping hồ sơ `attp_dossiers` với `cases/case_versions`.
+- Chưa có audit trail nghiệp vụ đủ actor/action/reason/request/version và trigger ghi tự động.
+- Chưa có RLS creator-only theo mục tiêu V1; creator active bị thu hồi role vẫn có thể giữ quyền, LANH_DAO/QUAN_TRI đang có quyền dossier rộng.
+- Chưa có test JWT thật cho PostgREST, Storage và thu hồi role.
+- Session chưa có refresh-token flow và logout revoke theo rà soát tĩnh.
+
+### Giữ nguyên khóa phạm vi sản phẩm
+Quản lý phân công nhiều cấp/phòng ban vẫn là **ngoài phạm vi V1.0**. Mô hình bảo mật V1 dùng chủ hồ sơ `created_by` và role `CONG_CHUC` active; không tạo assignment table nếu chưa có quyết định mở rộng phạm vi.
