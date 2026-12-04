@@ -224,3 +224,12 @@ Ma trận chưa phải bản được duyệt và chưa phải cấu hình runti
 - Chỉ dùng để kiểm thử trích xuất, so sánh nguồn, phát hiện thiếu/mâu thuẫn và truy nguyên. Mọi dữ liệu là giả lập; không có ngưỡng kỹ thuật/pháp lý thực.
 - Chưa có scan/PDF benchmark, chưa chạy phần mềm, chưa adjudicate; chưa đủ điều kiện kết luận năng lực AI.
 
+
+## Năng lực đọc PDF chụp ảnh — trạng thái 04/12/2026
+- Có sẵn OCR tiếng Việt tại trình duyệt trước thay đổi; thiếu xử lý theo từng trang đối với PDF hỗn hợp.
+- Nhánh `feature/pdf-photo-ocr-hybrid`, draft PR #9 vào nhánh V2 hardening.
+- Pipeline cập nhật: text layer theo trang + OCR ảnh cho trang không có/ít text layer; ghi nguồn trang và cảnh báo.
+- CI: TypeScript, unit tests, production build đều PASS tại run 47312015343.
+- Vercel Preview: BLOCKED do giới hạn deployment theo ngày; chưa runtime verify, chưa nghiệm thu OCR thực tế.
+- Không merge/Production/Supabase schema changes.
+
