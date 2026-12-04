@@ -201,3 +201,14 @@ Mã frontend hiện có:
 - Cần kiểm thử session hết hạn khi người dùng đang thao tác; giao diện phải xử lý 401/503 rõ ràng và không giữ trạng thái đã xác thực giả.
 
 Các điểm này là nhận định rà soát tĩnh; chưa thực hiện request thử trên tài khoản thật và chưa kết luận lỗi vận hành đã xảy ra.
+
+
+## 11. Audit trail — kết quả kiểm tra trực tiếp ngày 04/12/2026
+
+- Bảng `audit_events` hiện có các cột `id`, `entity_type`, `entity_id`, `action`, `detail`, `created_at`; không có actor ID/role snapshot/request ID/reason chuyên biệt.
+- Policy hiện tại chỉ có SELECT cho `LANH_DAO`/`QUAN_TRI` qua `has_app_role`; không có policy INSERT/UPDATE/DELETE cho authenticated.
+- Không có trigger trên schema `public` trong kết quả truy vấn `information_schema.triggers`.
+- DEV có 10 dòng audit, từ 07/10/2026; đây không phải bằng chứng audit các thao tác V2.
+- Các mã frontend/backend đã kiểm tra chưa thấy ghi `audit_events` cho hồ sơ, tài liệu, liên kết, OCR, kết quả thẩm định, báo cáo hoặc quản trị tài khoản.
+
+Tôi đã bổ sung thiết kế audit trail review-only trong `ATTP-database-hardening-review.md`, bao gồm event taxonomy, actor trust, trigger/backend event, nguyên tắc bất biến, redaction và 14 ca nghiệm thu. Không tạo tài liệu audit trùng lặp và không cấp quyền INSERT cho client.
