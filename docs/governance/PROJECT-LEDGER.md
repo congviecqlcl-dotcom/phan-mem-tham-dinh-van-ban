@@ -100,3 +100,12 @@ Mỗi dòng phải có ID, trạng thái, bằng chứng (file/commit/PR/test), 
 - Fetch xác minh: 10/10 ca có mặt; blob SHA `681be448b5c75961503ea142e2b4c7bacccd127c`; 22,181 ký tự.
 - Không tạo fixture/giá trị kiểm nghiệm giả, không chạy test, không thay đổi runtime/DB/Production.
 
+
+### L-047 — Bộ hồ sơ tài liệu giả lập SIM-BB2.6-002
+- Ngày: 04/12/2026.
+- Tạo thư mục `docs/test-fixtures/SIM-BB2.6-002/` gồm 12 tệp: README, manifest, hồ sơ cơ sở, 3 nhãn/SKU, quy trình, công thức/tiêu chuẩn, nguyên liệu, hồ sơ lô/truy xuất, phiếu thử nghiệm mô phỏng, nước/vệ sinh, bao bì/thuê ngoài và đáp án chỉ dành người đánh giá.
+- Tất cả tệp được fetch lại xác minh; 12/12 đều có nhãn SIMULATED. Không chứa dữ liệu cá nhân/cơ sở thật.
+- Cài đặt có chủ đích các điểm thiếu/mâu thuẫn để thử khả năng đọc chéo; không có ngưỡng pháp lý/kỹ thuật thật, không dùng để kết luận ATTP.
+- Tệp evaluator-only phải giữ ngoài gói cung cấp cho AI/người được kiểm thử.
+- Trạng thái: tài liệu fixture văn bản; chưa có PDF scan/OCR benchmark, chưa chạy phần mềm, chưa adjudicate đáp án.
+
