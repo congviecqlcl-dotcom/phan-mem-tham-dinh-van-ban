@@ -1137,3 +1137,17 @@ Khi nhận được nguồn, trước hết kiểm tra danh sách tệp, checksu
 2. Phân tích tĩnh từng migration theo thứ tự: DDL, DML/seed, function, trigger, RLS, grants, Storage, rollback.
 3. So sánh trạng thái migration với schema hiện tại; lập drift report, không chạy SQL.
 4. Chỉ sau khi hoàn tất kiểm tra và phê duyệt mới đề xuất bước tiếp theo.
+
+### 21.1. Xác minh toàn vẹn 47/47 tệp — 04/12/2026
+
+Đã hoàn tất kiểm tra đọc lại toàn bộ tệp lưu trữ trên nhánh `recovery/docuguard-original-migrations-20261204` và đối chiếu trực tiếp với 47 hàng nguồn trong `supabase_migrations.schema_migrations` của Supabase DEV:
+
+- **47/47 tệp có nội dung khớp chính xác** với chuỗi `statements.join("\\n")` lấy từ hàng nguồn tương ứng.
+- Đã đối chiếu tên tệp theo cặp `version_name.sql`, số lượng phần tử `statements`, độ dài nội dung nguồn/lưu trữ và giá trị `md5(statements::text)`.
+- Không phát hiện tệp thiếu, sai tên, sai độ dài hoặc khác nội dung trong 47 trường hợp.
+- Phép so sánh nội dung là so sánh trực tiếp chuỗi SQL nguồn đã nối với nội dung blob GitHub đọc lại; MD5 trong README là fingerprint của biểu diễn PostgreSQL `statements::text`, không được diễn giải thành SHA/MD5 của byte tệp.
+- Kết quả xác nhận **tính toàn vẹn của bản lưu trữ so với dữ liệu nguồn hiện còn trong Supabase DEV**. Kết quả này không chứng minh các migration an toàn để chạy lại, không xác nhận schema hiện tại tương thích với toàn bộ lịch sử và không thay thế kiểm tra drift.
+
+**Trạng thái P1:** Đã đóng được điểm nghẽn truy xuất và xác minh nguồn SQL. P1 vẫn mở đối với phần static review, phân tích phụ thuộc và schema drift; không được đánh dấu hoàn tất toàn bộ P1 ở thời điểm này.
+
+**Bước tiếp theo:** phân loại và rà soát tĩnh đủ 47 tệp theo thứ tự version: DDL, DML/seed, function, trigger, RLS, GRANT/REVOKE, Storage và rollback; sau đó lập bảng đối chiếu migration history ↔ schema hiện tại. Chỉ đọc, không thực thi SQL và không thay đổi Supabase.
