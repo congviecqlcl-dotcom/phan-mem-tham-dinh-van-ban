@@ -237,3 +237,18 @@ Không chạy trên DEV đang có dữ liệu dự án hoặc Production. Cần 
 - Không có test nào dựa trên SQL Editor/service_role để tuyên bố RLS đạt.
 - Các lỗi helper, policy, Storage và audit được kiểm thử trực tiếp sau thay đổi trên môi trường cô lập.
 - Chỉ lập phương án triển khai DEV sau khi test pass và có rollback; triển khai DEV vẫn cần phê duyệt riêng.
+
+
+## 11. Ma trận fixture và expected result cho kiểm thử V1
+
+Đã bổ sung ma trận API × role × dossier owner × Storage trong `ATTP-application-auth-integration-review.md`. Dữ liệu kiểm thử phải tạo trong Supabase test project riêng:
+- U1 active CONG_CHUC, tạo Dossier A.
+- U2 active CONG_CHUC, tạo Dossier B.
+- U3 active LANH_DAO.
+- U4 active QUAN_TRI.
+- U5 inactive CONG_CHUC.
+- U6 active không role.
+- U7 active CONG_CHUC bị thu hồi role sau khi đã đăng nhập.
+
+Mỗi dossier có document, checklist, link và object Storage giả lập. Test expected: U1 chỉ thao tác A; U2 chỉ thao tác B; U3/U4 không có quyền nội dung; U4 chỉ dùng admin users route; U5/U6/U7 bị từ chối; không payload nào được giả mạo actor hoặc scope. Không tạo bảng phân công nhiều cấp.
+
