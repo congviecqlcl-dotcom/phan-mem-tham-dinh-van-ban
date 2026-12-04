@@ -211,3 +211,9 @@ Ma trận chưa phải bản được duyệt và chưa phải cấu hình runti
 - Phạm vi: 89 mã duy nhất; 6 nhóm 18/13/13/17/15/13; mỗi dòng nêu điều kiện áp dụng, phương pháp xác minh sơ bộ, giới hạn AI/Human-gate và phân loại theo crosswalk.
 - Trạng thái: dự thảo nghiệp vụ; chuyên gia ATTP/công chức/pháp chế phải xác nhận trước khi cấu hình. Không đồng nhất ma trận với kết luận pháp lý hoặc bằng chứng runtime.
 
+
+## BB2.6 — đáp án tham chiếu và chuẩn vàng
+- Tài liệu: `BB2.6-GOLD-STANDARD-ANNOTATION-AND-ADJUDICATION-DRAFT.md`.
+- Bao phủ 10 ca SIM-TEST-01..10, kèm dữ kiện, phát hiện tham chiếu, chứng cứ, giới hạn AI, Human-gate, quy trình rà soát độc lập và đo lường AI–công chức.
+- Chưa phải Gold Standard đã phê duyệt: cần hai người rà soát độc lập và người phân xử xác nhận; các ca vẫn NOT_RUN theo execution pack.
+
