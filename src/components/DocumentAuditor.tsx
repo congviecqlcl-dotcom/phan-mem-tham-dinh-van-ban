@@ -220,7 +220,7 @@ export const DocumentAuditor: React.FC = () => {
             ocrPages = ocr.pages;
             extractionError = failedPages.length
               ? `Đã OCR nhưng có ${failedPages.length} trang cần kiểm tra thủ công: ${failedPages.map((p) => p.page).join(', ')}.`
-              : 'Đã OCR tại trình duyệt. Công chức vẫn phải đối chiếu nội dung với ảnh gốc trước khi sử dụng.';
+              : `Đã phân tích toàn bộ PDF: ${ocr.textLayerPageCount} trang trích xuất lớp văn bản, ${ocr.ocrPageCount} trang OCR ảnh. Công chức vẫn phải đối chiếu nội dung với ảnh gốc trước khi sử dụng.`;
           } else {
             text = '';
             extractionError = 'Đã OCR nhưng người dùng chưa xác nhận nội dung; tệp chưa được đưa vào thẩm định.';
