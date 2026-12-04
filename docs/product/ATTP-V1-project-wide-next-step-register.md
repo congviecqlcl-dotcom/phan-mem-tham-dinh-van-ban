@@ -1633,3 +1633,21 @@ Không tạo tài liệu trùng. Đã bổ sung thiết kế audit trail review-
 2. Hoàn thiện bản đối chiếu tổng thể hiện trạng vs target V1, bao gồm quyền, API, Storage, audit, session.
 3. Lập phương án code/database theo thứ tự phụ thuộc, không thực thi.
 4. Trình các quyết định quyền lãnh đạo/quản trị còn mở để chốt trước khi thay đổi runtime.
+
+
+---
+
+## 22.22. Hiệu chỉnh draft helper theo phạm vi V1 — 04/12/2026
+
+Đã đọc lại toàn bộ `attp-02-helper-and-default-privileges.review.sql`. Draft cũ có GRANT EXECUTE `has_app_role` cho authenticated để sửa 59 policy legacy. Điều này không cần thiết cho V1 vì V2 chưa sử dụng `cases/assessment_*`, `finding_support_links` hoặc `audit_events`.
+
+Đã sửa draft:
+- Không cấp EXECUTE helper cho authenticated; giữ helper đóng với client trong V1.
+- Giữ đề xuất hardening `search_path=''`.
+- Giữ thu hồi anon sequence và siết default ACL.
+- Chỉ xem xét mở helper khi có workflow assessment được phê duyệt và JWT test riêng.
+
+### Kết luận
+- Tránh mở quyền cho 59 policy legacy khi chưa có route/UI V1.
+- Không thay đổi database.
+- Draft vẫn review-only; không chạy trên DEV/Production.
