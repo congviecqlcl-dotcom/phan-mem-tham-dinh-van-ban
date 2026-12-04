@@ -91,3 +91,12 @@ Mỗi dòng phải có ID, trạng thái, bằng chứng (file/commit/PR/test), 
 - File được fetch lại để xác minh: 89 dòng, 89 mã duy nhất; blob SHA `2a5f9b963d75245daf11ab8a2675337e8f9c334a`.
 - Trạng thái: dự thảo nghiệp vụ vòng 1; chưa phê duyệt pháp lý, chưa được cấu hình Rule Engine; không thay đổi runtime/DB/Production.
 
+
+### L-046 — Bộ đáp án tham chiếu và quy trình adjudication BB2.6
+- Ngày: 04/12/2026.
+- Tạo `docs/governance/BB2.6-GOLD-STANDARD-ANNOTATION-AND-ADJUDICATION-DRAFT.md`, commit tạo `af229d90944c4ff5275e9ec3ec548b9dc734ef25`.
+- Bổ sung đáp án tham chiếu cho 10 ca SIM-TEST-01..10: dữ kiện được phép khẳng định, điều chưa chứng minh, phát hiện mong đợi, bằng chứng cần yêu cầu, giới hạn AI/Human-gate và điều kiện đóng ca.
+- Quy định adjudication hai người rà soát độc lập và người phân xử; chưa có xác nhận nên trạng thái vẫn DRAFT_REFERENCE, không phải gold standard đã duyệt.
+- Fetch xác minh: 10/10 ca có mặt; blob SHA `681be448b5c75961503ea142e2b4c7bacccd127c`; 22,181 ký tự.
+- Không tạo fixture/giá trị kiểm nghiệm giả, không chạy test, không thay đổi runtime/DB/Production.
+
