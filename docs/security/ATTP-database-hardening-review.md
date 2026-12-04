@@ -352,3 +352,41 @@ This is a proposal based on static source mapping, not yet tested. The existing 
 - `/api/admin/users` is the only reviewed route using `SUPABASE_SERVICE_ROLE_KEY`; middleware restricts it to `QUAN_TRI`.
 - No code path for writing `audit_events` was found in the reviewed source tree.
 - This mapping does not prove there are no hidden runtime paths outside the checked branch, deployment bundle, or external clients; verify all clients and environment before applying grants.
+
+
+## 11. Hiệu chỉnh mô hình quyền theo phạm vi sản phẩm V1 — 04/12/2026
+
+Đối chiếu `ATTP-V1-scope-fit-gap-review.md`, `ATTP-V1-electronic-officer-job-description.md` và `ATTP-V1-task-matrix-and-standard-operating-procedure.md` cho thấy:
+- V1 chỉ có một công chức chuyên môn thực hiện nhiệm vụ hỗ trợ thẩm định hồ sơ.
+- Quản lý phân công nhiều cấp/phòng ban được xác định rõ là ngoài phạm vi V1.
+- SOP ghi công chức thật kiểm tra/xác nhận sản phẩm; không có workflow lãnh đạo duyệt nhiều cấp.
+- QUAN_TRI là quản trị kỹ thuật/tài khoản, không mặc nhiên là người có thẩm quyền chuyên môn.
+
+Do đó, các nội dung cũ trong tài liệu bảo mật về `attp_dossier_assignments`, `case_assignments`, đơn vị nhiều tầng và lãnh đạo duyệt nhiều cấp **không phải yêu cầu V1**; giữ làm hướng mở rộng tương lai, không tạo bảng hoặc migration trong V1.
+
+### 11.1. Mô hình quyền tối thiểu V1 đề xuất
+
+- `CONG_CHUC` active: tạo, đọc và xử lý hồ sơ do chính mình tạo; role phải còn hiệu lực tại mỗi thao tác.
+- `LANH_DAO`: không mặc nhiên đọc/sửa hồ sơ trong V1; chỉ bổ sung read-only/review khi có yêu cầu nghiệp vụ được phê duyệt.
+- `QUAN_TRI`: quản trị tài khoản/kỹ thuật; không mặc nhiên xem nội dung hồ sơ.
+- `created_by` là quyền sở hữu hồ sơ trong V1; không cho thay đổi sau khi tạo.
+- Bảng con và Storage kế thừa quyền từ dossier cha; không có assignment table.
+- `cases/assessment_*`, `finding_support_links`, `audit_events` chưa được V2 dùng trực tiếp; giữ ngoài GRANT authenticated cho đến khi workflow bền vững được phê duyệt.
+
+### 11.2. Hiệu chỉnh mức độ phát hiện helper
+
+59 policy phụ thuộc `has_app_role` là mismatch ACL thật, nhưng hiện các bảng assessment/legacy tương ứng chưa có route/UI V2 trực tiếp sử dụng. Vì vậy:
+- Không coi helper là blocker của CRUD `attp_*` hiện tại.
+- Coi đây là blocker trước khi tích hợp/tra cứu trực tiếp các bảng assessment, audit và finding bằng JWT authenticated.
+- Không cấp EXECUTE chỉ để làm hết lỗi; giữ các bảng ngoài V1 không có GRANT client.
+
+### 11.3. Rủi ro V1 cần ưu tiên
+
+1. Policy `attp_dossiers` hiện cho creator active tiếp tục truy cập dù đã mất role CONG_CHUC.
+2. Policy `attp_dossiers` hiện cho LANH_DAO/QUAN_TRI đọc và cập nhật toàn bộ hồ sơ; rộng hơn mô hình một công chức.
+3. Route parse/audit/batch/chat hiện cho phép cả ba role; nên thu hẹp các route xử lý nội dung hồ sơ về CONG_CHUC, trừ khi có quyết định cho phép vai trò khác.
+4. Storage read hiện có nhánh owner_id; cần bảo đảm object phải gắn với dossier còn quyền truy cập, tránh object mồ côi.
+5. Audit trail chưa có trigger/event; thao tác soft-remove và unlink cần được ghi dấu trước khi nghiệm thu.
+
+Không sửa policy/API trong lần rà soát này. Mọi điều chỉnh phải qua test JWT trên môi trường cô lập.
+
