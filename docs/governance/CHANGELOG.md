@@ -39,3 +39,11 @@ Mỗi thay đổi thêm lên đầu, không xóa lịch sử. Hiệu chỉnh sai
 - Đọc kiến trúc 00–03, 05–08; phân biệt rõ tài liệu kiến trúc đích với runtime. Registry pháp lý JSON tự ghi DRAFT_NOT_LEGAL_AUTHORITY.
 - Bổ sung mục 10 vào báo cáo `BB2.6-RUNTIME-GAP-ASSESSMENT-2026-12-04.md`; commit đính chính báo cáo: `7617c81b6806fee297172f88993ef6208a3d4665`.
 - Cập nhật PROJECT-LEDGER L-036..L-041. Không chạy test, không kết nối Supabase, không thay đổi code/schema/RLS/secrets/Production.
+
+## 2026-12-04 — Tạo ma trận đối chiếu 89 tiêu chí BB2.6
+
+- Tạo `docs/governance/BB2.6-89-CRITERIA-RUNTIME-CROSSWALK-DRAFT.md`, commit `50ca3b8fcdd2d3599e8558f8bdae34fc53df0cc0`.
+- Đối chiếu tự động số lượng dòng từ hai nguồn gốc: programmable criteria 89/89; line-by-line crosswalk 89/89; xác minh file mới sau tạo có 89 mã duy nhất, phân bổ 18/13/13/17/15/13.
+- Mỗi dòng ghi mã, tiêu chí, dấu vết mẫu/hướng dẫn, phân loại yêu cầu gốc/phân rã, điều khoản tham chiếu theo nhóm mẫu, phương pháp/bằng chứng sơ bộ và trạng thái runtime/test.
+- Ma trận ghi rõ căn cứ mẫu chưa thay thế xác minh hiệu lực; các ngưỡng muối/i-ốt/kim loại nặng/nước/phụ gia/bao bì/nhãn chưa khóa thì không cấu hình.
+- Cập nhật PROJECT-LEDGER L-042..L-044. Chưa cấu hình rule, chưa chạy test, chưa sửa runtime/schema.
