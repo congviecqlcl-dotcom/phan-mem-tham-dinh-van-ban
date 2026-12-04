@@ -248,3 +248,67 @@ Mô hình least-privilege đề xuất:
 - Các route parse/audit/batch xử lý nội dung hồ sơ nên giới hạn CONG_CHUC; route quản trị tài khoản vẫn QUAN_TRI.
 
 Mã hiện tại đang cho phép LANH_DAO/QUAN_TRI truy cập rộng qua policy hồ sơ và middleware API. Đây là sai khác so với phạm vi V1 cần xử lý trong phương án bảo mật, không phải lý do mở rộng sản phẩm.
+
+
+## 16. Ma trận quyền mục tiêu V1 — API × vai trò × hồ sơ × Storage
+
+Ma trận này phản ánh phạm vi sản phẩm V1 một công chức chuyên môn; chưa phải cấu hình đã triển khai.
+
+### 16.1. API
+
+| Route | Hiện trạng mã | Quyền mục tiêu V1 | Lý do |
+|---|---|---|---|
+| `POST /api/parse-document` | CONG_CHUC, LANH_DAO, QUAN_TRI | CONG_CHUC | Xử lý tài liệu hồ sơ nghiệp vụ |
+| `POST /api/audit-document` | CONG_CHUC, LANH_DAO, QUAN_TRI | CONG_CHUC | Phân tích nội dung hồ sơ |
+| `POST /api/batch-audit-documents` | CONG_CHUC, LANH_DAO, QUAN_TRI | CONG_CHUC | Xử lý hàng loạt tài liệu hồ sơ |
+| `POST /api/chat` | CONG_CHUC, LANH_DAO, QUAN_TRI | CONG_CHUC | Trợ lý gắn với nhiệm vụ thẩm định |
+| `GET /api/ai-status` | CONG_CHUC, LANH_DAO, QUAN_TRI | Mọi tài khoản active có role hợp lệ | Chỉ trạng thái dịch vụ, không trả nội dung hồ sơ |
+| `GET /api/session` | CONG_CHUC, LANH_DAO, QUAN_TRI | Mọi tài khoản active có role hợp lệ | Thông tin phiên và role |
+| `GET /api/admin/users` | QUAN_TRI | QUAN_TRI | Quản trị tài khoản; không mở quyền dossier |
+| `GET /api/health` | Public | Public, phản hồi tối thiểu | Không trả secret, thông tin cấu hình hoặc dữ liệu người dùng |
+
+### 16.2. Bảng và hành động
+
+| Đối tượng | CONG_CHUC active — chủ hồ sơ | CONG_CHUC khác | LANH_DAO | QUAN_TRI |
+|---|---|---|---|---|
+| `app_users`, `user_roles` | SELECT dòng của mình | SELECT dòng của mình | SELECT dòng của mình | SELECT dòng của mình; quản trị qua API riêng |
+| `attp_dossiers` | SELECT/INSERT; UPDATE chỉ khi chức năng được mở | Không | Không mặc định | Không |
+| `attp_dossier_documents` | SELECT/INSERT/PATCH soft-remove của hồ sơ mình | Không | Không mặc định | Không |
+| `attp_dossier_checklist_items` | SELECT/INSERT của hồ sơ mình | Không | Không mặc định | Không |
+| `attp_dossier_document_links` | SELECT/INSERT; DELETE chỉ sau audit | Không | Không mặc định | Không |
+| Storage `attp-dossiers-private` | Upload/read trong dossier mình | Không | Không mặc định | Không |
+| `cases/assessment_*`, `findings`, `evidence_items`, `audit_events` | Không cấp quyền client trong V1 hiện tại | Không | Không | Không; audit reader là quyền riêng cần phê duyệt |
+
+### 16.3. Quy tắc trạng thái
+
+- Inactive: từ chối mọi truy cập nghiệp vụ dù role còn tồn tại.
+- Bị thu hồi role CONG_CHUC: từ chối dossier ngay cả khi JWT cũ còn hiệu lực.
+- Active LANH_DAO nhưng không có role CONG_CHUC: không có quyền dossier mặc định.
+- Active QUAN_TRI: chỉ quản trị tài khoản qua route được giới hạn; không có quyền nội dung hồ sơ.
+- User A và B: không đọc/sửa/parse/download hồ sơ của nhau.
+- Nhiều role: quyền dữ liệu hồ sơ không tự mở rộng chỉ vì có thêm role lãnh đạo/quản trị; mọi tổ hợp role phải được test rõ.
+
+### 16.4. Fixture test project
+
+| Tài khoản | Trạng thái | Role | Hồ sơ fixture |
+|---|---|---|---|
+| U1 | Active | CONG_CHUC | Dossier A do U1 tạo |
+| U2 | Active | CONG_CHUC | Dossier B do U2 tạo |
+| U3 | Active | LANH_DAO | Không tạo hồ sơ |
+| U4 | Active | QUAN_TRI | Không tạo hồ sơ |
+| U5 | Inactive | CONG_CHUC | Có hồ sơ cũ A5 |
+| U6 | Active | Không role | Không tạo hồ sơ |
+| U7 | Active | CONG_CHUC đã bị thu hồi sau login | Có hồ sơ cũ A7 |
+
+Mỗi dossier cần ít nhất một document, một checklist item, một document link và một object Storage test. Dữ liệu phải giả lập, không dùng hồ sơ thật.
+
+### 16.5. Expected results trọng yếu
+
+- U1 đọc/ghi hồ sơ A; U1 không đọc được hồ sơ B.
+- U2 đọc/ghi hồ sơ B; U2 không đọc được hồ sơ A.
+- U3/U4 không truy cập nội dung hồ sơ hoặc file; U4 chỉ đọc danh sách tài khoản qua admin route.
+- U5/U6/U7 bị từ chối mọi thao tác dossier và Storage.
+- Payload giả mạo `created_by`, `user_id`, `role_code`, dossier ID hoặc storage path không làm thay đổi actor/scope.
+- Bất kỳ thao tác unlink/soft-remove nào phải tạo audit event; nếu chưa có audit thì không nghiệm thu thao tác đó.
+- Các bảng assessment/legacy không được truy cập qua PostgREST bằng authenticated trong V1.
+
