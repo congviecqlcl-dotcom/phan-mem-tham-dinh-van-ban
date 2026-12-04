@@ -44,3 +44,13 @@
 **P2:** Bảo mật/auth/RLS ở mức cần thiết cho dữ liệu thật và pilot; không chạy SQL/Production khi chưa duyệt.
 
 Mỗi dòng phải có ID, trạng thái, bằng chứng (file/commit/PR/test), thời điểm, quyết định người dùng và bước tiếp theo. Không có bằng chứng thì giữ CẦN XÁC MINH.
+
+
+## Bằng chứng tạo bộ nhớ ngày 04/12/2026
+- DOCUGUARD-MASTER-MEMORY.md: commit 4be65c0240662ed8fc9a173d8d214884c8482fcc.
+- SOURCE-CHAT-ARCHIVE-INDEX.md: commit d467d30aa0e4a297f4324bbd2a4afa3ba7a355ed.
+- PROJECT-LEDGER.md bản khởi tạo: commit 28068028c79e5d40d8b85eac48c3fe0b7e9677c7.
+- CHAT-SESSION-UPDATE-PROTOCOL.md: commit 9060957ec9bf2b609b4c28f4264d2a511a4e9616.
+- CHANGELOG.md cập nhật: commit 7a69f968e33211b79af9113e937d7f39db851b8d.
+- MASTER-PROJECT-RECORD.md cập nhật liên kết: commit d664d8d497a9f27eb8fa1e76bd2649e19fed5c22.
+- Các tài liệu đã được fetch lại từ GitHub và đọc được. Chưa khôi phục transcript nguyên văn ATTP.1–.9.
