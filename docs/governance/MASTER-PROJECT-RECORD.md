@@ -1,0 +1,174 @@
+# DOCUGUARD AI — HỒ SƠ ĐIỀU HÀNH DỰ ÁN (MASTER PROJECT RECORD)
+
+> **Mục đích:** Đây là điểm tiếp nối công việc chính thức giữa các phiên ChatGPT. Không dùng trí nhớ hội thoại làm nguồn sự thật duy nhất.
+>
+> **Quy tắc độ tin cậy:** Mọi trạng thái phải phân biệt rõ: `ĐÃ ĐẶC TẢ`, `ĐÃ LẬP TRÌNH`, `ĐÃ KIỂM THỬ`, `ĐÃ NGHIỆM CHỨNG`, `ĐÃ PHÊ DUYỆT`. Không suy diễn trạng thái sau từ trạng thái trước.
+>
+> **Tình trạng tài liệu:** Bản khởi tạo dựa trên thông tin bàn giao của các phiên trước ngày 04/12/2026; các trạng thái kỹ thuật lịch sử chưa được xác minh lại trực tiếp tại thời điểm tạo tài liệu này. Phải cập nhật sau khi kiểm tra GitHub, CI, Vercel và Supabase.
+
+## 1. Sứ mệnh và kết quả cần đạt
+
+DocuGuard AI là phần mềm hỗ trợ thẩm định hồ sơ an toàn thực phẩm (ATTP), nhằm giải phóng phần lớn thời gian và công sức của công chức khỏi các thao tác đọc, rà soát, đối chiếu, tính toán và tổng hợp lặp lại; đồng thời nâng cao khả năng phát hiện thiếu sót, sai phạm, mâu thuẫn và rủi ro.
+
+Phần mềm không thay thế công chức, không thay thế thẩm quyền quyết định hành chính và không chuyển giao trách nhiệm pháp lý của người có thẩm quyền cho AI.
+
+**Đích năng lực:** thực hiện được các thao tác chuyên môn có thể chuẩn hóa và kiểm chứng: đọc hiểu hồ sơ → xác định yêu cầu pháp lý → kiểm chứng bằng chứng → kiểm tra số liệu/đơn vị → đối chiếu khoa học chuyên ngành → kiểm tra logic và tính khả thi → phát hiện vấn đề → giải thích lập luận → đề xuất hướng xử lý.
+
+Không được biến sản phẩm thành chatbot chỉ đọc hồ sơ rồi viết nhận xét. Không được thẩm định tùy tiện theo cảm tính của mô hình.
+
+## 2. Nguyên tắc nghiệp vụ bất biến
+
+1. **Có căn cứ pháp lý:** xác định đúng văn bản, điều khoản, hiệu lực tại thời điểm áp dụng, đối tượng, phạm vi, điều kiện và ngoại lệ. Không tự đặt thêm điều kiện.
+2. **Có căn cứ chuyên ngành:** nhận định khoa học phải chỉ rõ nguồn tri thức, giả định, điều kiện áp dụng và giới hạn.
+3. **Có bằng chứng truy xuất:** mỗi phát hiện gắn với tài liệu, trang, mục, đoạn, bảng hoặc trường dữ liệu cụ thể.
+4. **Có phương pháp kiểm tra:** phép tính phải nêu công thức, dữ liệu đầu vào, đơn vị và kết quả có thể tái lập.
+5. **Không suy diễn quá dữ liệu:** không tìm thấy lỗi không đồng nghĩa hồ sơ đạt; thiếu bằng chứng không tự động đồng nghĩa vi phạm.
+6. **Phân loại đúng bản chất:** thiếu tài liệu; tài liệu không chứng minh được yêu cầu; mâu thuẫn; cần xác minh; không phù hợp; phù hợp trong phạm vi bằng chứng đã kiểm tra.
+7. **Có giải thích:** trình bày chuỗi bằng chứng → căn cứ → phương pháp → suy luận → nhận định → kiến nghị.
+8. **Con người chịu trách nhiệm:** công chức kiểm tra, đánh giá, xác minh khi cần, kết luận và chịu trách nhiệm theo thẩm quyền.
+9. **Lưu vết và tái lập:** lưu phiên bản hồ sơ, nguồn pháp lý/tri thức, phiên bản mô hình/quy tắc, kết quả chạy và người kiểm tra.
+10. **Không tự ý thay đổi môi trường thật:** không merge vào main, triển khai Production, thay đổi dữ liệu/quyền/cấu hình hoặc chạy SQL có tác động nếu chưa có chấp thuận rõ ràng.
+
+## 3. Phân vai
+
+### DocuGuard AI
+- Đọc, phân loại và trích xuất tài liệu.
+- Xác định checklist pháp lý theo đúng đối tượng và thời điểm.
+- Đối chiếu nội dung và bằng chứng.
+- Kiểm tra số học, đơn vị, tỷ lệ, công suất, diện tích, sản lượng, thời gian và tính khả thi.
+- Đối chiếu kiến thức khoa học/chuyên ngành có nguồn.
+- Phát hiện thiếu sót, mâu thuẫn, bất hợp lý, dấu hiệu cần xác minh.
+- Giải thích phát hiện và tạo dự thảo hỗ trợ công chức.
+
+### Công chức
+- Kiểm tra kết quả và căn cứ.
+- Yêu cầu làm rõ hoặc xác minh thực tế khi cần.
+- Đánh giá các tình tiết và yếu tố không thể xác minh bằng hồ sơ.
+- Quyết định/kết luận theo thẩm quyền và chịu trách nhiệm theo quy định.
+
+## 4. Phạm vi sản phẩm
+
+- Phạm vi nền tảng đã xác định trong các phiên trước: hỗ trợ công chức thẩm định hồ sơ ATTP thuộc nhóm ngành nông nghiệp.
+- Phần mềm hỗ trợ thẩm định hồ sơ; không tự quyết định cấp/từ chối giấy chứng nhận.
+- Không kết luận thực địa chỉ bằng hồ sơ giấy.
+- Các chức năng thanh tra, hậu kiểm, GIS/mobile, điều phối liên cấp, liên ngành hoặc mở rộng domain phải được xem là phạm vi riêng, không tự động đưa vào V1.
+- Bảo mật, xác thực và phân quyền là điều kiện cần để sử dụng dữ liệu thật, nhưng không được để các hạng mục quản trị thứ yếu lấn át mục tiêu kiểm nghiệm năng lực thẩm định.
+
+## 5. Bản đồ năng lực và cách xác nhận
+
+| Năng lực | Bằng chứng cần có để xác nhận |
+|---|---|
+| Đọc hiểu PDF/Word/scan/bảng biểu | Bộ tài liệu chuẩn có ground truth; đo trích xuất đúng, bỏ sót, nhầm lẫn và định vị nguồn |
+| Hiểu cấu trúc và quan hệ hồ sơ | Đồ thị tài liệu–yêu cầu–bằng chứng; phát hiện tài liệu sai đối tượng/thời kỳ/liên kết |
+| Đối chiếu pháp luật | Phiên bản văn bản, điều khoản, hiệu lực, phạm vi áp dụng; kiểm thử tình huống chuyển tiếp và ngoại lệ |
+| Kiểm tra bằng chứng | Phân biệt có tài liệu với tài liệu thực sự chứng minh yêu cầu |
+| Kiểm tra số liệu | Phép tính tái lập, đơn vị chuẩn hóa, điều kiện biên và sai số |
+| Suy luận khoa học chuyên ngành | Nguồn tri thức có thẩm quyền, điều kiện áp dụng, mức độ chắc chắn và giới hạn kết luận |
+| Kiểm tra logic/tính khả thi | Bộ tình huống đối chiếu công suất–diện tích–nhân lực–thiết bị–nguyên liệu–thời gian–sản lượng |
+| Phát hiện vấn đề/gian lận | Bộ ca kiểm thử có chủ đích, gồm lỗi hiển nhiên và lỗi tinh vi; có chuyên gia xác lập đáp án |
+| Giải thích và truy xuất | Mỗi nhận định có bằng chứng, căn cứ, phương pháp, lập luận và đường dẫn nguồn |
+| Tính ổn định | Chạy lặp, biến thể tài liệu/OCR, kiểm tra nhất quán và hiệu chỉnh mức độ từ chối kết luận |
+
+**Không đánh dấu năng lực là đã nghiệm chứng chỉ vì đã có giao diện, prompt, tài liệu thiết kế hoặc một lần chạy thành công.**
+
+## 6. Benchmark so sánh AI với công chức
+
+### 6.1 Thiết kế bộ chuẩn
+- Bộ hồ sơ được chuyên gia/công chức có kinh nghiệm xác lập ground truth.
+- Mỗi phát hiện chuẩn phải có mức độ nghiêm trọng, căn cứ pháp lý/khoa học, bằng chứng gốc và vị trí chính xác.
+- Có hồ sơ đạt, hồ sơ thiếu, hồ sơ mâu thuẫn, hồ sơ có lỗi pháp lý, lỗi số học/đơn vị, lỗi khoa học/công nghệ, lỗi logic, bằng chứng yếu và dấu hiệu cần xác minh.
+- Có biến thể scan/OCR kém, tài liệu thiếu trang, tài liệu trùng, số liệu khác nhau giữa các biểu mẫu và trường hợp văn bản thay đổi hiệu lực.
+- Ẩn đáp án khi thử nghiệm; cùng bộ hồ sơ và điều kiện đầu vào cho AI và người thẩm định.
+- Có bước adjudication bởi chuyên gia khi người và AI bất đồng; quản lý phiên bản bộ dữ liệu.
+
+### 6.2 Chỉ số đánh giá
+- Precision, recall, false positive, false negative theo từng nhóm lỗi.
+- Bỏ sót lỗi nghiêm trọng và mức độ nghiêm trọng có trọng số.
+- Tỷ lệ nhận định có thể truy xuất đúng bằng chứng và căn cứ.
+- Độ chính xác pháp lý theo thời điểm áp dụng.
+- Độ đúng của phép tính và khả năng tái lập.
+- Tính hợp lệ khoa học và điều kiện áp dụng.
+- Khả năng từ chối kết luận đúng khi thiếu dữ liệu (calibrated abstention).
+- Chất lượng giải thích, tính nhất quán và độ ổn định giữa các lần chạy.
+- Thời gian công chức tiết kiệm được và khối lượng công việc phải sửa lại.
+
+Ngưỡng đạt phải được chủ nghiệp vụ/chuyên gia thống nhất trước khi đánh giá chính thức; không tự đặt số liệu thành kết quả đã đạt.
+
+## 7. Trạng thái kỹ thuật đã biết từ bàn giao trước
+
+> Các mục dưới đây là **trạng thái lịch sử cần xác minh lại**, không phải xác nhận trạng thái hiện tại.
+
+| Hạng mục | Thông tin bàn giao | Trạng thái cần dùng |
+|---|---|---|
+| Repository | `congviecqlcl-dotcom/phan-mem-tham-dinh-van-ban` | Cần xác minh HEAD hiện tại |
+| Nhánh V2 | `feature/docuguard-v2-hardening` | Cần xác minh HEAD/CI/Preview |
+| Nhánh rà soát | `safety-review/attp-audit-hardening` | Cần xác minh HEAD |
+| PR #7 | Đã merge vào nhánh V2; commit được ghi nhận: `c762693f30e7fccb3486a3741829aad0814c5373` | Lịch sử; chưa Production theo bàn giao |
+| BB2.6 | Đặc tả 89 tiêu chí, commit được ghi nhận `d51df1b…` | Đã đặc tả; chưa chứng minh tích hợp runtime |
+| Crosswalk | Có vòng 1 | Chưa khóa/phê duyệt theo bàn giao |
+| SIM-TEST | 10 ca có spec/dataset | Chưa xác nhận đã chạy |
+| Decision register | DEC-01..DEC-07 | Chưa có mục nào được xác nhận phê duyệt hoàn toàn |
+| Runtime criteria | Snapshot trước ghi nhận 8 assessment_questions, 2 rules/2 rule_versions | Chỉ là snapshot lịch sử; cần kiểm tra lại |
+| Migration archive | 47/47 migration files đã được phục hồi trên nhánh review theo commit `bcd456638fc49c6f7975e788d1fe97f8274bd754` | Đã xác minh tính toàn vẹn archive tại thời điểm đó; không đồng nghĩa an toàn chạy lại |
+| CI/Preview | Có các lần CI/Preview READY trên nhánh review và V2 | Phải kiểm tra run/deployment mới nhất trước mọi kết luận |
+
+## 8. Tài liệu dự án đã được ghi nhận trong bàn giao
+
+Cần kiểm tra tồn tại và cập nhật nội dung thực tế trên repository:
+- `docs/product/ATTP-V1-BB2.6-programmable-criteria.md`
+- `docs/product/ATTP-V1-BB2.6-integration-test-specification.md`
+- `docs/product/ATTP-V1-BB2.6-simulated-pilot-test-dataset.md`
+- `docs/product/ATTP-V1-BB2.6-decision-register-and-approval-pack.md`
+- `docs/product/ATTP-V1-BB2.6-readonly-data-mapping-report.md`
+- `docs/product/ATTP-V1-project-wide-next-step-register.md`
+- `docs/security/ATTP-application-auth-integration-review.md`
+- `docs/security/ATTP-rpc-rls-compatibility-matrix.md`
+- `docs/security/ATTP-rls-role-design.md`
+- `docs/security/ATTP-database-hardening-review.md`
+- `docs/security/attp-01-table-grants.review.sql`
+- `docs/security/attp-02-helper-and-default-privileges.review.sql`
+
+## 9. Sổ quyết định cốt lõi
+
+| ID | Quyết định | Trạng thái |
+|---|---|---|
+| GOV-001 | Mục tiêu là giải phóng phần lớn thời gian/công sức công chức bằng năng lực thẩm định thực chất | Đã thống nhất |
+| GOV-002 | Công chức thật giữ thẩm quyền và trách nhiệm kết luận | Đã thống nhất |
+| GOV-003 | AI không được suy đoán tùy tiện; mọi nhận định phải có căn cứ pháp lý/khoa học và bằng chứng | Đã thống nhất |
+| GOV-004 | Không đồng nhất thiếu chứng cứ với vi phạm; không tìm thấy lỗi không đồng nghĩa hồ sơ đạt | Đã thống nhất |
+| GOV-005 | Đánh giá bằng benchmark có ground truth và so sánh với công chức, không đánh giá bằng số chức năng/giao diện | Đã thống nhất |
+| GOV-006 | Không tự ý triển khai Production, thay đổi dữ liệu/quyền/cấu hình hoặc merge main | Đã thống nhất |
+| GOV-007 | Hồ sơ điều hành này là điểm bàn giao; mọi phiên làm việc phải đọc và cập nhật | Đã thống nhất về nguyên tắc; cần duy trì thực hiện |
+
+## 10. Quy trình bắt đầu mỗi phiên chat mới
+
+1. Đọc toàn bộ tài liệu này trước khi đề xuất công việc.
+2. Kiểm tra repository, nhánh làm việc, HEAD commit, PR, CI và Preview hiện tại.
+3. Đọc register và tài liệu liên quan trực tiếp đến nhiệm vụ tiếp theo.
+4. Đối chiếu trạng thái tài liệu với mã nguồn và kết quả kiểm thử; ghi rõ đặc tả/lập trình/kiểm thử/nghiệm chứng/phê duyệt.
+5. Tiếp tục từ công việc chưa hoàn thành; không hỏi lại thông tin đã có bằng chứng.
+6. Không lặp lại việc đã hoàn tất; nếu cần làm lại phải nêu lý do và bằng chứng.
+7. Trước khi kết thúc phiên, cập nhật tài liệu này và các register chuyên môn liên quan trên nhánh công việc; ghi commit SHA, thay đổi, kiểm thử, tồn tại và bước kế tiếp.
+8. Nếu không truy cập được GitHub hoặc môi trường liên quan, nói rõ chưa xác minh; không giả định.
+
+## 11. Ưu tiên công việc kế tiếp
+
+**Ưu tiên số 1: Kiểm kê năng lực thẩm định thực tế.**
+- Xác minh các tài liệu BB2.6 và register hiện có.
+- Kiểm tra 89 tiêu chí: nhóm pháp lý, bằng chứng, logic, định lượng, khoa học; chỉ rõ tiêu chí nào có rule/method/source/threshold/edge cases.
+- Đối chiếu đặc tả với runtime code, prompts, services, database và UI; lập bảng trạng thái từng năng lực.
+- Xác minh 10 ca SIM-TEST có thể chạy được không; nếu chưa, xác định khoảng trống.
+- Hoàn thiện benchmark AI–công chức, bộ đáp án chuẩn và quy trình chấm.
+- Đề xuất một lát cắt end-to-end nhỏ nhưng có chiều sâu để chứng minh năng lực: nạp hồ sơ → trích xuất có định vị → áp dụng căn cứ có phiên bản → kiểm tra số liệu/logic → phát hiện có chứng cứ → giải thích → công chức duyệt.
+- Chỉ xử lý auth/security ở mức cần thiết để bảo vệ dữ liệu và chạy thử nghiệm an toàn; không để các hạng mục này chiếm ưu tiên nếu không cản trở benchmark.
+
+## 12. Nhật ký phiên làm việc
+
+Mỗi lần cập nhật, thêm dòng mới nhất lên đầu bảng. Không xóa lịch sử.
+
+| Ngày | Phiên/nhánh/commit | Việc đã làm | Bằng chứng kiểm thử | Việc còn lại |
+|---|---|---|---|---|
+| 2026-12-04 | Khởi tạo hồ sơ điều hành trên nhánh `project-governance/master-record` | Tạo điểm bàn giao ban đầu từ thông tin các phiên trước; chưa xác minh lại toàn bộ repo/runtime | Commit được ghi nhận khi thao tác hoàn tất; chưa có kiểm thử phần mềm | Kiểm tra HEAD và đối chiếu các tài liệu BB2.6; hoàn thiện hồ sơ điều hành bằng bằng chứng repo thực tế |
+
+---
+**Quy tắc cập nhật:** Hồ sơ này là tài liệu sống. Mọi thay đổi trạng thái phải kèm nguồn kiểm chứng (đường dẫn file, commit, CI run, deployment, test report hoặc quyết định của người dùng).
