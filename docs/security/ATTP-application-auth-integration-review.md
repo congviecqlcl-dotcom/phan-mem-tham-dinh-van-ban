@@ -166,3 +166,38 @@ Ngày 04/12/2026, `get_issues(type=all,severity=info)` trả:
 - Không thay đổi bất kỳ quyền, cấu hình, dữ liệu hoặc mã nguồn nào trong đợt cập nhật tài liệu này.
 - Chỉ sau khi hoàn thành ma trận đối chiếu và kiểm thử trong môi trường cô lập mới lập phương án sửa code/database; mọi thao tác runtime cần phê duyệt riêng.
 
+
+
+## 10. API × vai trò và trạng thái session — bổ sung rà soát mã V2
+
+### 10.1. Ma trận route × role hiện tại
+
+| Route | Vai trò được middleware cho phép | Phạm vi dữ liệu |
+|---|---|---|
+| `POST /api/parse-document` | CONG_CHUC, LANH_DAO, QUAN_TRI | Middleware kiểm tra role; chưa kiểm tra dossier assignment |
+| `POST /api/audit-document` | CONG_CHUC, LANH_DAO, QUAN_TRI | Middleware kiểm tra role; xử lý tài liệu không có persist assessment đã chứng minh |
+| `POST /api/batch-audit-documents` | CONG_CHUC, LANH_DAO, QUAN_TRI | Như trên; cần kiểm thử giới hạn số lượng/kích thước và lạm dụng |
+| `GET /api/ai-status` | CONG_CHUC, LANH_DAO, QUAN_TRI | Trạng thái dịch vụ; không phải quyền hồ sơ |
+| `POST /api/chat` | CONG_CHUC, LANH_DAO, QUAN_TRI | Middleware kiểm tra role; chưa gắn hội thoại vào dossier/case có lưu vết |
+| `GET /api/session` | CONG_CHUC, LANH_DAO, QUAN_TRI | Trả thông tin session/role đã xác minh |
+| `GET /api/admin/users` | QUAN_TRI | Route quản trị; sử dụng service_role trong server để đọc Auth users và ghép profile/role |
+| `GET /api/health` | Không yêu cầu role | Chỉ health endpoint; phải tránh trả secrets, cấu hình nhạy cảm hoặc dữ liệu nội bộ |
+
+Tất cả các route nghiệp vụ trên đều kiểm tra role chung ở backend, nhưng **không có bằng chứng middleware kiểm tra hồ sơ cụ thể được giao**. Route-level role gate không thay thế RLS theo dossier scope.
+
+### 10.2. Session và khôi phục mật khẩu
+
+Mã frontend hiện có:
+- Đăng nhập email/mật khẩu qua Supabase Auth.
+- Magic link/OTP với PKCE.
+- Khôi phục mật khẩu qua `/auth/v1/recover`, xử lý callback recovery và cập nhật mật khẩu bằng recovery token.
+- Lưu session trong `sessionStorage`; PKCE verifier/flow dùng `localStorage`.
+- Kiểm tra token với Supabase Auth và xác minh lại `app_users.is_active` cùng role khi khởi tạo ứng dụng.
+
+Điểm cần kiểm thử/hoàn thiện:
+- Chưa thấy cơ chế chủ động refresh access token bằng refresh token; token hết hạn có thể khiến người dùng phải đăng nhập lại.
+- `signOut()` hiện xóa session cục bộ; chưa thấy gọi endpoint logout để thu hồi refresh token ở phía Auth.
+- Cần kiểm tra callback recovery ở các trường hợp mở link khác trình duyệt, token fragment/query, link hết hạn/đã dùng, nhiều email khôi phục và rate limit.
+- Cần kiểm thử session hết hạn khi người dùng đang thao tác; giao diện phải xử lý 401/503 rõ ràng và không giữ trạng thái đã xác thực giả.
+
+Các điểm này là nhận định rà soát tĩnh; chưa thực hiện request thử trên tài khoản thật và chưa kết luận lỗi vận hành đã xảy ra.
