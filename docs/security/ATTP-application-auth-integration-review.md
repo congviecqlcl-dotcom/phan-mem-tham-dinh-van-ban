@@ -353,3 +353,13 @@ Chưa sửa mã trong đợt rà soát này.
 V2 có Auth, middleware, CRUD dossier, Storage private và các API xử lý tài liệu. Tuy nhiên, quyền hiện tại rộng hơn phạm vi sản phẩm: ba role đều vào API xử lý hồ sơ; RLS dossier mở cho LANH_DAO/QUAN_TRI; creator active giữ quyền khi mất role; Storage read có nhánh owner_id. Session không refresh và logout không revoke. Audit trail chưa có đường ghi nghiệp vụ.
 
 Mục tiêu V1 là một CONG_CHUC active xử lý hồ sơ do mình tạo; không xây phân công nhiều cấp; LANH_DAO/QUAN_TRI không mặc nhiên xem nội dung. Ma trận chi tiết và thứ tự khắc phục đã được ghi trong `ATTP-database-hardening-review.md`. Chưa sửa runtime.
+
+
+## 19. Giới hạn thực tế của phân hệ quản trị tài khoản
+
+Rà soát `server.ts`, `AdminUsers.tsx` và toàn bộ route backend:
+- Có `GET /api/admin/users`, giới hạn `QUAN_TRI`, dùng service_role để đọc danh sách Auth users và ghép `app_users/user_roles`.
+- Không thấy `POST/PATCH/PUT/DELETE /api/admin/users` hoặc route khác để tạo/khóa tài khoản, cấp/thu hồi role.
+- `app_users` và `user_roles` chỉ có SELECT self cho authenticated; không có policy ghi client.
+- Vì vậy, V2 hiện chỉ có màn hình/route đọc danh sách người dùng; chưa có chức năng quản trị vòng đời tài khoản/role đầy đủ. Không mô tả QUAN_TRI là đã có khả năng cấp/thu hồi role qua ứng dụng.
+- Nếu cần quản trị tài khoản trong tương lai, phải thiết kế API riêng, kiểm tra người thực hiện, role mục tiêu, self-escalation, hai người phê duyệt nếu cần, audit bất biến và rollback; không mở INSERT/UPDATE trực tiếp trên `user_roles` cho authenticated.
