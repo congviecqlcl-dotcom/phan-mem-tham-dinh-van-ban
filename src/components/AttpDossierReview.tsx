@@ -194,13 +194,13 @@ export const AttpDossierReview: React.FC = () => {
                 const pageWarnings = hybrid.pages.filter(page => page.status !== 'dat').length;
                 const preview = hybrid.text.slice(0, 2600);
                 const accepted = window.confirm(
-                  'Đã xử lý PDF theo từng trang.\\nTổng số trang: ' + hybrid.pages.length +
-                  '\\nTrang lấy từ lớp văn bản: ' + hybrid.textLayerPageCount +
-                  '\\nTrang cần OCR ảnh: ' + hybrid.ocrPageCount +
-                  '\\nTrang cần kiểm tra thêm: ' + pageWarnings +
-                  '\\n\\n--- NỘI DUNG TRÍCH XUẤT/OCR ---\\n' + preview +
-                  (hybrid.text.length > 2600 ? '\\n… (còn nội dung)' : '') +
-                  '\\n\\nBạn đã đối chiếu với PDF gốc và xác nhận đưa nội dung này vào hồ sơ làm việc chưa?'
+                  'Đã xử lý PDF theo từng trang.\nTổng số trang: ' + hybrid.pages.length +
+                  '\nTrang lấy từ lớp văn bản: ' + hybrid.textLayerPageCount +
+                  '\nTrang cần OCR ảnh: ' + hybrid.ocrPageCount +
+                  '\nTrang cần kiểm tra thêm: ' + pageWarnings +
+                  '\n\n--- NỘI DUNG TRÍCH XUẤT/OCR ---\n' + preview +
+                  (hybrid.text.length > 2600 ? '\n… (còn nội dung)' : '') +
+                  '\n\nBạn đã đối chiếu với PDF gốc và xác nhận đưa nội dung này vào hồ sơ làm việc chưa?'
                 );
                 if (accepted) {
                   text = hybrid.text;
