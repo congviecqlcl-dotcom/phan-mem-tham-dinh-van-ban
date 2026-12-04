@@ -266,3 +266,17 @@ Test tích hợp cần bổ sung:
 - Recovery token hash, implicit token, PKCE, link hết hạn/đã dùng và browser khác.
 
 Hiện chưa có test nào trong các tình huống trên; đây là test plan, chưa chạy.
+
+
+## 13. Exact signatures and V1 client EXECUTE scope
+
+Catalog query ngày 04/12/2026 xác nhận các chữ ký:
+- `propose_storage_factor_result(uuid,text,text,uuid[],uuid)`
+- `approve_storage_factor_transition(uuid)`
+- `apply_approved_storage_factor_transition(uuid)`
+- `refresh_lot_balance_assessment(uuid)`
+- `refresh_traceability_chain_gate(uuid)`
+
+ACL hiện tại: ba function transition có EXECUTE authenticated; hai function refresh có EXECUTE anon và authenticated. Không thấy route/UI V2 gọi các RPC này; các bảng đích thuộc mô hình legacy ngoài V1.
+
+Draft 02 đã bổ sung đề xuất REVOKE EXECUTE cho anon/authenticated trên năm RPC này, giữ service_role nguyên trạng. Đây là least-privilege proposal; chưa thực thi. Trước khi áp dụng phải xác minh không có external client/cron/Edge Function ngoài cây source V2 đang sử dụng các RPC này.
