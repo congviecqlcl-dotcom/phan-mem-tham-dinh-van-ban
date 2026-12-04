@@ -159,3 +159,87 @@ Nhánh `feature/docuguard-v2-hardening`:
 - Thay đổi kỹ thuật: **KHÔNG THỰC HIỆN**.
 
 Đây là kết quả khảo sát tĩnh, không phải kết quả kiểm thử phần mềm hoặc phê duyệt nghiệp vụ.
+
+
+## 10. BỔ SUNG SAU KHI KIỂM KÊ TOÀN BỘ CÂY MÃ NGUỒN V2 — ĐÍNH CHÍNH PHẠM VI KẾT LUẬN
+
+**Đính chính quan trọng:** Sau rà soát ban đầu, đã kiểm kê toàn bộ cây mã nguồn của commit V2 `c762693f30e7fccb3486a3741829aad0814c5373` (55 tệp, cây không bị đánh dấu truncated). Phát hiện có `src/components/AttpDossierReview.tsx` — phân hệ tiếp nhận và quản lý hồ sơ ATTP — mà lượt rà soát ban đầu chưa kiểm tra. Vì vậy, nhận định trước đây rằng phạm vi runtime chỉ có DocumentAuditor là chưa đầy đủ. Kết luận đúng phải phân biệt **đã có phân hệ hồ sơ** với **chưa có bằng chứng phân hệ hồ sơ được nối vào engine thẩm định BB2.6**.
+
+### 10.1. Những phần runtime thực sự đã có
+
+| Phân hệ | Bằng chứng trong mã nguồn V2 | Ý nghĩa và giới hạn |
+|---|---|---|
+| Giao diện hồ sơ | `src/App.tsx` đặt tab mặc định là `dossier` và render `AttpDossierReview` | Đây là màn hình đầu tiên sau đăng nhập; không phải chỉ có màn hình rà soát văn bản độc lập |
+| Tạo hồ sơ | `AttpDossierReview.tsx` tạo `attp_dossiers` và 7 đầu mục checklist mặc định | Có tạo hồ sơ và danh mục theo dõi nội bộ; toàn bộ đầu mục mặc định có `required: false` |
+| Lưu tài liệu | Tải tệp lên bucket `attp-dossiers-private`, tạo bản ghi `attp_dossier_documents` | Có lưu tệp riêng tư và metadata; không thấy checksum/hash, chống trùng nội dung hoặc phiên bản tài liệu trong component |
+| Trích xuất | Gọi `/api/parse-document` cho PDF có text layer và DOCX; văn bản thuần đọc tại trình duyệt | Có bước trích xuất, không đồng nghĩa thẩm định |
+| OCR PDF scan | Khi server trả 422 cho PDF, gọi OCR trên trình duyệt; yêu cầu người dùng xác nhận trước khi dùng text | Có kiểm soát xác nhận OCR; component lưu chuỗi `extracted_text` và thông báo, không lưu đầy đủ cấu trúc từng trang/confidence/khung trích dẫn vào bản ghi tài liệu ở luồng đã đọc |
+| Liên kết checklist | Tạo/xóa `attp_dossier_document_links` giữa tài liệu và đầu mục | Có liên kết thủ công; chưa chứng minh nội dung tài liệu đáp ứng đầu mục |
+| Gỡ tài liệu | Đặt `is_removed=true`, xóa liên kết checklist; thông báo tệp gốc vẫn giữ trong kho | Là soft removal khỏi danh sách làm việc, không phải xóa bản gốc |
+
+Component tự cảnh báo rằng checklist chỉ là danh mục theo dõi nội bộ, chưa tự xác định thành phần bắt buộc theo ngành hàng, công đoạn, loại hình, thủ tục và thẩm quyền; không dùng số liệu thiếu tài liệu để kết luận hồ sơ không hợp lệ hoặc yêu cầu doanh nghiệp bổ sung. Đây là kiểm soát đúng hướng, nhưng đồng thời xác nhận checklist hiện chưa phải bộ tiêu chí pháp lý tự động.
+
+### 10.2. Khoảng cách trọng yếu: màn hình hồ sơ chưa gọi engine thẩm định
+
+Đã đọc toàn bộ `src/components/AttpDossierReview.tsx` (361 dòng). Trong component này:
+- Có gọi các bảng `attp_dossiers`, `attp_dossier_documents`, `attp_dossier_checklist_items`, `attp_dossier_document_links` qua REST API trực tiếp từ trình duyệt.
+- Có gọi `/api/parse-document` để trích xuất tài liệu.
+- **Không thấy gọi** `/api/audit-document`, `/api/batch-audit-documents`, `runClientAuditEngine` hoặc bất kỳ hàm Gemini/rule engine nào.
+- Không thấy tạo kết quả theo mã BB26-xx, 6 nhóm tiêu chí, SKU, công đoạn, lô, phép tính cân đối, căn cứ pháp lý phiên bản hoặc kết quả người thẩm định.
+
+Do đó, luồng đang chứng minh được ở component là:
+
+`Tạo hồ sơ → tải tệp → lưu kho riêng tư → trích xuất/OCR có xác nhận → tạo checklist theo dõi → gắn tài liệu thủ công`.
+
+Luồng **chưa được chứng minh** là:
+
+`Hồ sơ → định danh cơ sở/sản phẩm/hoạt động → xác định căn cứ áp dụng → sinh tiêu chí BB2.6 → phân tích bằng chứng → kiểm tra logic/số liệu/khoa học → phát hiện → công chức xác nhận`.
+
+Đây là khoảng cách chính giữa tên gọi “phân hệ thẩm định hồ sơ” và năng lực thẩm định thực tế hiện được chứng minh từ mã nguồn.
+
+### 10.3. Kiến trúc đích đã mô tả sâu hơn runtime
+
+Đã kiểm kê và đọc các tài liệu kiến trúc V2:
+- `00_DOCUGUARD_MASTER_SPEC.md`: nguyên tắc tách sản phẩm–hoạt động–cơ sở, năm lớp thẩm định, trạng thái từng tiêu chí, human gate.
+- `01_BUSINESS_DOMAIN_MAP.md`: sản phẩm × hoạt động × cơ sở, chín nhóm mô tả mắt xích, cân đối dòng vật chất.
+- `02_LEGAL_SCIENCE_KNOWLEDGE.md`: quản trị tri thức pháp lý/khoa học có nguồn, phiên bản và người duyệt.
+- `03_TECHNICAL_ARCHITECTURE.md`: kiến trúc 10 lớp và mô hình logic CaseFile, Evidence, RuleVersion, CriterionResult, Finding, HumanReview, AuditLog.
+- `05_PRODUCT_ACTIVITY_ASSESSMENT_MATRIX.md`: ma trận tổ hợp, sinh checklist, trạng thái áp dụng, kiểm tra năng lực và chống gian lận.
+- `06_PRODUCT_DATA_DICTIONARY.md`, `07_ACTIVITY_DATA_DICTIONARY.md`: từ điển sản phẩm SP01–SP16 và hoạt động HD01–HD20.
+- `08_LEGAL_APPLICABILITY_MATRIX.md`: quản lý hiệu lực, phạm vi điều khoản, thời điểm, chuyển tiếp và thẩm quyền.
+
+Các tài liệu này tự xác định là kiến trúc/đặc tả đích hoặc draft; không được lấy sự tồn tại của chúng làm bằng chứng rằng các lớp tương ứng đã chạy trong runtime.
+
+### 10.4. Kho pháp lý và trợ lý chat
+
+- `src/data/legalKnowledge.ts` chứa danh sách văn bản/điều khoản tĩnh để hiển thị trong LegalExplorer; chưa phải bằng chứng có cơ chế truy xuất nguồn pháp luật trực tiếp theo thời điểm.
+- `data/legal-registry/registry.json` tự ghi `registryStatus: DRAFT_NOT_LEGAL_AUTHORITY` và `registryUpdatedAt: null`; không được sử dụng như registry đã duyệt hoặc nguồn pháp lý thẩm quyền.
+- `/api/chat` có gọi Gemini; fallback cục bộ trả lời thận trọng, yêu cầu cung cấp văn bản/nguồn chính thức. Không thấy trong route chat đã kiểm tra một pipeline RAG/tra cứu pháp luật chính thức có thể tự xác minh điều khoản.
+
+### 10.5. Kiểm thử hiện có và chưa có
+
+Cây mã nguồn V2 có test cho:
+- middleware vai trò và tình huống fail-closed (`tests/auth.test.ts`);
+- giới hạn tài nguyên OCR PDF trên trình duyệt (`tests/browser-pdf-ocr-limits.test.ts`);
+- fallback rà soát văn bản, fallback chat.
+
+Không thấy test BB2.6, 89 tiêu chí, luồng dossier-to-assessment, dữ liệu nhiều SKU/lô hoặc 10 SIM-TEST trong cây V2 đã kiểm kê. Sự tồn tại của test file không tự chứng minh test đã chạy thành công; chưa có CI run được kiểm tra trong phần rà soát này.
+
+### 10.6. Cây nguồn và nhánh
+
+- V2 `feature/docuguard-v2-hardening`: 55 tệp tại commit `c762693f30e7fccb3486a3741829aad0814c5373`.
+- `safety-review/attp-audit-hardening`: 81 tệp tại commit `ade374a380083913c5072d4a7cb29885eaa6e2d8`; có các tài liệu BB1.1–BB2.8, BB2.6 và hồ sơ DEC/test/mapping.
+- `feature/attp-dossier-review-v1`: 44 tệp tại commit `f15b50b714a66d4e3ab7db5895e2423eff8f5dbb`.
+- `work/attp-ocr-integration-20261111`: 44 tệp tại commit `579957b8bfe7a53d9da913a09bce114732e4791f`.
+- `main`: 24 tệp tại commit `695d3386b83cd7029ded4cadac193b56679ddb5f`.
+
+Cây V2 đã kiểm tra không có thư mục migration/SQL schema trong repository snapshot này. Việc đó không chứng minh không tồn tại migration trong nhánh lưu trữ riêng hoặc Supabase; chỉ ghi nhận không có trong cây V2 được fetch.
+
+### 10.7. Kết luận đã hiệu chỉnh
+
+1. **Đã có:** giao diện và luồng quản lý hồ sơ; lưu tệp riêng tư; metadata; checklist theo dõi thủ công; trích xuất PDF text/DOCX/text; OCR PDF scan trên trình duyệt có xác nhận; phân hệ rà soát văn bản độc lập; chat Gemini; thư viện pháp lý tĩnh; bộ tài liệu kiến trúc đích.
+2. **Chưa chứng minh:** tích hợp dossier với engine thẩm định; áp dụng 89 tiêu chí BB2.6; sinh checklist pháp lý đúng loại hình/hoạt động; truy xuất căn cứ chính thức theo phiên bản; phân tích liên kết SKU–công đoạn–lô; phép tính/cân đối vật chất; provenance đầy đủ đến trang/vùng nguồn; kết quả tiêu chí có human review; chạy 10 SIM-TEST.
+3. **Chưa được phép suy ra:** hệ thống đã có năng lực thẩm định thực chất chỉ vì có màn hình “Thẩm định hồ sơ”, bảng attp_* hoặc tài liệu kiến trúc chi tiết.
+4. **Không thay đổi kỹ thuật:** lượt kiểm kê chỉ đọc; không chạy test, không kết nối Supabase, không sửa code/schema/RLS/secrets/Vercel/Production.
+
+Bản bổ sung này đính chính phạm vi báo cáo ban đầu và là phần không tách rời của báo cáo.
