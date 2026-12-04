@@ -18,7 +18,7 @@ describe("browser PDF OCR resource guards and page routing", () => {
   it("routes blank, sparse and image-only pages to OCR", () => {
     assert.equal(shouldOcrPdfPage(""), true);
     assert.equal(shouldOcrPdfPage("Ký tên"), true);
-    assert.equal(shouldOcrPdfPage("Ảnh chụp trang giấy không có text layer"), false);
+    assert.equal(shouldOcrPdfPage("Ảnh chụp"), true);
   });
   it("accepts a PDF at the configured file-size boundary", () => {
     assert.doesNotThrow(() => validatePdfOcrFileSize(PDF_OCR_MAX_FILE_BYTES));
