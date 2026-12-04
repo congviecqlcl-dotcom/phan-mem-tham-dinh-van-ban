@@ -8,13 +8,15 @@
 
 ## 1. Kết luận thiết kế
 
-**Chưa đủ điều kiện để viết chính sách RLS phân quyền theo hồ sơ một cách an toàn.** Cơ sở dữ liệu hiện có bảng vai trò và người dùng hoạt động, nhưng chưa phát hiện bảng phân công hồ sơ/case cho công chức hoặc phạm vi đơn vị/phòng ban.
+**Đã đủ căn cứ để xác định mục tiêu RLS V1 theo mô hình một công chức sở hữu hồ sơ; chưa đủ căn cứ để áp dụng thay đổi runtime.** Tài liệu phạm vi V1 loại trừ quản lý phân công nhiều cấp/phòng ban, do đó không cần bảng assignment trong V1.
 
-Nếu chỉ dựa vào vai trò:
-- Công chức chỉ nhìn thấy hồ sơ do chính mình tạo theo policy hiện tại; chưa có cơ chế để nhìn hồ sơ được lãnh đạo giao.
-- Lãnh đạo và quản trị đang có khả năng xem/sửa hồ sơ ATTP do người khác tạo theo policy trên `attp_dossiers`; phạm vi chưa được giới hạn theo đơn vị hoặc quyết định phân công.
-- Các bảng nghiệp vụ đánh giá như `assessment_runs`, `case_versions`, `traceability_links`, `storage_factor_assessments`, `lot_balance_assessments`, `chain_gate_assessments` đang dùng policy SELECT dựa chủ yếu vào việc có một trong ba vai trò, không kiểm tra hồ sơ/case được giao.
-- Vì vậy, **không được triển khai policy mới theo kiểu “có vai trò là xem được tất cả”**. Cần hoàn thiện mô hình phân công và xác định ranh giới giữa hai mô hình dữ liệu `attp_dossiers` và `cases/case_versions` trước.
+Rủi ro hiện tại:
+- Policy `attp_dossiers` cho creator active tiếp tục truy cập dù mất role `CONG_CHUC`.
+- Policy `attp_dossiers` cho `LANH_DAO`/`QUAN_TRI` xem và cập nhật hồ sơ của người khác; rộng hơn phạm vi V1.
+- Các bảng `cases/assessment_*` có 59 policy phụ thuộc helper nhưng không có route/UI V2 trực tiếp; giữ ngoài quyền client V1.
+- Child/Storage phải cùng tuân theo quyền chủ hồ sơ, không mở rộng chỉ theo role hoặc `owner_id`.
+
+**Mục tiêu:** active `CONG_CHUC` chỉ xử lý dossier do mình tạo; `LANH_DAO`/`QUAN_TRI` không mặc nhiên đọc nội dung; không tạo assignment table. Đây là thiết kế mục tiêu, chưa phải cấu hình đã áp dụng.
 
 ## 2. Hiện trạng đã xác minh từ catalog
 
@@ -32,14 +34,14 @@ Nếu chỉ dựa vào vai trò:
 - `id`, `code`, `facility_name`, `address`, `facility_type`, `procedure`, `status`
 - `created_by`, `created_at`, `updated_at`
 
-Chưa thấy trường `assigned_to`, `assigned_by`, `assigned_at`, `department_id`, `unit_id` hoặc bảng phân công riêng.
+Chưa thấy trường `assigned_to`, `assigned_by`, `assigned_at`, `department_id`, `unit_id` hoặc bảng phân công riêng. Đây phù hợp phạm vi V1 đã khóa; `created_by` là chủ hồ sơ, không bổ sung assignment table.
 
 Các bảng con:
 - `attp_dossier_documents`: có `dossier_id`, `created_by`, thông tin file/OCR.
 - `attp_dossier_checklist_items`: có `dossier_id`, `created_by`.
 - `attp_dossier_document_links`: có `dossier_id`, `checklist_item_id`, `document_id`, `created_by`.
 
-Các policy SELECT của bảng con kiểm tra sự tồn tại của hồ sơ cha. Vì policy trên hồ sơ cha tiếp tục giới hạn theo người tạo hoặc vai trò lãnh đạo/quản trị, quyền trên bảng con hiện phụ thuộc vào phạm vi đọc của hồ sơ cha. Tuy nhiên, INSERT/UPDATE/DELETE của các bảng con cần được rà soát lại sau khi chốt mô hình phân công; không coi điều kiện “có hồ sơ cha” là bằng chứng đã kiểm tra đầy đủ vai trò, trạng thái và người được giao.
+Các policy SELECT của bảng con kiểm tra sự tồn tại của hồ sơ cha. Vì policy trên hồ sơ cha hiện cho phép creator hoặc LANH_DAO/QUAN_TRI, quyền bảng con đang rộng theo parent visibility. Mục tiêu V1 là parent do cùng `auth.uid()` tạo, tài khoản active và còn role `CONG_CHUC`; child phải kế thừa đủ điều kiện đó. Không cần assignment.
 
 Policy hiện tại trên `attp_dossiers`:
 - SELECT: người dùng đang hoạt động và (là người tạo **hoặc** có vai trò `LANH_DAO`/`QUAN_TRI`).
@@ -62,7 +64,7 @@ Catalog các bảng không cho thấy bảng tên hoặc cột rõ ràng về ph
 
 `attp_dossiers` và `cases/case_versions` là hai chuỗi dữ liệu riêng, không thấy khóa ngoại nối trực tiếp trong các quan hệ được kiểm tra. Không được tự giả định một `attp_dossier` tương ứng duy nhất với một `case`, hoặc lấy `created_by` của bảng này để suy ra quyền trên bảng kia.
 
-Đây là điểm phải giải quyết trong thiết kế dữ liệu trước khi áp dụng RLS thống nhất.
+Đây không phải blocker của CRUD V1 hiện tại vì V2 chưa dùng `cases/assessment_*`; giữ hai mô hình tách biệt và không cấp quyền client cho nhóm assessment cho đến khi có workflow tích hợp được phê duyệt.
 
 ## 3. Mô hình quyền nghiệp vụ mục tiêu cho V1 — khóa theo phạm vi sản phẩm
 
@@ -297,7 +299,7 @@ Các bảng: `activity_contexts`, `assessment_dimensions`, `assessment_questions
 
 ### 13.3. Hệ quả đối với mô hình phân quyền
 
-- Lỗi EXECUTE helper chặn 59 policy, nhưng không trực tiếp chặn nhóm CRUD `attp_*` đang dùng điều kiện trực tiếp.
-- Khi khắc phục helper, không được coi là hoàn thiện phân quyền: 57 policy đọc vẫn chưa giới hạn theo assignment/case scope.
-- Creator branch trên `attp_dossiers` cần ràng buộc với role hiện hành; nếu không, user active bị thu hồi role vẫn giữ quyền đọc/cập nhật hồ sơ do mình tạo.
+- Lỗi EXECUTE helper không trực tiếp chặn CRUD `attp_*`; 59 policy helper thuộc nhóm assessment/legacy chưa được V2 sử dụng trực tiếp.
+- Không cần thêm assignment scope cho 57 bảng legacy trong V1; giữ chúng ngoài GRANT authenticated.
+- Creator branch trên `attp_dossiers` phải ràng buộc role `CONG_CHUC` hiện hành; nếu không, user active bị thu hồi role vẫn giữ quyền.
 - Không FORCE RLS trên 64 bảng; kiểm thử phải dùng đúng role authenticated/JWT và không dùng owner/service_role.
