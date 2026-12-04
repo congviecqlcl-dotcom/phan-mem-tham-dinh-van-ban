@@ -1386,3 +1386,38 @@ Kết luận:
 4. Đối chiếu chi tiết các quyền từng đối tượng và default ACL với luồng V2; xây dựng test cho draft 01/02 trên môi trường cô lập.
 5. Xây dựng bộ test Auth/session (refresh token, logout revoke, recovery link), API, Storage, RLS và audit.
 6. Chỉ khi có đủ kết quả mới trình phương án can thiệp code/database. Không thực thi thay đổi runtime trong giai đoạn này.
+
+
+---
+
+## 22.14. Kiểm tra và thiết kế audit trail — 04/12/2026
+
+Đã kiểm tra thư mục `docs/security`, `docs/product`, các mã nguồn V2 liên quan và catalog Supabase DEV. Không tìm thấy tài liệu thiết kế audit trail hệ thống độc lập; `ATTP-V1-cross-template-audit-report.md` là báo cáo audit mẫu biểu, không phải audit log phần mềm.
+
+Không tạo tài liệu trùng. Đã bổ sung thiết kế audit trail review-only vào `docs/security/ATTP-database-hardening-review.md` và cập nhật trạng thái trong `ATTP-application-auth-integration-review.md`.
+
+### Bằng chứng hiện trạng
+- `audit_events` chỉ có `id/entity_type/entity_id/action/detail/created_at`; thiếu actor, role snapshot, request ID, reason và version reference chuyên biệt.
+- Chỉ có policy SELECT cho LANH_DAO/QUAN_TRI qua helper; không có policy INSERT/UPDATE/DELETE authenticated.
+- Không có trigger trên schema public theo truy vấn catalog.
+- DEV có 10 audit rows, từ 07/10/2026; không chứng minh mức bao phủ thao tác.
+- Mã V2 đã kiểm tra chưa thấy đường ghi audit event cho CRUD hồ sơ/tài liệu, liên kết, OCR, thẩm định, báo cáo hoặc quản trị.
+
+### Thiết kế đã bổ sung
+- Danh mục sự kiện theo tài khoản/quyền, hồ sơ, phân công, tài liệu/OCR, checklist/liên kết, thẩm định, kết quả, báo cáo và truy cập nhạy cảm.
+- Mô hình actor, role snapshot, request/correlation ID, source, outcome, reason, object/version.
+- Kết hợp database trigger cho DML và backend event cho hành động không phải DML.
+- Không cho client UPDATE/DELETE audit; không cấp INSERT rộng; actor phải lấy từ JWT/backend đã xác minh.
+- Quy tắc redact dữ liệu nhạy cảm và 14 ca kiểm thử audit.
+
+### Trạng thái
+- Thiết kế audit trail đã có trong tài liệu hiện hữu, nhưng chưa triển khai và chưa nghiệm thu.
+- Đây là blocker trước khi đưa hồ sơ thật vào quy trình có yêu cầu truy xuất trách nhiệm.
+- Không thay đổi schema, quyền, policy, code hoặc cấu hình.
+
+### Nhiệm vụ tiếp theo
+1. Hoàn thiện bảng đối chiếu từng policy RLS với bảng, API, role, assignment và test case.
+2. Chốt các quyết định nghiệp vụ audit còn mở (sự kiện bắt buộc, quyền xem, retention, đọc/tải/xuất, actor system).
+3. Rà soát 24 FK và 50 unused indexes theo workload/EXPLAIN, không tự thêm/xóa.
+4. Hoàn thiện test plan cho SQL drafts 01/02 trên môi trường cô lập; không thực thi tại DEV/Production.
+5. Sau khi hoàn tất ma trận và test plan, lập phương án sửa code/database riêng có rollback và xin HUMAN-GATE.
