@@ -98,3 +98,6 @@ React 19, TypeScript, Vite 6, Tailwind CSS v4; Node.js/Express; Supabase/Postgre
 - Đây là ma trận vòng 1, chưa được chuyên gia phê duyệt; phương pháp theo nhóm là phân loại sơ bộ, không thay thế SOP cụ thể từng tiêu chí. Các căn cứ kỹ thuật theo sản phẩm muối còn điểm chưa khóa; không tự cấu hình ngưỡng.
 - Runtime status: chưa thấy tích hợp mã BB26 trong cây V2 đã kiểm kê; test status: chưa có bằng chứng chạy BB2.6/10 SIM-TEST.
 - Bước tiếp theo: rà soát từng dòng về điều kiện áp dụng, phân biệt hồ sơ và hiện trường, bổ sung dữ liệu/bằng chứng/rule/test oracle và người xác nhận; giữ DEC gate.
+## 2026-12-04 — BB2.6 ma trận điều kiện áp dụng và phương pháp xác minh
+Đã tạo `docs/governance/BB2.6-APPLICABILITY-AND-VERIFICATION-METHOD-MATRIX-DRAFT.md` trên nhánh `project-governance/master-record`. Tài liệu bao phủ 89/89 tiêu chí, 6 nhóm (18/13/13/17/15/13), đối chiếu từng mã với crosswalk nguồn và bổ sung điều kiện áp dụng, bằng chứng/phương pháp xác minh sơ bộ, giới hạn AI và Human-gate. Blob SHA sau khi fetch xác minh: `2a5f9b963d75245daf11ab8a2675337e8f9c334a`. Đây là dự thảo nghiệp vụ, chưa khóa pháp lý, chưa được dùng làm cấu hình Rule Engine; không có thay đổi runtime/DB/Production.
+
