@@ -153,3 +153,87 @@ Trong khi đó routine ACL không cấp EXECUTE cho authenticated. Đây là mis
 
 Các RPC `propose_storage_factor_result`, `approve_storage_factor_transition`, `apply_approved_storage_factor_transition` có EXECUTE cho authenticated nhưng các bảng đích chưa có policy ghi. Hai RPC `refresh_*` có EXECUTE cho anon/authenticated trong khi bảng đích chỉ có SELECT policy; không mở quyền ghi trước khi chốt scope.
 
+
+
+## 10. Đánh giá test harness hiện có và kế hoạch kiểm thử tích hợp JWT
+
+### 10.1. Test hiện có trong nhánh V2
+
+Thư mục `tests/` hiện có:
+- `tests/auth.test.ts`
+- `tests/audit-fallback.test.ts`
+- `tests/browser-pdf-ocr-limits.test.ts`
+- `tests/chat-fallback.test.ts`
+
+`tests/auth.test.ts` kiểm thử unit middleware `requireAppRole` bằng mock `globalThis.fetch`, gồm:
+- thiếu Bearer token → 401;
+- thiếu cấu hình Supabase → 503;
+- tài khoản inactive → 403;
+- không có role được phép → 403;
+- active + role hợp lệ → gọi next;
+- lỗi tra cứu role → 503.
+
+CI `.github/workflows/quality.yml` chạy TypeScript check, unit tests và production build.
+
+### 10.2. Những gì test hiện có KHÔNG chứng minh
+
+- Không gọi Supabase Auth thật để xác minh JWT.
+- Không chạy PostgREST bằng JWT authenticated thật.
+- Không kiểm tra GRANT/RLS thực tế trên từng bảng.
+- Không kiểm tra Storage SELECT/INSERT.
+- Không kiểm tra role bị thu hồi sau khi session đã tạo.
+- Không kiểm tra route QUAN_TRI-only bằng token thật.
+- Không kiểm tra audit trigger/event.
+- Không kiểm tra session refresh/logout revoke hoặc recovery end-to-end.
+
+Do đó, test middleware mock là cần thiết nhưng **không thay thế integration/security test**.
+
+### 10.3. Bộ test tích hợp đề xuất — môi trường cô lập
+
+Không chạy trên DEV đang có dữ liệu dự án hoặc Production. Cần một Supabase test project/branch riêng, tài khoản giả lập, hồ sơ giả lập, bucket test và dữ liệu không chứa thông tin thật.
+
+| Nhóm | Tình huống | Kết quả mong đợi |
+|---|---|---|
+| AUTH | Không token / token sai / token hết hạn | 401; không vào route |
+| AUTH | Supabase Auth/DB tạm lỗi | 503; fail-closed |
+| AUTH | Account inactive | 403 |
+| AUTH | Không role / role lạ / role bị thu hồi | 403 hoặc mất quyền ngay theo thiết kế |
+| AUTH | CONG_CHUC, LANH_DAO, QUAN_TRI | Chỉ vào đúng route cho phép |
+| API | Công chức gọi `/api/admin/users` | 403 |
+| API | Công chức gọi parse/audit/chat | Chỉ được xử lý theo quyền và giới hạn tài nguyên |
+| API | Giả mạo user_id/role/dossier ID trong payload | Không thay đổi actor/scope đã xác minh |
+| RLS | Chủ hồ sơ SELECT/INSERT/UPDATE | Chỉ đúng thao tác được phê duyệt |
+| RLS | Người tạo bị thu hồi role nhưng còn active | Không còn quyền nếu chính sách mục tiêu yêu cầu role hợp lệ |
+| RLS | Công chức khác đọc/sửa hồ sơ không được giao | Không trả dòng/403 |
+| RLS | Lãnh đạo ngoài phạm vi đơn vị | Không trả dòng/403 |
+| RLS | Quản trị kỹ thuật truy cập nội dung nghiệp vụ | Chỉ khi có quyền nghiệp vụ riêng |
+| CHILD | Gắn checklist của dossier A với document dossier B | FK/RLS từ chối |
+| STORAGE | Đọc object của hồ sơ ngoài phạm vi | 403/404 |
+| STORAGE | Upload vào hồ sơ người khác | Từ chối nếu chưa được giao quyền upload |
+| STORAGE | MIME sai, file quá dung lượng, path giả mạo | Từ chối |
+| RPC | Helper với user active/inactive/no role/role lạ | Boolean đúng; không lộ dữ liệu role |
+| RPC | Refresh/transition gọi bởi anon | Từ chối |
+| RPC | Đề xuất/phê duyệt/áp dụng sai vai trò hoặc sai trạng thái | Từ chối |
+| AUDIT | DML qua PostgREST trực tiếp | Trigger ghi đúng actor và đối tượng |
+| AUDIT | Client giả actor/role, sửa/xóa audit | Actor bị bỏ qua; update/delete bị từ chối |
+| SESSION | Access token hết hạn, refresh token hợp lệ | Refresh hoặc đăng nhập lại theo thiết kế |
+| SESSION | Logout | Xóa local session và xử lý refresh token theo chính sách |
+| RECOVERY | Link mở ở browser khác, link hết hạn/đã dùng | Xử lý đúng và không tạo session giả |
+
+### 10.4. Điều kiện chuẩn bị test
+
+1. Tạo test project riêng, không dùng DEV hiện tại.
+2. Tạo tối thiểu các tài khoản giả lập: active công chức; active lãnh đạo; active quản trị; inactive; không role; role đã bị thu hồi; hai công chức khác nhau.
+3. Tạo hồ sơ A/B, phân công A/B, document và checklist giả lập; tạo một hồ sơ không được giao.
+4. Lấy JWT từ Supabase Auth thật cho các tài khoản test; không tự ký JWT giả để kết luận RLS.
+5. Chạy test qua PostgREST/Storage/API bằng đúng JWT, lưu request/response, timestamp, test ID và kết quả.
+6. Không dùng service_role để kiểm thử RLS; chỉ dùng nó trong bước fixture setup/cleanup có kiểm soát, không đưa key vào log.
+7. Dữ liệu fixture phải có namespace/prefix test và có kịch bản cleanup đã được kiểm tra.
+
+### 10.5. Cổng nghiệm thu
+
+- Mọi ca positive và negative đều có kết quả, log và người thực hiện.
+- Không có ca quyền chéo hồ sơ thành công ngoài phạm vi.
+- Không có test nào dựa trên SQL Editor/service_role để tuyên bố RLS đạt.
+- Các lỗi helper, policy, Storage và audit được kiểm thử trực tiếp sau thay đổi trên môi trường cô lập.
+- Chỉ lập phương án triển khai DEV sau khi test pass và có rollback; triển khai DEV vẫn cần phê duyệt riêng.
