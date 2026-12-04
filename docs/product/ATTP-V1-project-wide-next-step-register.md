@@ -1541,3 +1541,40 @@ Không tạo tài liệu trùng. Đã bổ sung thiết kế audit trail review-
 - CI và Preview cho tài liệu review đã READY.
 - Điều này chỉ chứng minh build/deploy Preview thành công; không chứng minh quyền Auth/RLS/Storage, test nghiệp vụ hay audit trail đã đạt.
 - Không thay đổi domain, environment variables, project settings hoặc Production.
+
+
+---
+
+## 22.19. Điều chỉnh mô hình phân quyền theo đúng phạm vi V1 — 04/12/2026
+
+Đối chiếu lại tài liệu sản phẩm cho thấy quản lý phân công nhiều cấp/phòng ban đã được xác định **ngoài phạm vi V1.0**. Vì vậy, các đề xuất trước đây về `attp_dossier_assignments`, `case_assignments`, đơn vị nhiều tầng và workflow lãnh đạo duyệt nhiều cấp được chuyển thành FUTURE, không triển khai trong V1.
+
+Đã cập nhật:
+- `ATTP-rls-role-design.md`: thay mô hình assignment bằng quyền sở hữu dossier theo `created_by`, yêu cầu active + role CONG_CHUC; cập nhật RLS test cases và quy trình triển khai.
+- `ATTP-database-hardening-review.md`: phân biệt helper mismatch trên bảng legacy với CRUD V2 hiện tại; bổ sung rủi ro leader/admin access rộng.
+- `ATTP-application-auth-integration-review.md`: chốt target role V1 và route scope.
+
+### Mô hình quyền mục tiêu đề xuất
+- CONG_CHUC active: tạo/đọc/xử lý hồ sơ của chính mình.
+- LANH_DAO: không mặc nhiên xem/sửa hồ sơ V1; chỉ mở nếu có quyết định review riêng.
+- QUAN_TRI: quản trị kỹ thuật/tài khoản; không mặc nhiên xem hồ sơ.
+- Không có bảng phân công nhiều cấp trong V1.
+- Các bảng cases/assessment/finding/audit chưa có route/UI V2; giữ ngoài quyền authenticated cho tới khi workflow được phê duyệt.
+
+### Phát hiện cần xử lý
+- RLS hiện cho creator active giữ quyền dù mất role CONG_CHUC.
+- RLS hiện cho LANH_DAO/QUAN_TRI đọc/cập nhật toàn bộ dossier.
+- API parse/audit/batch/chat hiện cho phép cả ba role.
+- Storage cần bảo đảm object không tồn tại ngoài vòng đời dossier.
+- Audit trail chưa được triển khai.
+
+### Trạng thái
+- Đã chỉnh tài liệu mục tiêu và test plan; chưa sửa policy/API.
+- Không tạo bảng assignment, không thay đổi schema.
+- Quyết định cuối cùng về quyền lãnh đạo xem hồ sơ vẫn cần chủ nghiệp vụ xác nhận; mặc định an toàn là từ chối cho đến khi có yêu cầu rõ ràng.
+
+### Nhiệm vụ tiếp theo
+1. Hoàn thiện ma trận V1 role × API × dossier owner × Storage.
+2. Chuẩn bị test fixture cho công chức A/B, lãnh đạo, quản trị, inactive và revoked-role.
+3. Đối chiếu quyền Vercel preview/test với target role; không thay đổi cấu hình.
+4. Chốt expected results trước khi lập phương án policy/API.
