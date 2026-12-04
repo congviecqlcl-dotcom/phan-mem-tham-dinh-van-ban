@@ -160,3 +160,115 @@ Remaining blockers before any application:
 4. Test default ACL behavior for newly created table, view, function and sequence in an isolated database branch; verify explicit grants required by Auth hooks and application RPC.
 5. Reconcile function-level EXECUTE with the global default revoke from PUBLIC. Every future RPC/RLS helper/trigger function must receive explicit, reviewed grants.
 6. The drafts remain review-only and must not be executed against DEV or Production without a separate test environment, rollback plan and explicit approval.
+
+
+## 8. Thiết kế kiểm soát audit trail nghiệp vụ — review-only
+
+### 8.1. Hiện trạng đã xác minh
+
+Catalog DEV ngày 04/12/2026:
+- `audit_events` có 6 cột: `id bigint`, `entity_type text`, `entity_id uuid nullable`, `action text`, `detail jsonb`, `created_at timestamptz`.
+- Không có cột actor chuyên biệt, role snapshot, request/correlation ID, reason chuyên biệt hoặc version reference chuyên biệt.
+- Policy duy nhất trên `audit_events` là SELECT cho authenticated với điều kiện `has_app_role(['LANH_DAO','QUAN_TRI'])`.
+- Không có policy INSERT/UPDATE/DELETE cho authenticated.
+- Truy vấn `information_schema.triggers` không trả trigger nào trên schema `public`; do đó không có trigger audit tự động cho bảng nghiệp vụ public.
+- DEV hiện có 10 dòng audit, từ 07/10/2026; số dòng này không chứng minh audit bao phủ các thao tác V2.
+- Các mã V2 đã đọc (`server.ts`, `AttpDossierReview.tsx`, `DocumentAuditor.tsx`, `App.tsx`, `AdminUsers.tsx`, `ChatAssistant.tsx`) chưa cho thấy luồng ghi `audit_events` cho CRUD hồ sơ, tài liệu, liên kết, OCR, thẩm định, báo cáo hoặc quản trị tài khoản.
+
+**Kết luận:** hiện có bảng nhật ký ở mức khung dữ liệu, nhưng chưa có bằng chứng về audit trail nghiệp vụ có actor, phạm vi, nguyên nhân, dữ liệu trước/sau và bao phủ đầy đủ. Đây là khoảng trống nghiệm thu.
+
+### 8.2. Mục tiêu audit
+
+Audit phải trả lời được tối thiểu:
+1. Ai thực hiện (user ID đã xác thực, vai trò tại thời điểm, đơn vị/phạm vi nếu áp dụng)?
+2. Thực hiện hành động gì, lên hồ sơ/tài liệu/phiên bản/đối tượng nào?
+3. Khi nào, qua API/UI/RPC/trigger nào, trong request/correlation nào?
+4. Vì sao (lý do bắt buộc đối với thay đổi trạng thái, quyết định, gán/thu hồi phân công)?
+5. Kết quả thao tác thành công/thất bại; nếu thay đổi dữ liệu, trường nào thay đổi?
+6. Căn cứ/bằng chứng/phiên bản nào liên quan đến quyết định?
+
+### 8.3. Phạm vi sự kiện tối thiểu
+
+| Nhóm | Sự kiện cần ghi |
+|---|---|
+| Tài khoản và quyền | Tạo/kích hoạt/khóa tài khoản; cấp/thu hồi role; đổi thông tin phân quyền |
+| Hồ sơ | Tạo, cập nhật trạng thái, tiếp nhận, chuyển xử lý, đóng/hủy/lưu trữ |
+| Phân công | Giao, nhận, chuyển, phối hợp, thu hồi, hoàn tất phân công |
+| Tài liệu | Upload, parse/OCR, xác nhận OCR, thay phiên bản, soft-remove, tải/xuất tài liệu |
+| Checklist và liên kết | Thêm/sửa mục; gắn/bỏ liên kết document-checklist; ghi lý do thay đổi |
+| Thẩm định | Tạo phiên bản đánh giá; chạy/hoàn tất/hủy lượt; ghi phát hiện; liên kết/duyệt chứng cứ |
+| Kết quả | Đề xuất, yêu cầu bổ sung, phê duyệt, trả lại, áp dụng kết quả; người đề xuất/người duyệt |
+| Báo cáo | Tạo, xem trước, xuất, tải báo cáo; mã phiên bản và phạm vi dữ liệu |
+| Truy cập nhạy cảm | Từ chối truy cập, truy cập hồ sơ ngoài phạm vi, lỗi phân quyền; log bảo mật ở mức không lộ nội dung nhạy cảm |
+
+Không cần ghi lại toàn bộ nội dung tài liệu hoặc mọi thao tác giao diện không có ý nghĩa nghiệp vụ. Tránh ghi mật khẩu, access/refresh token, API key, nội dung hồ sơ nhạy cảm đầy đủ hoặc dữ liệu cá nhân không cần thiết.
+
+### 8.4. Mô hình dữ liệu mục tiêu (chưa phải migration)
+
+Có thể giữ `audit_events` làm bảng trung tâm và mở rộng theo hướng:
+- `actor_user_id`: UUID người thao tác; lấy từ `auth.uid()` hoặc identity đã xác minh ở backend, không nhận từ body.
+- `actor_type`: USER/SYSTEM/SERVICE.
+- `actor_role_snapshot`: tập role tại thời điểm thao tác, không suy diễn từ role hiện tại khi xem lịch sử.
+- `actor_unit_snapshot` hoặc mã phạm vi đã được xác minh, nếu nghiệp vụ cần phân quyền theo đơn vị.
+- `entity_type`, `entity_id`: đối tượng bị tác động.
+- `action`: mã hành động ổn định, có danh mục.
+- `reason`: lý do; bắt buộc với quyết định, chuyển trạng thái, thu hồi/giao phân công và sửa/xóa liên kết.
+- `request_id`/`correlation_id`: liên kết các bước frontend/API/DB/AI trong một giao dịch nghiệp vụ.
+- `source`: UI/API/RPC/DB_TRIGGER/SYSTEM.
+- `outcome`: SUCCESS/REJECTED/FAILED, phân biệt lỗi xác thực với lỗi nghiệp vụ.
+- `detail`: JSON có cấu trúc, chỉ lưu danh sách trường thay đổi hoặc before/after đã allowlist và redact; không lưu nguyên văn toàn bộ hồ sơ.
+- `case_version_id`/mã phiên bản liên quan nếu sự kiện thuộc một phiên bản thẩm định cụ thể.
+- `created_at`: do database ghi, không nhận timestamp client làm thời điểm tin cậy.
+
+Quyết định có FK tới `auth.users` hay lưu actor UUID độc lập cần đánh giá vòng đời tài khoản và yêu cầu lưu trữ lịch sử. Không xóa actor snapshot khi tài khoản bị khóa hoặc thay đổi role.
+
+### 8.5. Kiến trúc ghi audit
+
+Ưu tiên kết hợp hai lớp, không chỉ dựa vào frontend:
+1. **Database trigger** cho INSERT/UPDATE/DELETE/soft-delete trên các bảng nghiệp vụ có lưu dữ liệu. Trigger ghi audit cùng transaction với thay đổi; nếu ghi audit bắt buộc thất bại thì transaction nghiệp vụ phải rollback, trừ ngoại lệ được chủ nghiệp vụ phê duyệt.
+2. **Backend event** cho hành động không tương ứng trực tiếp với DML, như OCR bắt đầu/hoàn tất/xác nhận, AI audit, tải/xuất báo cáo, từ chối truy cập và thao tác qua dịch vụ ngoài. Backend phải lấy actor từ `requireAppRole`, không tin user ID/role gửi từ client.
+3. Nếu dùng SECURITY DEFINER/RPC để ghi, phải schema-qualify đối tượng, `search_path=''`, kiểm tra `auth.uid()`/actor, kiểm soát EXECUTE và không cho client truyền actor tùy ý.
+4. Với direct Supabase REST của `AttpDossierReview`, trigger DB là lớp bắt buộc để không bỏ sót thao tác không đi qua Express.
+5. Thiết lập request/correlation ID xuyên suốt frontend → Express → Supabase/AI; không dùng một ID client tự khai báo làm bằng chứng danh tính.
+6. Phân biệt audit nghiệp vụ bền vững với log vận hành/monitoring. Log vận hành không thay thế audit event.
+
+### 8.6. Tính bất biến và quyền
+
+- Client không có UPDATE/DELETE trên audit events; không có chức năng xóa lịch sử từ UI.
+- INSERT chỉ qua trigger hoặc RPC/backend được kiểm soát; không cấp INSERT rộng cho mọi authenticated.
+- SELECT chỉ cho chủ thể có nhiệm vụ kiểm tra/audit theo phạm vi được duyệt; không mặc nhiên cho toàn bộ LANH_DAO/QUAN_TRI xem mọi dữ liệu.
+- Actor và role snapshot phải do DB/backend xác định từ phiên đã xác thực.
+- Ghi sự kiện thu hồi role/phân công trước hoặc cùng transaction với thay đổi quyền.
+- Có cơ chế sao lưu/retention, cảnh báo khi audit write thất bại và kiểm tra khoảng trống sự kiện.
+- Dữ liệu trước/sau phải giới hạn trường, redact PII, tránh lưu file gốc, OCR full text, token và secret.
+
+### 8.7. Bộ kiểm thử nghiệm thu audit
+
+| Mã | Kiểm thử | Tiêu chí |
+|---|---|---|
+| AUD-01 | Công chức tạo hồ sơ | Có event actor, role snapshot, object, request ID, timestamp |
+| AUD-02 | Cập nhật hồ sơ/tài liệu/checklist | Có action và diff trường allowlist |
+| AUD-03 | Upload, OCR và xác nhận OCR | Có sự kiện tách biệt, liên kết đúng dossier/document/version |
+| AUD-04 | Xóa liên kết document-checklist | Có sự kiện lưu cả quan hệ trước khi xóa và lý do |
+| AUD-05 | Tạo/hoàn tất lượt thẩm định | Có run/version/actor và trạng thái |
+| AUD-06 | Đề xuất và phê duyệt kết quả | Phân biệt người đề xuất/người duyệt; chống tự duyệt nếu quy trình yêu cầu |
+| AUD-07 | Thu hồi role/phân công | Lưu người thực hiện, đối tượng, thời điểm, lý do và hiệu lực |
+| AUD-08 | Gọi REST trực tiếp bỏ qua UI | Trigger vẫn ghi event; actor lấy từ JWT |
+| AUD-09 | Client giả mạo actor/role | Audit ghi đúng actor đã xác thực, bỏ qua dữ liệu giả |
+| AUD-10 | Người dùng thử sửa/xóa audit | Bị từ chối |
+| AUD-11 | Audit insert thất bại | Mutation quan trọng rollback hoặc theo ngoại lệ được phê duyệt |
+| AUD-12 | Lỗi/denied API, Storage | Có security event tối thiểu, không ghi token/nội dung nhạy cảm |
+| AUD-13 | Tài khoản bị khóa/thu hồi role | Không thể tạo event giả danh; lịch sử actor cũ vẫn giữ nguyên |
+| AUD-14 | Kiểm tra tính đầy đủ | Đối chiếu số thao tác DML với số event tương ứng theo khoảng thời gian |
+
+### 8.8. Quyết định còn mở
+
+Chưa thể tạo migration audit cuối cùng trước khi chốt:
+- Danh mục sự kiện bắt buộc theo SOP ATTP V1.
+- Những thao tác đọc/tải/xuất nào phải audit và cách ghi khi truy cập trực tiếp Storage.
+- Cách định danh actor SYSTEM/SERVICE và request ID xuyên suốt.
+- Mức chi tiết before/after, danh mục trường nhạy cảm phải redact.
+- Phạm vi người được đọc audit, retention và quy trình trích xuất phục vụ kiểm tra.
+- Cơ chế trigger/RPC phù hợp với luồng direct REST hiện tại và yêu cầu transaction.
+
+**Kết luận:** không cấp INSERT rộng vào `audit_events` để “làm cho có log”. Cần chốt event taxonomy, actor trust, trigger/backend write path và test bất biến trước khi thiết kế migration.
