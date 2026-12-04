@@ -272,3 +272,42 @@ Chưa thể tạo migration audit cuối cùng trước khi chốt:
 - Cơ chế trigger/RPC phù hợp với luồng direct REST hiện tại và yêu cầu transaction.
 
 **Kết luận:** không cấp INSERT rộng vào `audit_events` để “làm cho có log”. Cần chốt event taxonomy, actor trust, trigger/backend write path và test bất biến trước khi thiết kế migration.
+
+## 9. Hoàn tất phân loại policy RLS và FK theo workload — 04/12/2026
+
+### 9.1. Phân loại đầy đủ 73 policy public
+
+Catalog hiện tại:
+- 64 SELECT, 5 INSERT, 3 UPDATE, 1 DELETE = 73 policy.
+- 57 policy SELECT gọi `has_app_role(['CONG_CHUC','LANH_DAO','QUAN_TRI'])`.
+- 1 policy SELECT trên `audit_events` gọi helper với `['LANH_DAO','QUAN_TRI']`.
+- 1 policy INSERT trên `finding_support_links` gọi helper với ba role và kiểm tra trạng thái `NEEDS_REVIEW`, `reviewed_at IS NULL`, scope/limitation không rỗng, có ít nhất một nguồn và kiểm tra liên kết cùng case_version giữa finding với evidence/claim/supported_fact.
+- 6 policy SELECT không dùng helper: `app_users`, `user_roles`, và SELECT của 4 bảng `attp_*` (documents, checklist, links, dossiers).
+- Các policy write còn lại thuộc `attp_dossiers`, `attp_dossier_documents`, `attp_dossier_checklist_items`, `attp_dossier_document_links`.
+
+58 bảng dùng helper SELECT:
+`activity_contexts`, `assessment_dimensions`, `assessment_questions`, `assessment_rule_runs`, `assessment_runs`, `audit_events`, `batches`, `canonical_entities`, `case_versions`, `cases`, `chain_gate_assessments`, `claim_evidence_links`, `claims`, `commercial_transactions`, `dimension_factors`, `document_fact_comparisons`, `dossier_gate_results`, `entity_names`, `entity_relations`, `entity_resolution_candidates`, `event_resource_usages`, `events`, `evidence_items`, `finding_support_link_review_events`, `finding_support_links`, `findings`, `knowledge_sources`, `legal_documents`, `legal_requirements`, `locations`, `lot_balance_assessments`, `method_data_requirements`, `method_versions`, `methods`, `observations`, `pesticide_registrations`, `products`, `reference_applicability_assessments`, `reference_datasets`, `reference_factor_checks`, `reference_observations`, `resources`, `rule_inputs`, `rule_run_inputs`, `rule_versions`, `rules`, `storage_design_assessments`, `storage_factor_assessments`, `storage_factor_evidence_reviews`, `storage_factor_review_decisions`, `storage_factor_review_transition_log`, `subjects`, `supply_relationships`, `supported_facts`, `temporal_checks`, `traceability_consistency_checks`, `traceability_links`, `transaction_consistency_results`.
+
+**Phân tích rủi ro:** 57 policy đọc cho phép mọi tài khoản authenticated có một trong ba role xem các dòng của các bảng tương ứng; chúng không lọc theo dossier assignment/case scope. Đây là quyền đọc theo role, không phải phân công. Vì helper không được EXECUTE bởi authenticated, các policy đó hiện có lỗi tương thích. Không cấp EXECUTE trước khi xác định những bảng nào thuộc V1 và thiết kế assignment/scope.
+
+### 9.2. 64/64 bảng có RLS nhưng không FORCE RLS
+
+- 64 bảng public đều bật RLS.
+- Không có bảng public nào trong kết quả có `FORCE ROW LEVEL SECURITY`.
+- Chủ sở hữu bảng và role có đặc quyền cao có thể bypass RLS theo semantics PostgreSQL; vì vậy không dùng SQL Editor/service_role để thay thế test JWT.
+
+### 9.3. FK thiếu index — đánh giá workload
+
+- 98 FK public; 74 có index hợp lệ/ready với đúng leading key sequence; 24 chưa có.
+- `pg_stat_database.stats_reset` là 02/10/2026 18:01 UTC; thống kê hoạt động tích lũy từ thời điểm này.
+- Các bảng thuộc 24 FK hiện có ước lượng `n_live_tup` từ 0 đến 9; kích thước bảng khoảng 16–80 kB trong snapshot.
+- Chưa có workload production, plan truy vấn hoặc khối lượng dữ liệu đủ lớn để chứng minh cần thêm index ngay.
+
+**Quyết định review:** không tạo index trong DEV ở bước này. Giữ 24 FK trong danh sách theo dõi; ưu tiên xem xét khi bảng tăng trưởng, có DELETE/UPDATE parent thường xuyên hoặc EXPLAIN cho thấy sequential scan/chi phí join đáng kể. Với FK ghép, index phải bắt đầu đúng thứ tự các cột FK; không thêm index đơn lẻ thay thế cho index ghép nếu truy vấn nghiệp vụ cần cả khóa ghép.
+
+### 9.4. Index chưa dùng
+
+- 50 index non-unique và 37 index unique có `idx_scan=0` trong snapshot.
+- Thống kê đã reset 02/10/2026, nhưng DEV vẫn có dữ liệu ít và workload không đại diện Production.
+- Không xóa index nào; đặc biệt không xóa PK/UNIQUE index để xử lý Advisor warning.
+- Chỉ xem xét index non-unique sau khi có workload đại diện, query plan, kích thước index, chi phí ghi và xác minh không phục vụ FK/constraint hoặc truy vấn định kỳ.
