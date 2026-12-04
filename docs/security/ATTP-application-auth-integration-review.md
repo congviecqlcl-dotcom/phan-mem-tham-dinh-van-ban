@@ -212,3 +212,12 @@ Các điểm này là nhận định rà soát tĩnh; chưa thực hiện reques
 - Các mã frontend/backend đã kiểm tra chưa thấy ghi `audit_events` cho hồ sơ, tài liệu, liên kết, OCR, kết quả thẩm định, báo cáo hoặc quản trị tài khoản.
 
 Tôi đã bổ sung thiết kế audit trail review-only trong `ATTP-database-hardening-review.md`, bao gồm event taxonomy, actor trust, trigger/backend event, nguyên tắc bất biến, redaction và 14 ca nghiệm thu. Không tạo tài liệu audit trùng lặp và không cấp quyền INSERT cho client.
+
+
+## 12. Test coverage hiện có và khoảng trống nghiệm thu
+
+Nhánh V2 có `tests/auth.test.ts` với 6 nhóm kiểm thử unit middleware dựa trên mock fetch: thiếu token, thiếu cấu hình, inactive, role không hợp lệ, active+role hợp lệ và lỗi tra cứu role. CI chạy TypeScript check, unit tests và production build.
+
+Chưa có test tích hợp dùng JWT Supabase thật, PostgREST/RLS, Storage, thu hồi role sau khi đăng nhập, route QUAN_TRI-only, audit trail hoặc session refresh/logout/recovery end-to-end. Các test unit hiện tại không chứng minh quyền truy cập dữ liệu thật.
+
+Bộ test tích hợp JWT và Storage đã được bổ sung vào `ATTP-rpc-rls-compatibility-matrix.md`; chỉ chạy trên Supabase test project cô lập với tài khoản/hồ sơ giả lập. Không dùng service_role để kết luận RLS đạt.
