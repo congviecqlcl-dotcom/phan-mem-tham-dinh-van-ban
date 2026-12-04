@@ -346,3 +346,10 @@ Mỗi dossier cần ít nhất một document, một checklist item, một docum
 - Kiểm thử recovery: token_hash, implicit recovery token, PKCE callback cùng trình duyệt, link hết hạn/đã dùng, browser khác và URL cleanup.
 
 Chưa sửa mã trong đợt rà soát này.
+
+
+## 18. Kết luận trạng thái tích hợp V2 so với mục tiêu V1
+
+V2 có Auth, middleware, CRUD dossier, Storage private và các API xử lý tài liệu. Tuy nhiên, quyền hiện tại rộng hơn phạm vi sản phẩm: ba role đều vào API xử lý hồ sơ; RLS dossier mở cho LANH_DAO/QUAN_TRI; creator active giữ quyền khi mất role; Storage read có nhánh owner_id. Session không refresh và logout không revoke. Audit trail chưa có đường ghi nghiệp vụ.
+
+Mục tiêu V1 là một CONG_CHUC active xử lý hồ sơ do mình tạo; không xây phân công nhiều cấp; LANH_DAO/QUAN_TRI không mặc nhiên xem nội dung. Ma trận chi tiết và thứ tự khắc phục đã được ghi trong `ATTP-database-hardening-review.md`. Chưa sửa runtime.
