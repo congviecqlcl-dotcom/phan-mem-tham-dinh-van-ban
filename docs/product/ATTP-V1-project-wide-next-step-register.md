@@ -1094,3 +1094,23 @@ Không được suy đoán SQL từ tên migration, không tạo migration giả
 - Chỉ thực hiện GitHub read và Supabase read-only metadata/schema inventory.
 - Không chạy SQL sửa đổi, không áp dụng migration, không sửa RLS/GRANT/function, không tạo user, không sửa dữ liệu, không thay đổi bucket, secret hoặc cấu hình Auth.
 - P1 vẫn mở cho đến khi có nguồn gốc SQL đủ tin cậy và bảng đối chiếu được kiểm tra.
+
+
+### 20.7. Mở rộng truy tìm nguồn migration — kết quả 04/12/2026
+
+Đã mở rộng tìm kiếm chỉ đọc ngoài cây HEAD:
+
+- Kiểm tra lịch sử GitHub theo các đường dẫn thông dụng `supabase/migrations`, `supabase`, `migrations`, `database/migrations`, `db/migrations`, `sql/migrations`: API lịch sử commit không trả về commit nào cho các đường dẫn này.
+- Tìm kiếm mã nguồn GitHub theo các dấu vết `attp_v1_world_model`, `CREATE TABLE public.attp_dossiers`, `supabase/migrations`, `record_finding_support_link_review`: không trả về kết quả mã nguồn trong repository.
+- Tìm trong Library các nội dung liên quan migration SQL, bản backup/export Supabase và version đầu tiên. Tìm thấy báo cáo kiểm toán 30/11/2026 và hồ sơ bảo toàn ATTP.1–ATTP.7; các tài liệu này xác nhận tình trạng thiếu migration source, nhưng không chứa 47 tệp SQL gốc hoặc gói backup database có thể đối chiếu.
+- Phân biệt rõ: tìm kiếm không tìm thấy trong các nguồn đã truy cập không chứng minh rằng không tồn tại bản sao ở máy cá nhân, máy của người triển khai, hệ thống lưu trữ khác hoặc lịch sử ngoài repository.
+
+**Kết luận truy tìm:** các nguồn hiện được kết nối (GitHub branches/commit history/code search, Supabase migration metadata/schema inventory và Library) chưa cung cấp SQL gốc. Không có cơ sở tiếp tục suy đoán hoặc dựng lại 47 migration.
+
+**Nguồn cần chủ dự án/người triển khai cung cấp để mở khóa P1:**
+1. Bản ZIP repository hoặc thư mục dự án tại máy đã chạy Supabase CLI, đặc biệt `supabase/migrations/`.
+2. Bản sao lưu thư mục migration từ máy/người tạo các migration, kèm lịch sử Git nếu có.
+3. Hồ sơ triển khai hoặc tệp SQL đã dùng khi tạo schema, function, policy, grant và trigger.
+4. Nếu chỉ còn database backup: bản backup/export đầy đủ kèm thông tin công cụ, thời điểm, project/ref và phạm vi; lưu ý backup schema hiện tại không tự thay thế lịch sử SQL của từng migration.
+
+Khi nhận được nguồn, trước hết kiểm tra danh sách tệp, checksum và version; không chạy SQL. Nếu không có nguồn, P1 chuyển thành phương án quản trị phục hồi riêng: chụp schema hiện trạng, lập baseline mới có ngày hiệu lực và nguồn xác minh, đánh dấu rõ đây là baseline phục hồi chứ không phải lịch sử 47 migration; chỉ thực hiện sau phê duyệt riêng của chủ dự án và quản trị DB.
