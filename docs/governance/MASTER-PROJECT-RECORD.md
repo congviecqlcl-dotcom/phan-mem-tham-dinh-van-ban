@@ -192,3 +192,11 @@ Mỗi lần cập nhật, thêm dòng mới nhất lên đầu bảng. Không x�
 Kết luận giới hạn: đặc tả có 89 tiêu chí, 18 SOP, 60 tình huống; 10 SIM-TEST vẫn NOT_RUN theo hồ sơ. Các tệp runtime V2 đã kiểm tra hiện thể hiện bộ rà soát văn bản tổng quát, chưa có bằng chứng tích hợp 89 tiêu chí BB2.6. Chưa thể kết luận toàn repository không có module khác; cần kiểm kê toàn cây mã nguồn.
 
 Không chạy test, không kết nối Supabase, không nạp dataset, không sửa code/API/schema/RLS/secrets/Vercel/Production. Các cổng DEC-01..07 không được tự động coi là đã phê duyệt.
+
+## 15. Đính chính kết quả rà soát BB2.6 sau kiểm kê cây mã nguồn
+
+Sau khi kiểm kê toàn bộ cây V2 (55 tệp), xác nhận có phân hệ `AttpDossierReview` là giao diện quản lý hồ sơ, tải/lưu tài liệu, trích xuất/OCR và checklist nội bộ. Lượt rà soát trước đây chưa đọc component này; báo cáo BB2.6 đã được bổ sung mục 10 để đính chính.
+
+Phân hệ hồ sơ chưa gọi engine rà soát tài liệu hoặc rule engine trong component đã đọc. Do đó, dự án đã có **quản lý hồ sơ điện tử**, nhưng chưa có bằng chứng luồng **hồ sơ → phân loại sản phẩm/hoạt động → áp dụng tiêu chí → phân tích chứng cứ → kiểm tra logic/khoa học → phát hiện có căn cứ → công chức xác nhận**.
+
+Xem [báo cáo rà soát BB2.6 đã đính chính](BB2.6-RUNTIME-GAP-ASSESSMENT-2026-12-04.md). Không có thay đổi runtime hoặc kiểm thử tích hợp trong đợt này.
