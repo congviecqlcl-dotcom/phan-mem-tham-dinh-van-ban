@@ -101,3 +101,7 @@ React 19, TypeScript, Vite 6, Tailwind CSS v4; Node.js/Express; Supabase/Postgre
 ## 2026-12-04 — BB2.6 ma trận điều kiện áp dụng và phương pháp xác minh
 Đã tạo `docs/governance/BB2.6-APPLICABILITY-AND-VERIFICATION-METHOD-MATRIX-DRAFT.md` trên nhánh `project-governance/master-record`. Tài liệu bao phủ 89/89 tiêu chí, 6 nhóm (18/13/13/17/15/13), đối chiếu từng mã với crosswalk nguồn và bổ sung điều kiện áp dụng, bằng chứng/phương pháp xác minh sơ bộ, giới hạn AI và Human-gate. Blob SHA sau khi fetch xác minh: `2a5f9b963d75245daf11ab8a2675337e8f9c334a`. Đây là dự thảo nghiệp vụ, chưa khóa pháp lý, chưa được dùng làm cấu hình Rule Engine; không có thay đổi runtime/DB/Production.
 
+
+## 2026-12-04 — BB2.6 đáp án tham chiếu và adjudication
+Đã tạo `docs/governance/BB2.6-GOLD-STANDARD-ANNOTATION-AND-ADJUDICATION-DRAFT.md` cho 10 tình huống SIM-TEST-01..10. Tài liệu nêu dữ kiện được phép khẳng định, nội dung chưa được chứng minh, phát hiện mong đợi, bằng chứng cần yêu cầu, giới hạn AI và điều kiện đóng ca; đồng thời quy định hai người rà soát độc lập, người phân xử và phép thử mù AI–công chức. Blob SHA sau fetch xác minh: `681be448b5c75961503ea142e2b4c7bacccd127c`. Trạng thái chỉ là DRAFT_REFERENCE; chưa có chuyên gia adjudicate, chưa chạy test và chưa thay đổi runtime/DB/Production.
+
