@@ -2,57 +2,74 @@
 -- Do not execute until the pre-application checks in
 -- docs/security/ATTP-database-hardening-review.md are complete.
 --
--- Intended effect:
+-- Intended effect based on the verified V2 code paths:
 --   * anon: no direct table/view privileges in public.
---   * authenticated: SELECT on all current public tables/views,
---     plus only the currently policy-backed INSERT/UPDATE/DELETE paths.
+--   * authenticated: only the SELECT and DML privileges currently used
+--     by the V2 UI/auth middleware, not all policy-backed legacy features.
 --   * service_role: untouched.
---   * sequence privileges are handled separately in draft 02; this file does not claim to remove anon sequence access.
 --
--- This uses the current observed policy inventory (64 SELECT policies,
--- 5 INSERT, 3 UPDATE, 1 DELETE). Re-audit policies before applying.
+-- Verified V2 public-table access paths:
+--   * Auth middleware: SELECT app_users, user_roles using the user's JWT.
+--   * AttpDossierReview UI: SELECT/INSERT attp_dossiers.
+--   * AttpDossierReview UI: SELECT/INSERT/PATCH attp_dossier_documents
+--     (PATCH is_removed=true for soft removal).
+--   * AttpDossierReview UI: SELECT/INSERT attp_dossier_checklist_items.
+--   * AttpDossierReview UI: SELECT/INSERT/DELETE attp_dossier_document_links.
+--   * No V2 code path found for direct CRUD on cases/assessment_*, audit_events,
+--     finding_support_links, or the other legacy public tables.
+--
+-- This is a static source-to-catalog mapping, not an end-to-end test.
+-- Re-audit source paths and policies before applying.
 
 BEGIN;
 
--- Remove the unnecessary public-client table/view grants.
+-- Remove broad public-client table/view grants.
 REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM anon;
-
--- Reset authenticated to a read baseline, then restore only evidenced writes.
 REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM authenticated;
 
--- All 64 current public tables have SELECT policies for authenticated.
--- The six views inspected are security_invoker=true and inherit base-table RLS.
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO authenticated;
+-- Auth middleware needs to verify the current user's active profile and roles.
+GRANT SELECT ON TABLE
+    public.app_users,
+    public.user_roles
+TO authenticated;
 
--- INSERT policies currently present.
+-- V2 dossier UI: read current dossiers, documents, checklist and links.
+GRANT SELECT ON TABLE
+    public.attp_dossiers,
+    public.attp_dossier_documents,
+    public.attp_dossier_checklist_items,
+    public.attp_dossier_document_links
+TO authenticated;
+
+-- V2 dossier UI: create dossier, document metadata, checklist and links.
 GRANT INSERT ON TABLE
     public.attp_dossiers,
     public.attp_dossier_documents,
     public.attp_dossier_checklist_items,
-    public.attp_dossier_document_links,
-    public.finding_support_links
+    public.attp_dossier_document_links
 TO authenticated;
 
--- UPDATE policies currently present.
+-- V2 dossier UI: soft-remove document metadata via PATCH is_removed=true.
 GRANT UPDATE ON TABLE
-    public.attp_dossiers,
-    public.attp_dossier_documents,
-    public.attp_dossier_checklist_items
+    public.attp_dossier_documents
 TO authenticated;
 
--- DELETE policy currently present.
+-- V2 dossier UI: remove/rebuild document-checklist links.
 GRANT DELETE ON TABLE
     public.attp_dossier_document_links
 TO authenticated;
 
 COMMIT;
 
--- Post-application verification (run separately):
--- 1. anon must have no table privileges in public.
--- 2. authenticated must have SELECT on current public tables/views.
--- 3. authenticated must have INSERT only on the five listed tables,
---    UPDATE only on the three listed tables, and DELETE only on the one listed table.
--- 4. authenticated must not have TRUNCATE, REFERENCES, or TRIGGER on public tables.
--- 5. RLS must remain enabled on all 64 tables.
--- 6. service_role grants must be unchanged.
--- 7. This draft does not change sequence privileges; see draft 02 and its separate sequence checks.
+-- Post-application verification (run separately in an isolated test project):
+-- 1. anon has no table/view privileges in public.
+-- 2. authenticated SELECT is limited to the six listed tables.
+-- 3. authenticated INSERT is limited to the four listed attp_* tables.
+-- 4. authenticated UPDATE is limited to attp_dossier_documents.
+-- 5. authenticated DELETE is limited to attp_dossier_document_links.
+-- 6. authenticated has no TRUNCATE, REFERENCES, or TRIGGER on public tables.
+-- 7. service_role grants remain unchanged.
+-- 8. Existing RLS remains enabled; all 64 public tables must still have RLS.
+-- 9. Cases/assessment_*, audit_events and finding_support_links are not granted
+--    to authenticated until an actual V2 route/UI and test plan require them.
+-- 10. Verify auth middleware and every dossier UI operation using JWTs.
