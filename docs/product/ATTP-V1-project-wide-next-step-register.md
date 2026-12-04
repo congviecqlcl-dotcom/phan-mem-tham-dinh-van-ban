@@ -1578,3 +1578,29 @@ Không tạo tài liệu trùng. Đã bổ sung thiết kế audit trail review-
 2. Chuẩn bị test fixture cho công chức A/B, lãnh đạo, quản trị, inactive và revoked-role.
 3. Đối chiếu quyền Vercel preview/test với target role; không thay đổi cấu hình.
 4. Chốt expected results trước khi lập phương án policy/API.
+
+
+---
+
+## 22.20. Hoàn thiện ma trận V1 role × API × dossier × Storage — 04/12/2026
+
+Đã bổ sung vào `ATTP-application-auth-integration-review.md`:
+- Ma trận từng route và role mục tiêu.
+- Ma trận từng bảng/Storage theo chủ hồ sơ.
+- Quy tắc inactive/revoked role/multi-role.
+- 7 tài khoản fixture U1–U7 và hai hồ sơ giả lập A/B.
+- Expected results cho truy cập chéo hồ sơ, giả mạo actor, Storage và admin route.
+
+Đã cập nhật `ATTP-rpc-rls-compatibility-matrix.md` để tham chiếu fixture và expected results.
+
+### Kết luận hiện tại
+- Mô hình V1 đã được đặc tả theo owner-based, không cần assignment table.
+- Mã hiện tại vẫn rộng hơn mục tiêu: route xử lý hồ sơ cho phép cả ba role; RLS dossier cho LANH_DAO/QUAN_TRI xem/sửa mọi hồ sơ; creator active bị thu hồi role vẫn còn quyền.
+- Đây là sai lệch cần kiểm thử và lập phương án sửa; chưa sửa code/policy.
+- Chưa có test project và JWT thật; fixture chỉ là đặc tả.
+
+### Nhiệm vụ tiếp theo
+1. Rà soát chính xác session refresh/logout/recovery trong mã và xác định test cases.
+2. Kiểm tra latest CI/Preview của review branch sau các cập nhật tài liệu.
+3. Hoàn thiện bản đối chiếu tổng thể hiện trạng vs target V1, liệt kê các thay đổi code/database cần thiết nhưng chưa triển khai.
+4. Trình HUMAN-GATE cho các quyết định quyền lãnh đạo/quản trị nếu cần khác với mặc định least-privilege.
