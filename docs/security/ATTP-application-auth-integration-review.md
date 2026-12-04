@@ -312,3 +312,37 @@ Mỗi dossier cần ít nhất một document, một checklist item, một docum
 - Bất kỳ thao tác unlink/soft-remove nào phải tạo audit event; nếu chưa có audit thì không nghiệm thu thao tác đó.
 - Các bảng assessment/legacy không được truy cập qua PostgREST bằng authenticated trong V1.
 
+
+
+## 17. Vòng đời session — xác minh lại trực tiếp mã V2
+
+### 17.1. Hiện trạng mã
+
+- `AuthSession` có `access_token`, `refresh_token?`, `expires_at?`; dữ liệu session được lưu trong `sessionStorage`.
+- `signInWithPassword` nhận session từ `/auth/v1/token?grant_type=password`.
+- Magic link/OTP dùng PKCE; verifier được lưu trong `localStorage`.
+- `resolveAuthCallback` xử lý PKCE, token_hash và recovery access token.
+- `validateCurrentSession` gọi `/auth/v1/user`, rồi đọc `app_users` và `user_roles`; lỗi xác minh sẽ xóa session cục bộ.
+- `authenticatedFetch` chỉ gắn access token hiện có vào request; không có nhánh refresh khi 401.
+- Không tìm thấy request `grant_type=refresh_token`.
+- `signOut()` chỉ xóa session trong `sessionStorage`; không gọi `/auth/v1/logout`.
+- `changeCurrentPassword(currentPassword,newPassword)` không xác minh `currentPassword` với Supabase Auth; giá trị này chỉ được dùng để ngăn đặt mật khẩu mới giống chuỗi người dùng nhập. UI vẫn yêu cầu nhập mật khẩu hiện tại, nên hiện trạng giao diện và kiểm tra backend không tương ứng.
+- `updatePasswordWithRecoveryToken` dùng recovery token để PUT `/auth/v1/user`; cần kiểm thử việc dọn session và URL sau khi đổi mật khẩu.
+
+### 17.2. Rủi ro và hệ quả
+
+1. Khi access token hết hạn trong phiên, ứng dụng không tự refresh; API có thể trả 401 và người dùng phải đăng nhập lại.
+2. Logout chỉ xóa token trên trình duyệt hiện tại; chưa có bằng chứng refresh token bị revoke ở Auth server.
+3. Nếu refresh token bị sao chép trước logout, việc xóa local session không tự làm token đó mất hiệu lực.
+4. Trường nhập “Mật khẩu hiện tại” tạo kỳ vọng re-authentication nhưng mã không xác minh mật khẩu đó. Cần chọn một trong hai: bỏ trường này và dựa trên session hợp lệ, hoặc thực hiện re-auth bằng mật khẩu hiện tại trước khi đổi.
+5. Vai trò bị thu hồi được middleware backend kiểm tra lại trên mỗi request API; tuy nhiên RLS creator branch và Storage owner branch hiện tại vẫn cần sửa để không duy trì quyền direct REST/Storage.
+
+### 17.3. Phương án kỹ thuật cần lập sau test
+
+- Cài refresh flow dùng refresh_token, xử lý refresh đồng thời, token rotation và lỗi refresh; không ghi token vào log.
+- Logout gọi Supabase Auth logout/revoke phù hợp, sau đó xóa local session; kiểm thử cả refresh token cũ.
+- Xử lý 401/refresh failure một lần, tránh vòng lặp retry.
+- Chuẩn hóa password change: re-auth thật hoặc bỏ trường mật khẩu hiện tại; giữ chính sách độ dài và thông báo.
+- Kiểm thử recovery: token_hash, implicit recovery token, PKCE callback cùng trình duyệt, link hết hạn/đã dùng, browser khác và URL cleanup.
+
+Chưa sửa mã trong đợt rà soát này.
