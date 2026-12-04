@@ -1738,3 +1738,15 @@ Hiện ba RPC transition có EXECUTE authenticated; hai RPC refresh có EXECUTE 
 Rà soát `server.ts` và `AdminUsers.tsx` xác nhận chỉ có `GET /api/admin/users` cho QUAN_TRI, đọc Auth users/profile/roles bằng service_role. Không có API tạo/khóa tài khoản hoặc cấp/thu hồi role; bảng `user_roles` không có policy ghi client.
 
 Đã ghi rõ trong Auth integration review: V2 hiện chỉ đọc danh sách tài khoản, chưa phải phân hệ quản trị vòng đời tài khoản đầy đủ. Nếu cần mở rộng, phải có API và audit riêng; không cấp INSERT/UPDATE trực tiếp cho authenticated.
+
+
+---
+
+## 22.27. CI/Preview xác nhận sau cập nhật cuối — 04/12/2026
+
+- Commit được kiểm tra: `f26bb0883cfa413b56726f0cb798cd17d7d4643b`.
+- GitHub Actions Quality checks run #483: `completed / success`.
+- Các bước TypeScript check, unit tests và production build đều success.
+- Vercel Preview deployment `dpl_DaYuH7MGhZNpDATHk1kJh3TQ7M1c`: `READY`, `target=null`, commit khớp `f26bb088`.
+- Đây là build của nhánh review; không phải Production deployment và không phải kiểm thử JWT/RLS/Storage.
+- Không có thay đổi trên main/Production.
