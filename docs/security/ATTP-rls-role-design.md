@@ -266,7 +266,7 @@ Hệ quả:
 
 Catalog và mã V2 không có bảng assignment runtime; điều này phù hợp phạm vi V1 vì quản lý phân công nhiều cấp đã được xác định ngoài phạm vi. Tuy nhiên, RLS hiện cho creator active truy cập dù đã mất role CONG_CHUC, và cho LANH_DAO/QUAN_TRI truy cập rộng. Đây là các điểm cần thu hẹp theo mô hình creator-only, không phải lý do tạo bảng assignment.
 
-**Kết luận:** thiết kế mục tiêu ở các mục 3–8 của tài liệu vẫn đúng hướng, nhưng cần bổ sung một yêu cầu chặn: quyền creator phải được xem xét cùng trạng thái role; mọi policy con/Storage phải suy ra quyền từ hồ sơ gốc và assignment còn hiệu lực; xóa liên kết phải có sự kiện audit hoặc cơ chế lưu lịch sử tương đương.
+**Kết luận:** thiết kế mục tiêu ở các mục 3–8 yêu cầu creator phải còn active và role CONG_CHUC; policy con/Storage phải suy ra quyền từ hồ sơ gốc do cùng creator sở hữu, không dùng assignment nhiều cấp; xóa liên kết phải có sự kiện audit hoặc cơ chế lưu lịch sử tương đương.
 
 
 ## 13. Bảng phân loại policy RLS theo phạm vi thực tế — 04/12/2026
@@ -282,7 +282,7 @@ Catalog `pg_policies` đã được đối chiếu toàn bộ 73 policy public:
 
 Các bảng: `activity_contexts`, `assessment_dimensions`, `assessment_questions`, `assessment_rule_runs`, `assessment_runs`, `audit_events`, `batches`, `canonical_entities`, `case_versions`, `cases`, `chain_gate_assessments`, `claim_evidence_links`, `claims`, `commercial_transactions`, `dimension_factors`, `document_fact_comparisons`, `dossier_gate_results`, `entity_names`, `entity_relations`, `entity_resolution_candidates`, `event_resource_usages`, `events`, `evidence_items`, `finding_support_link_review_events`, `finding_support_links`, `findings`, `knowledge_sources`, `legal_documents`, `legal_requirements`, `locations`, `lot_balance_assessments`, `method_data_requirements`, `method_versions`, `methods`, `observations`, `pesticide_registrations`, `products`, `reference_applicability_assessments`, `reference_datasets`, `reference_factor_checks`, `reference_observations`, `resources`, `rule_inputs`, `rule_run_inputs`, `rule_versions`, `rules`, `storage_design_assessments`, `storage_factor_assessments`, `storage_factor_evidence_reviews`, `storage_factor_review_decisions`, `storage_factor_review_transition_log`, `subjects`, `supply_relationships`, `supported_facts`, `temporal_checks`, `traceability_consistency_checks`, `traceability_links`, `transaction_consistency_results`.
 
-57 bảng dùng điều kiện `has_app_role(['CONG_CHUC','LANH_DAO','QUAN_TRI'])`; riêng `audit_events` dùng `has_app_role(['LANH_DAO','QUAN_TRI'])`. Không bảng nào trong 58 policy này thể hiện điều kiện assignment theo hồ sơ/case. Đây là read scope rộng theo role, không phải theo phân công.
+57 bảng dùng điều kiện `has_app_role(['CONG_CHUC','LANH_DAO','QUAN_TRI'])`; riêng `audit_events` dùng `has_app_role(['LANH_DAO','QUAN_TRI'])`. Đây là nhóm assessment/legacy chưa được V2 sử dụng trực tiếp; không cần bổ sung assignment scope trong V1. Giữ các bảng này ngoài GRANT authenticated cho đến khi có workflow tích hợp được phê duyệt.
 
 ### 13.2. Nhóm policy trực tiếp
 
