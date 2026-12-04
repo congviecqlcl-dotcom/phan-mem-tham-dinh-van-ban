@@ -402,3 +402,64 @@ Không được chấp nhận một kết luận chỉ có câu chữ do AI sinh
 5. **Không coi audit_events hiện có là audit trail hoàn chỉnh.** Cần thiết kế event server-side và kiểm tra tính toàn vẹn.
 6. **Không cho dữ liệu giả lập đi chung luồng hồ sơ thật.** Phải chứng minh ranh giới môi trường/API/Storage/seed/export trước khi chạy test tích hợp có ghi.
 7. **Bước kế tiếp hợp lý:** thực hiện một lượt đọc-only chuyên sâu trên DDL/catalog để lập ma trận PK–FK–UNIQUE–CHECK–index–RLS theo từng bảng, sau đó trình chủ nghiệp vụ chốt MAP-01, MAP-04, MAP-06 và MAP-08. Chỉ lập SQL review sau khi các quyết định này được chốt; không chạy SQL thay đổi dữ liệu/schema.
+
+
+### 7.15. Xác minh PK/FK/UNIQUE và RLS trực tiếp từ catalog DEV — 04/12/2026
+
+**Nguồn:** Supabase project DEV `nresxqsvdhzqoetsvhhr`, trạng thái `ACTIVE_HEALTHY`; truy vấn chỉ đọc `information_schema.columns`, `pg_constraint` và `pg_policies`. Không thay đổi dữ liệu, schema, grants hoặc policy.
+
+#### 7.15.1. Các khóa và quan hệ vật lý đã xác minh
+
+| Quan hệ vật lý | Khóa/constraint thực tế | Nhận định |
+|---|---|---|
+| `app_users` → `auth.users` | PK `app_users(user_id)`; FK `user_id → auth.users(id)` ON DELETE CASCADE | `user_id` chính là Auth user UUID; không tồn tại `app_users.id` trong schema hiện tại |
+| `user_roles` → `app_users` | PK kép `(user_id, role_code)`; FK `user_id → app_users(user_id)` ON DELETE CASCADE; CHECK role_code thuộc CONG_CHUC/LANH_DAO/QUAN_TRI | Một người có thể có nhiều role; code phải dùng đúng `user_id`, không dùng cột giả định `app_users.id` |
+| `attp_dossiers` | PK `id`; UNIQUE `code`; FK `created_by → auth.users(id)` | Hồ sơ tiếp nhận hiện có creator trực tiếp là Auth user |
+| `attp_dossier_documents` → `attp_dossiers` | PK `id`; FK `dossier_id → attp_dossiers(id)`; UNIQUE `(id, dossier_id)`; UNIQUE `storage_path`; FK `created_by → auth.users(id)` | Tài liệu có định danh và khóa ghép phục vụ ràng buộc cùng dossier |
+| `attp_dossier_checklist_items` → `attp_dossiers` | PK `id`; FK `dossier_id → attp_dossiers(id)`; UNIQUE `(id, dossier_id)`; FK `created_by → auth.users(id)` | Checklist có khóa ghép cùng dossier |
+| `attp_dossier_document_links` | PK kép `(checklist_item_id, document_id)`; FK kép `(checklist_item_id, dossier_id) → checklist(id, dossier_id)`; FK kép `(document_id, dossier_id) → document(id, dossier_id)`; FK `dossier_id → dossier(id)` | **Đã có kiểm soát vật lý chống nối checklist item và document thuộc hai dossier khác nhau.** Đây là thiết kế tốt, cần giữ nguyên nguyên tắc này |
+| `cases` → `case_versions` | `cases.id` PK; `case_code` UNIQUE; `case_versions.id` PK; FK `case_versions.case_id → cases.id`; UNIQUE `(case_id, version_no)` | Quan hệ case 1:N phiên bản đã được cưỡng chế; version_no không trùng trong cùng case |
+| `assessment_runs` → `case_versions` | PK `assessment_runs.id`; FK `case_version_id → case_versions.id`; UNIQUE `run_code` | Lượt đánh giá đã gắn trực tiếp vào phiên bản case |
+| `assessment_questions` → `assessment_runs` | PK `id`; FK `assessment_run_id → assessment_runs.id`; UNIQUE `(assessment_run_id, question_code)` | Câu hỏi thuộc một lượt đánh giá; chưa có FK trực tiếp đến `rules` hoặc `rule_versions` |
+| `findings` → `assessment_questions` | PK `id`; FK `assessment_question_id → assessment_questions(id)` | Phát hiện gắn với câu hỏi; không gắn trực tiếp với criterion version |
+| `evidence_items` → `case_versions` | PK `id`; FK `case_version_id → case_versions(id)` | Evidence được giới hạn ở case_version, nhưng chưa có FK tới tệp gốc `attp_dossier_documents` |
+| `claims` → `case_versions` | PK `id`; FK `case_version_id → case_versions(id)` | Claim được giới hạn theo phiên bản hồ sơ |
+| `supported_facts` → `case_versions` và `claims` | PK `id`; FK `case_version_id → case_versions(id)`; FK `claim_id → claims(id)` | Có thể truy về claim và version; cần kiểm tra tính nhất quán hai khóa cùng thuộc một version ở tầng constraint/policy |
+| `finding_support_links` | PK `id`; FK finding/evidence/claim/supported_fact/method_version/rule_version; CHECK ít nhất một nguồn được cung cấp; các FK nguồn chính dùng ON DELETE RESTRICT | Có cấu trúc liên kết phát hiện–nguồn hỗ trợ; chưa tự bảo đảm mọi nguồn cùng case_version nếu không có ràng buộc/policy bổ sung |
+| `finding_support_link_review_events` | PK `id`; FK tới finding_support_link; FK `reviewer_user_id → auth.users(id)`; CHECK decision/reason/scope/limitation/role | Có cấu trúc sự kiện review; chưa xác nhận event được ghi tự động bởi server hoặc RPC hoạt động |
+| `rules` và `rule_versions` | `rules.id` PK, `rule_code` UNIQUE; `rule_versions.id` PK, FK `rule_id → rules.id`, UNIQUE `(rule_id, version_no)` | Có mô hình version hóa rule; nhưng assessment question chưa được FK tới rule_version |
+| `audit_events` | PK `id` kiểu bigint; các cột `entity_type`, `entity_id`, `action`, `detail`, `created_at` | Chưa có cột actor chuyên biệt; `entity_id` nullable; không có FK đa hình đến mọi bảng nghiệp vụ |
+
+#### 7.15.2. Hiệu chỉnh quan trọng so với dự thảo mapping trước
+
+1. Quan hệ `case → case_version → assessment_run → assessment_question → finding` **đã có FK vật lý** và UNIQUE phù hợp ở các mắt xích đã nêu. Khoảng trống không phải là thiếu toàn bộ chuỗi đánh giá; khoảng trống là chuỗi này chưa được nối với dossier/document và chưa được V2 UI/API sử dụng trong luồng dossier.
+2. `attp_dossier_document_links` không phải bảng liên kết lỏng: hai FK ghép đều mang `dossier_id`, do đó ngăn document/checklist thuộc dossier khác nhau. Tuy nhiên bảng này chỉ liên kết tài liệu với checklist tiếp nhận, không liên kết tài liệu với case_version/evidence.
+3. `evidence_items` đã có `case_version_id`; vì vậy evidence được giới hạn theo phiên bản case. Nhưng `source_name` chỉ là text và không thay thế FK tới file gốc, hash, trang, đoạn trích hoặc OCR run.
+4. `assessment_questions` có `question_code`, `question_text_vi`, `question_type`, `status`; không có cột `rule_version_id` hoặc criterion code/version được ràng buộc FK. Trong khi đó `finding_support_links` có `rule_version_id` tùy chọn. Do vậy có thể gắn một finding với rule version ở support link, nhưng chưa có cơ chế cưỡng chế mọi question thuộc đúng bộ tiêu chí đã khóa.
+5. `app_users` không có `id`, `auth_user_id`; PK là `user_id` và FK trực tiếp tới `auth.users(id)`. Đây là bằng chứng bổ sung xác nhận function cũ tham chiếu `app_users.id/auth_user_id` không tương thích schema.
+6. `audit_events` không có actor field trong catalog đã đọc; không thể dùng số lượng dòng audit để chứng minh trách nhiệm cá nhân.
+
+#### 7.15.3. Quan sát RLS theo policy expression
+
+| Bảng/nhóm | Policy hiện tại quan sát được | Rủi ro/điều kiện |
+|---|---|---|
+| `app_users`, `user_roles` | SELECT self theo `auth.uid()` | Phù hợp làm nền tảng đọc hồ sơ người dùng/role của chính mình; vẫn cần kiểm thử JWT |
+| `attp_dossiers` | SELECT/UPDATE: tài khoản active và (creator hoặc role LANH_DAO/QUAN_TRI); INSERT: active và có role hợp lệ | Creator vẫn có nhánh truy cập nếu còn active, kể cả không còn role CONG_CHUC; phải quyết định có chủ ý hay không. Lãnh đạo/quản trị có thể xem/sửa hồ sơ rộng hơn creator |
+| `attp_dossier_documents`, checklist, links | SELECT thông qua parent dossier; insert/update/delete một số bảng yêu cầu `created_by = auth.uid()` và parent dossier tồn tại | Quyền child không hoàn toàn đồng nghĩa quyền assignment. Cần test khi creator bị thu hồi vai trò, leader xem hồ sơ người khác, và người được giao không phải creator |
+| `attp_dossier_document_links` | Có DELETE policy cho người tạo | Việc xóa liên kết checklist là xóa quan hệ, không phải xóa file; cần ghi audit để giữ lịch sử ai bỏ liên kết và vì sao |
+| `cases`, `case_versions`, `assessment_runs`, `assessment_questions`, `evidence_items`, `claims`, `supported_facts`, `findings` | Các policy đọc dùng `has_app_role(text[])` | Catalog trước đó xác nhận authenticated không có EXECUTE helper; đây vẫn là blocker cần xử lý trước khi dùng các bảng qua JWT |
+| `finding_support_links` | SELECT và INSERT dùng helper; INSERT thêm kiểm tra trạng thái NEEDS_REVIEW, scope/limitation và tính cùng case_version qua join | Không thể mở luồng insert bằng cách chỉ cấp EXECUTE helper; cần test logic cùng version, quyền và nguồn bằng chứng |
+| `audit_events` | SELECT dùng helper cho LANH_DAO/QUAN_TRI | Chưa thấy policy insert cho authenticated; cần xác định audit ghi qua backend/service role hay cơ chế khác và xác minh actor |
+
+Lưu ý: bảng trên phản ánh policy expression được truy vấn từ catalog. Chưa chạy test bằng JWT thật, chưa kiểm tra mọi quyền table-level/sequence/function và chưa mô phỏng thu hồi role. Vì vậy đây chưa phải kết quả nghiệm thu RLS.
+
+#### 7.15.4. Các rủi ro mới được định danh
+
+- **RLS creator vs assignment:** RLS dossier đang cấp nhánh creator, không dựa trên bảng phân công. Nếu nghiệp vụ yêu cầu thu hồi quyền khi chuyển công chức hoặc thay đổi người xử lý, policy hiện tại chưa thể hiện đầy đủ semantics đó.
+- **Quyền lãnh đạo/quản trị trên dossier:** policy cho phép LANH_DAO/QUAN_TRI xem và update dossier khi tài khoản active. Cần xác nhận ranh giới quản lý theo đơn vị/phạm vi, tránh hiểu role toàn cục là quyền mọi hồ sơ.
+- **Child-table authorization:** document/checklist/link dựa trên parent visibility và created_by. Cần xác minh người được giao hồ sơ nhưng không phải creator có thể thao tác hay không; không được tự mở rộng quyền child.
+- **Version provenance:** bảng evidence và claim gắn case_version, nhưng nguồn tệp hồ sơ không có FK. Đây là khoảng trống truy nguyên trọng yếu.
+- **Criterion governance:** question không khóa criterion version; run cũng chưa cho thấy cột snapshot/version bộ tiêu chí trong schema được kiểm tra. Không thể tái lập chắc chắn bộ tiêu chí đã áp dụng chỉ từ question text.
+- **Audit actor:** audit_events chưa có actor chuyên biệt; cần xác định có actor trong JSON detail hay không và kiểm tra bằng dữ liệu/logic ghi thực tế, không coi JSON tự do là kiểm soát toàn vẹn.
+
+**Kết luận cập nhật:** catalog DEV cho thấy phần lõi case/version/assessment/evidence/finding có cấu trúc FK tốt hơn so với suy đoán ban đầu; vấn đề trung tâm là thiếu cầu nối với dossier/tài liệu gốc, thiếu liên kết bắt buộc question–criterion version, thiếu provenance OCR và thiếu kiểm soát assignment/audit đầy đủ. Không sửa schema hoặc policy trong bước này.
