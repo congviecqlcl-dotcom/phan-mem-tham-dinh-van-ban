@@ -217,3 +217,10 @@ Ma trận chưa phải bản được duyệt và chưa phải cấu hình runti
 - Bao phủ 10 ca SIM-TEST-01..10, kèm dữ kiện, phát hiện tham chiếu, chứng cứ, giới hạn AI, Human-gate, quy trình rà soát độc lập và đo lường AI–công chức.
 - Chưa phải Gold Standard đã phê duyệt: cần hai người rà soát độc lập và người phân xử xác nhận; các ca vẫn NOT_RUN theo execution pack.
 
+
+## Bộ hồ sơ kiểm thử tài liệu giả lập BB2.6
+- Dataset: `docs/test-fixtures/SIM-BB2.6-002/` (12 tệp, 3 SKU, các nguồn bằng chứng liên kết chéo).
+- Có manifest và tệp đáp án riêng cho evaluator; không cung cấp đáp án cho AI/người tham gia thử nghiệm mù.
+- Chỉ dùng để kiểm thử trích xuất, so sánh nguồn, phát hiện thiếu/mâu thuẫn và truy nguyên. Mọi dữ liệu là giả lập; không có ngưỡng kỹ thuật/pháp lý thực.
+- Chưa có scan/PDF benchmark, chưa chạy phần mềm, chưa adjudicate; chưa đủ điều kiện kết luận năng lực AI.
+
