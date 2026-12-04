@@ -235,3 +235,44 @@ Truy vấn COUNT chỉ đọc ngày 04/12/2026 cho kết quả:
 - 9 `storage_factor_assessments` thuộc mô hình đánh giá yếu tố bảo quản đã có seed/backfill cho kịch bản Goldfruit; không tự quy đổi thành 89 tiêu chí sản xuất chế biến muối.
 - `audit_events` có 10 dòng nhưng cấu trúc hiện tại không có cột actor chuyên biệt; số dòng không chứng minh mọi thao tác người dùng đã được ghi nhận.
 - Các số liệu là snapshot của Supabase DEV, không phải số liệu hồ sơ thật hoặc Production.
+
+
+### 7.8. Cardinality và mô hình liên kết logic đề xuất — DỰ THẢO, CHƯA KHÓA
+
+Để tránh hai mô hình hồ sơ chạy song song, đề xuất dùng giả định nghiệp vụ sau làm phương án cơ sở để phản biện:
+
+| Quan hệ | Cardinality đề xuất | Giải thích và điều kiện |
+|---|---|---|
+| Cơ sở hoạt động → hồ sơ | 1:N | Một cơ sở có thể phát sinh nhiều hồ sơ ở các lần đề nghị/thủ tục khác nhau; phải giữ ảnh chụp thông tin cơ sở tại thời điểm từng hồ sơ |
+| `attp_dossier` → `case` | 1:1 trong V1 | Một hồ sơ tiếp nhận cho một thủ tục/một chu kỳ thẩm định có một case nghiệp vụ. Chỉ áp dụng nếu quy trình nội bộ xác nhận hồ sơ không tách thành nhiều case độc lập |
+| `case` → `case_version` | 1:N | Lần nộp ban đầu, bổ sung hoặc nộp lại là các phiên bản của cùng một hồ sơ/case; không ghi đè phiên bản đã tiếp nhận |
+| `case_version` → `assessment_run` | 1:N | Có thể có nhiều lượt thẩm định/đánh giá trên cùng phiên bản; phải lưu người thực hiện, thời điểm, bộ tiêu chí và trạng thái |
+| `case_version` → tài liệu được nộp | N:M qua bảng liên kết | Một tệp có thể được dùng làm tài liệu tham chiếu ở nhiều vòng; mỗi vòng nộp phải xác định rõ tài liệu nào được tính là thành phần của phiên bản đó |
+| Tài liệu → lần trích xuất/OCR | 1:N | Giữ nguyên file gốc; mỗi lần OCR/parse là một phiên bản kết quả riêng, có công cụ/phiên bản/thời điểm/confidence |
+| Tài liệu/trang → bằng chứng | N:M qua bảng nguồn bằng chứng | Một tài liệu có thể sinh nhiều bằng chứng; một kết luận có thể cần nhiều tài liệu/trang. Phải lưu page range, đoạn trích, hash, phiên bản OCR và người xác nhận |
+| `assessment_run` → tiêu chí/câu hỏi | 1:N | Mỗi câu hỏi phải tham chiếu phiên bản tiêu chí đã duyệt; không chỉ lưu question_text tự do |
+| Câu hỏi → phát hiện | 1:N | Một tiêu chí có thể có nhiều phát hiện độc lập, thiếu sót hoặc mâu thuẫn |
+| Phát hiện → liên kết hỗ trợ | 1:N | Mỗi liên kết nêu loại quan hệ, phạm vi chứng minh và giới hạn; không tự coi có liên kết là đủ bằng chứng |
+| Hồ sơ/case → phân công | 1:N lịch sử | Lưu người giao, người nhận, người giao lại, thời điểm, lý do, trạng thái và phạm vi đơn vị; chỉ một phân công hiện hành nếu quy trình yêu cầu |
+| Mọi đối tượng nghiệp vụ → audit event | 1:N | Ghi actor, role snapshot, action, object, thời điểm, lý do, request ID và tham chiếu trước/sau; append-only |
+
+**Phân định ba lớp không được nhập làm một:**
+1. `attp_dossier_checklist_items`: checklist kiểm tra thành phần hồ sơ tiếp nhận.
+2. Danh mục tiêu chí BB2.6 đã được duyệt: tiêu chí thẩm định chuyên môn/pháp lý theo phiên bản.
+3. `assessment_questions`: câu hỏi/đơn vị thực thi của một lượt đánh giá cụ thể, sinh từ bộ tiêu chí đã khóa.
+
+Không dùng checklist tiếp nhận thay cho tiêu chí thẩm định; không dùng 8 câu hỏi mẫu hiện có để đại diện cho 89 tiêu chí BB2.6.
+
+**Các thực thể logic cần bổ sung hoặc ánh xạ — chưa chỉ định tên bảng SQL:**
+- Quan hệ dossier–case với khóa duy nhất và kiểm soát không liên kết chéo.
+- Liên kết tài liệu–case_version để bảo toàn vòng nộp/bổ sung.
+- Phiên bản trích xuất/OCR theo trang, có confidence, parser version, người xác nhận và thời điểm.
+- Liên kết evidence source tới tài liệu/trang/đoạn trích; không chỉ lưu `source_name` dạng văn bản.
+- Liên kết assessment question tới criterion code/version và căn cứ pháp lý đã khóa.
+- Bảng/nhật ký phân công hồ sơ; không suy ra phân công từ người tạo.
+- Audit event có actor và lịch sử trước/sau.
+- Ranh giới SIMULATED/REAL được cưỡng chế ở môi trường/API/Storage. Ưu tiên môi trường Supabase và bucket riêng cho dữ liệu giả lập; không chỉ dựa vào nhãn do client gửi.
+
+**Điều kiện xác nhận cardinality:** phải đối chiếu TTHC 2.001827, quy trình nội bộ và tình huống hồ sơ có nhiều sản phẩm/địa điểm/công đoạn. Nếu một hồ sơ có thể chứa nhiều thủ tục độc lập hoặc cần nhiều case đánh giá độc lập, thay quan hệ 1:1 bằng mô hình liên kết 1:N; không sửa schema trước khi có quyết định nghiệp vụ.
+
+**Khuyến nghị:** dùng `attp_dossiers` làm đầu mối tiếp nhận đang có trong V2; dùng `cases/case_versions/assessment_runs` làm mô hình đánh giá nếu chứng minh được liên kết. Không xóa hoặc hợp nhất hai cụm trong bước đầu. Đây là phương án tương thích ngược ít rủi ro hơn so với viết lại toàn bộ ứng dụng, nhưng vẫn cần phê duyệt mapping và test dữ liệu trước khi lập migration.
