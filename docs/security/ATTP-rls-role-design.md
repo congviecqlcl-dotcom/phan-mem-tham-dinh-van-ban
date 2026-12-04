@@ -64,133 +64,129 @@ Catalog các bảng không cho thấy bảng tên hoặc cột rõ ràng về ph
 
 Đây là điểm phải giải quyết trong thiết kế dữ liệu trước khi áp dụng RLS thống nhất.
 
-## 3. Mô hình quyền nghiệp vụ đề xuất
+## 3. Mô hình quyền nghiệp vụ mục tiêu cho V1 — khóa theo phạm vi sản phẩm
 
-Bảng dưới đây là **đề xuất kiểm soát**, không phải mô tả quyền pháp lý mặc định của mọi cơ quan. Cơ quan phải phê duyệt quy chế phân công, ủy quyền và trách nhiệm trước khi chuyển thành chính sách thực thi.
+Tài liệu `ATTP-V1-scope-fit-gap-review.md` xác định quản lý phân công nhiều cấp/phòng ban là **ngoài phạm vi V1.0**. V1 tập trung vào một công chức chuyên môn thực hiện nhiệm vụ thẩm định hồ sơ. Vì vậy, không được đưa bảng phân công, quản lý đơn vị nhiều tầng hoặc workflow lãnh đạo phê duyệt vào V1 nếu chưa có quyết định mở rộng phạm vi.
 
-| Vai trò | Xem hồ sơ | Tạo/cập nhật nội dung thẩm định | Đề xuất thay đổi kết quả | Phê duyệt | Quản trị tài khoản |
-|---|---|---|---|---|---|
-| `CONG_CHUC` | Hồ sơ được giao hoặc được phân quyền tham gia | Trong phạm vi hồ sơ được giao và trạng thái cho phép | Được đề xuất, ghi rõ căn cứ và lý do | Không tự phê duyệt đề xuất của mình | Không |
-| `LANH_DAO` | Hồ sơ thuộc phạm vi quản lý được giao/đơn vị phụ trách | Xem xét, yêu cầu bổ sung; sửa nội dung chuyên môn chỉ khi quy trình và phân quyền cho phép | Có thể trả lại hoặc yêu cầu làm rõ | Có thể phê duyệt theo thẩm quyền được cấu hình | Không mặc nhiên |
-| `QUAN_TRI` | Chỉ truy cập dữ liệu cần thiết để quản trị kỹ thuật; quyền đọc nghiệp vụ phải được cấp riêng nếu có nhiệm vụ | Không mặc nhiên | Không mặc nhiên | Không mặc nhiên | Quản lý tài khoản/vai trò theo quy trình được phê duyệt |
+### 3.1. Quyền tối thiểu đề xuất
 
-**Phân biệt vai trò với phạm vi:** vai trò xác định loại hành động có thể được thực hiện; phân công xác định trên hồ sơ nào; trạng thái hồ sơ xác định thời điểm hành động được phép.
+| Vai trò | Quyền hồ sơ V1 | Quyền xử lý nội dung | Quyền quản trị |
+|---|---|---|---|
+| `CONG_CHUC` đang hoạt động | Tạo, xem và xử lý hồ sơ do chính mình tạo | Thực hiện thao tác hỗ trợ thẩm định; công chức thật kiểm tra/xác nhận | Không quản trị tài khoản |
+| `LANH_DAO` | Không mặc nhiên xem hồ sơ trong V1 | Không có luồng duyệt nhiều cấp trong V1 | Không mặc nhiên quản trị tài khoản |
+| `QUAN_TRI` | Không có quyền xem nội dung hồ sơ theo mặc định | Không thẩm định, không quyết định chuyên môn | Chỉ chức năng quản trị kỹ thuật/tài khoản được giao |
 
-Không mặc định `QUAN_TRI` có quyền quyết định chuyên môn. Tài khoản quản trị kỹ thuật không nên đồng thời trở thành tài khoản phê duyệt nghiệp vụ chỉ vì có quyền cao trong ứng dụng.
+Đây là thiết kế least-privilege đề xuất bám phạm vi sản phẩm; quyền lãnh đạo xem xét hồ sơ chỉ được bổ sung nếu có yêu cầu nghiệp vụ và quyết định phê duyệt riêng. Không suy ra quyền từ tên vai trò hoặc cấp bậc tổ chức.
 
-## 4. Mô hình dữ liệu phân công cần bổ sung hoặc xác nhận
+### 3.2. Vai trò và quyền sở hữu hồ sơ
 
-### 4.1. Với `attp_dossiers`
+- `created_by` của `attp_dossiers` là chủ thể xử lý hồ sơ trong V1, không phải một cơ chế phân công nhiều cấp.
+- Người tạo chỉ được truy cập khi tài khoản đang active và vẫn có role `CONG_CHUC`.
+- Thu hồi role `CONG_CHUC` phải làm mất quyền hồ sơ ngay cả khi `app_users.is_active=true`.
+- `LANH_DAO` và `QUAN_TRI` không được đọc/sửa hồ sơ chỉ vì có role cao hơn.
+- Không cho phép đổi `created_by` qua UPDATE; không cho client tự nhận quyền trên hồ sơ.
+- Bảng con và Storage phải suy ra quyền từ hồ sơ cha do cùng người dùng sở hữu.
 
-Đề xuất bảng phân công riêng, ví dụ `attp_dossier_assignments`, với tối thiểu:
+## 4. Mô hình dữ liệu quyền V1 — không tạo bảng phân công
 
-| Trường | Mục đích | Kiểm soát |
-|---|---|---|
-| `id` | Khóa chính | UUID |
-| `dossier_id` | Hồ sơ được phân công | FK tới `attp_dossiers.id` |
-| `assignee_user_id` | Công chức/người được giao | FK tới `app_users.user_id` |
-| `assigned_by_user_id` | Người giao việc | FK tới `app_users.user_id` |
-| `assigned_at` | Thời điểm giao | Do hệ thống ghi |
-| `assignment_status` | Hiệu lực phân công | Ví dụ ACTIVE/REVOKED/COMPLETED, phải chốt danh mục |
-| `ended_at` | Thời điểm kết thúc | Không xóa lịch sử |
-| `assignment_note` | Nội dung/phạm vi giao | Bắt buộc nếu có giới hạn đặc thù |
+### 4.1. `attp_dossiers`
 
-Một hồ sơ có thể có nhiều bản ghi phân công theo thời gian; cần quy tắc xác định một người xử lý chính, người phối hợp và người thay thế. Không cho phép người dùng tự thêm mình vào phân công.
+Không tạo `attp_dossier_assignments` trong V1. Dùng `attp_dossiers.created_by` làm chủ hồ sơ với điều kiện:
+1. `auth.uid()` hợp lệ.
+2. Có đúng một tài khoản `app_users` đang active.
+3. Tài khoản còn role `CONG_CHUC`.
+4. `created_by = auth.uid()`.
 
-### 4.2. Với `cases/case_versions`
+SELECT/UPDATE phải kiểm tra lại đủ bốn điều kiện; không dùng nhánh OR cho phép LANH_DAO/QUAN_TRI xem toàn bộ hồ sơ. INSERT phải gắn `created_by` từ danh tính đã xác thực, không tin payload.
 
-Cần thiết kế phân công riêng cho `cases` (ví dụ `case_assignments`) hoặc chứng minh bằng sơ đồ quan hệ rằng `cases` sẽ được hợp nhất/liên kết với `attp_dossiers`. Không dùng bảng phân công đa hình chứa `object_type + object_id` nếu không có cơ chế bảo đảm khóa ngoại và tính toàn vẹn tham chiếu.
+### 4.2. Bảng con và Storage
 
-Mọi bảng đánh giá cần suy ra phạm vi từ đối tượng gốc theo đường quan hệ đã xác nhận:
-`assessment_run → case_version → case → assignment`.
+- `attp_dossier_documents`, `attp_dossier_checklist_items`, `attp_dossier_document_links`: chỉ được thao tác nếu hồ sơ cha thuộc cùng `auth.uid()`, tài khoản active và còn role `CONG_CHUC`.
+- `created_by` của bản ghi con phải bằng `auth.uid()`; không được sửa để chuyển quyền.
+- FK ghép hiện có trên `attp_dossier_document_links` phải tiếp tục bảo đảm checklist/document thuộc cùng dossier.
+- Storage read/upload phải cùng phạm vi hồ sơ của người tạo; không dùng `owner_id` như một nhánh mở rộng quyền ngoài hồ sơ hiện hành.
+- Xóa liên kết phải có audit event hoặc cơ chế lưu lịch sử tương đương trước khi bật quyền DELETE trên môi trường thật.
 
-Không tạo chính sách trên từng bảng con dựa trên một cột giả định chưa tồn tại.
+### 4.3. `cases/case_versions/assessment_*`
 
-### 4.3. Phạm vi đơn vị
+Các bảng này chưa được V2 nối với hồ sơ `attp_dossiers` và chưa có route/UI V1 sử dụng. Không cấp GRANT cho authenticated, không mở helper/RPC chỉ để kích hoạt các bảng này. Chỉ thiết kế liên kết khi workflow thẩm định bền vững được phê duyệt và có mapping hồ sơ–phiên bản–lượt thẩm định.
 
-Nếu lãnh đạo chỉ được xem hồ sơ trong phạm vi đơn vị, cần mô hình hóa:
-- Danh mục đơn vị/phòng ban có mã định danh ổn định.
-- Quan hệ người dùng – đơn vị và thời hạn hiệu lực.
-- Quan hệ hồ sơ – đơn vị chịu trách nhiệm.
-- Quan hệ lãnh đạo – đơn vị được giao quản lý.
-- Lịch sử thay đổi đơn vị và thời điểm hiệu lực.
-
-Không suy ra phạm vi đơn vị từ email, tên hiển thị, chuỗi địa chỉ hoặc metadata do người dùng tự sửa.
-
-## 5. Ma trận chính sách RLS mục tiêu
+## 5. Ma trận RLS mục tiêu cho V1
 
 | Nhóm bảng | SELECT | INSERT | UPDATE | DELETE |
 |---|---|---|---|---|
-| `attp_dossiers` | Công chức được giao; lãnh đạo trong phạm vi quản lý; quản trị chỉ khi có quyền nghiệp vụ riêng | Công chức/lãnh đạo được phép tiếp nhận hoặc tạo theo quy trình | Người được giao theo trạng thái; lãnh đạo xử lý bước kiểm soát | Mặc định không cho xóa vật lý; dùng trạng thái hủy/lưu trữ và lưu vết |
-| `attp_dossier_documents` | Theo quyền đọc hồ sơ cha | Người được giao/được phép tiếp nhận tài liệu; gắn đúng hồ sơ | Hạn chế sửa metadata; không ghi đè file gốc | Không xóa vật lý; đánh dấu loại bỏ và lưu dấu vết |
-| `attp_dossier_checklist_items` | Theo quyền đọc hồ sơ cha | Người được giao/được phép lập checklist | Người được giao; không sửa checklist đã khóa nếu không có lý do/phiên bản | Hạn chế; lưu lịch sử |
-| `attp_dossier_document_links` | Theo quyền đọc hồ sơ cha | Người được giao; kiểm tra document và checklist cùng dossier | Chỉ qua quy trình sửa liên kết có audit | Hạn chế; ưu tiên vô hiệu hóa có lưu vết |
-| `cases`, `case_versions` | Theo phân công case và phạm vi đơn vị | Theo quy trình tiếp nhận | Theo trạng thái, phân công và quyền nghiệp vụ | Không xóa vật lý hồ sơ/phiên bản |
-| `assessment_runs` và bảng kết quả | Theo quyền trên case gốc | Chỉ dịch vụ/luồng tạo đánh giá được phép | Không cho sửa tùy tiện kết quả đã hoàn thành; tạo phiên bản mới | Không xóa vật lý |
-| `storage_factor_review_transition_log` | Người được giao và lãnh đạo có quyền xem xét | Công chức có quyền đề xuất; bắt buộc ghi người đề xuất | Không sửa/xóa lịch sử; phê duyệt bằng sự kiện/transition có kiểm soát | Không |
-| `finding_support_links` và review events | Theo quyền trên finding/case gốc | Người được giao lập liên kết; reviewer ghi nhận qua RPC đã sửa và kiểm thử | Chỉ cập nhật trạng thái theo luồng review | Không xóa sự kiện lịch sử |
-| `user_roles`, `app_users` | Người dùng đọc thông tin của mình; người được giao quản trị xem theo nhiệm vụ | Chỉ quy trình quản trị được ủy quyền | Chỉ quy trình quản trị; ghi lịch sử cấp/thu hồi | Không xóa dấu vết phân quyền |
+| `attp_dossiers` | CONG_CHUC active, chỉ hồ sơ do mình tạo | CONG_CHUC active; `created_by=auth.uid()` | Chỉ chủ hồ sơ; không đổi `created_by`; kiểm tra trạng thái | Không |
+| `attp_dossier_documents` | Theo hồ sơ cha của cùng chủ hồ sơ | Chủ hồ sơ | Chủ hồ sơ; soft-remove, không ghi đè file gốc | Không xóa vật lý |
+| `attp_dossier_checklist_items` | Theo hồ sơ cha của cùng chủ hồ sơ | Chủ hồ sơ | Chỉ khi có chức năng cập nhật checklist được phê duyệt và có audit | Không |
+| `attp_dossier_document_links` | Theo hồ sơ cha của cùng chủ hồ sơ | Chủ hồ sơ; kiểm tra cùng dossier | Không dùng UPDATE tùy tiện | Chỉ khi có audit event hoặc soft-remove đã nghiệm thu |
+| `app_users`, `user_roles` | Người dùng chỉ đọc hồ sơ/vai trò của mình; QUAN_TRI qua API quản trị riêng | Không cấp client trực tiếp | Chỉ quy trình quản trị được kiểm soát | Không xóa dấu vết |
+| `cases`, `assessment_*`, `findings`, `evidence_items`, `audit_events` | Chưa mở cho client V1 | Chưa mở | Chưa mở | Không |
 
-Đây là ma trận mục tiêu. Cần rà soát từng cột, từng policy hiện hữu và các quyền SQL GRANT trước khi viết SQL. RLS không thay thế quyền cấp bảng/cột của PostgreSQL.
+Ma trận trên là mục tiêu bảo mật, không phải SQL đã áp dụng. Quyền GRANT phải khớp đúng các thao tác V2 thực sự gọi; RLS phải kiểm soát chủ hồ sơ, trạng thái tài khoản và role hiện hành.
 
-## 6. Quy tắc chống xung đột lợi ích và chống sửa dấu vết
+## 6. Quy tắc chống xung đột lợi ích và chống sửa dấu vết trong V1
 
-1. Người lập/đề xuất không tự phê duyệt chính đề xuất của mình, trừ trường hợp quy trình pháp lý được phê duyệt quy định rõ ngoại lệ và có kiểm soát tương đương.
-2. Mỗi đề xuất phải lưu `actor_user_id`, vai trò tại thời điểm thao tác, dữ liệu trước/sau hoặc mã tham chiếu phiên bản, lý do, bằng chứng và thời điểm.
-3. Phê duyệt phải lưu người phê duyệt và thời điểm; không chấp nhận giá trị `approved_by_user_id` do client tự gửi mà không xác thực ở DB.
-4. Khi hồ sơ, bằng chứng hoặc kết quả nền thay đổi sau khi đề xuất được tạo, phải kiểm tra lại điều kiện trước khi phê duyệt/áp dụng; không áp dụng transition trên dữ liệu đã thay đổi.
-5. Không xóa vật lý lịch sử phân công, quyết định, review event, phiên bản hồ sơ hoặc file gốc; dùng trạng thái và sự kiện bù trừ.
-6. Thu hồi phân công phải có hiệu lực rõ ràng; người đã bị thu hồi không được tiếp tục truy cập chỉ vì từng là người tạo tài liệu con.
-7. Vai trò và phân công phải lấy từ bảng được bảo vệ ở DB; không tin `user_metadata`, trường form, local storage hoặc giá trị role gửi từ trình duyệt.
-8. Tài khoản ngừng hoạt động phải bị chặn ở mọi đường truy cập nghiệp vụ, kể cả RPC và Storage policy có liên quan.
+1. Người dùng chỉ được xử lý hồ sơ do mình tạo khi còn active và có role `CONG_CHUC`.
+2. Không cho phép client tự gửi `created_by`, `actor_user_id`, `role_code` để quyết định quyền.
+3. `created_by` phải bất biến sau khi tạo; chuyển người xử lý không thuộc V1.
+4. Không cho `LANH_DAO` hoặc `QUAN_TRI` truy cập nội dung hồ sơ chỉ vì có role cao hơn.
+5. Tài liệu gốc không bị ghi đè; thao tác loại bỏ phải có trạng thái và audit.
+6. Liên kết document-checklist bị xóa phải có event audit hoặc lịch sử tương đương.
+7. Tài khoản inactive hoặc bị thu hồi role CONG_CHUC phải mất quyền ngay trên bảng cha, bảng con, Storage và API.
+8. Kết quả AI không thay thế xác nhận của công chức thật; lịch sử AI, nội dung công chức sửa và nội dung công chức xác nhận phải tách biệt.
 
 ## 7. Kiến trúc kiểm tra quyền đề xuất
 
-Mỗi chính sách cần đồng thời xác minh:
+Mỗi truy vấn dữ liệu hồ sơ V1 cần đồng thời xác minh:
+- **Danh tính:** `auth.uid()` tồn tại và token hợp lệ.
+- **Tình trạng:** `app_users.is_active=true`.
+- **Vai trò:** `user_roles` còn role `CONG_CHUC`.
+- **Chủ hồ sơ:** `attp_dossiers.created_by=auth.uid()`.
+- **Bảng con:** bản ghi con tham chiếu đúng dossier thuộc cùng chủ hồ sơ.
+- **Hành động:** GRANT và policy cùng cho phép đúng thao tác đang dùng.
+- **Trạng thái:** hồ sơ không ở trạng thái khóa/hủy/đã đóng nếu thao tác không còn được phép.
+- **Tính toàn vẹn:** document/checklist/link không thể nối chéo hồ sơ.
+- **Audit:** thao tác quan trọng có event bền vững, actor lấy từ JWT đã xác minh.
 
-- **Danh tính:** `auth.uid()` tồn tại.
-- **Tình trạng:** có bản ghi `app_users` và `is_active = true`.
-- **Vai trò:** vai trò được cấp trong `user_roles`, không nhận từ client.
-- **Phạm vi:** có phân công còn hiệu lực hoặc quan hệ quản lý đơn vị hợp lệ với hồ sơ gốc.
-- **Hành động:** vai trò được phép thực hiện đúng loại thao tác.
-- **Trạng thái:** hồ sơ/transition đang ở trạng thái cho phép.
-- **Tính toàn vẹn:** các FK liên quan cùng trỏ về một hồ sơ/case; không thể ghép tài liệu của hồ sơ A với checklist của hồ sơ B.
-
-Nên đóng gói các phép kiểm tra dùng chung bằng helper function có quyền EXECUTE tối thiểu, schema/search_path an toàn, không tạo vòng lặp RLS. Helper có đặc quyền cao phải được rà soát riêng, giới hạn đầu vào và không trở thành cổng bỏ qua phân quyền.
+Không cần helper `has_app_role` cho CRUD `attp_*` nếu policy trực tiếp đơn giản, an toàn và tránh vòng lặp RLS. Nếu dùng SECURITY DEFINER, phải schema-qualify đối tượng, đặt `search_path=''`, kiểm soát EXECUTE và test JWT.
 
 ## 8. Bộ kiểm thử bắt buộc trước khi triển khai
 
 | Mã | Tình huống | Kết quả mong đợi |
 |---|---|---|
-| RLS-01 | Công chức A đọc hồ sơ được giao cho A | Cho phép |
-| RLS-02 | Công chức A đọc hồ sơ chỉ giao cho B | Từ chối/không trả dòng |
-| RLS-03 | Công chức A tự sửa `assignee_user_id` để tự nhận hồ sơ | Từ chối |
-| RLS-04 | Công chức A cập nhật hồ sơ đã bị thu hồi phân công | Từ chối |
-| RLS-05 | Lãnh đạo đơn vị X đọc hồ sơ đơn vị Y không thuộc phạm vi | Từ chối |
-| RLS-06 | Lãnh đạo đọc hồ sơ trong phạm vi được giao | Cho phép |
-| RLS-07 | Quản trị kỹ thuật truy cập màn hình quản trị tài khoản | Cho phép theo nhiệm vụ |
-| RLS-08 | Quản trị kỹ thuật tự phê duyệt kết quả chuyên môn khi không có quyền nghiệp vụ | Từ chối |
-| RLS-09 | Người đề xuất tự phê duyệt transition của mình | Từ chối |
-| RLS-10 | Người được giao tạo document link trỏ tới document thuộc hồ sơ khác | Từ chối |
-| RLS-11 | Người dùng không hoạt động gọi RPC hoặc truy cập Storage | Từ chối |
-| RLS-12 | Người dùng anon gọi RPC refresh/transition | Từ chối |
-| RLS-13 | Đổi vai trò trong DB nhưng JWT cũ còn tồn tại | Quyền phải theo dữ liệu DB có hiệu lực, không tin claim cũ |
-| RLS-14 | Cùng người dùng có nhiều vai trò | Áp dụng tập quyền đã được phê duyệt, không chọn vai trò theo thứ tự ngẫu nhiên |
-| RLS-15 | Hồ sơ chuyển người xử lý | Người cũ mất quyền; người mới có quyền; lịch sử phân công còn nguyên |
-| RLS-16 | Hồ sơ có thay đổi dữ liệu sau khi được duyệt | Không áp dụng transition cũ nếu điều kiện nền không còn đúng |
+| RLS-01 | CONG_CHUC active tạo và đọc hồ sơ của mình | Cho phép |
+| RLS-02 | CONG_CHUC A đọc hồ sơ do B tạo | Từ chối/không trả dòng |
+| RLS-03 | A giả mạo `created_by` thành B hoặc ngược lại | Từ chối |
+| RLS-04 | Creator còn active nhưng bị thu hồi role CONG_CHUC | Từ chối |
+| RLS-05 | Tài khoản inactive truy cập hồ sơ của mình | Từ chối |
+| RLS-06 | LANH_DAO đọc hồ sơ V1 khi chưa có quyền review được phê duyệt | Từ chối |
+| RLS-07 | QUAN_TRI truy cập API quản trị tài khoản | Cho phép theo route; không được xem nội dung dossier |
+| RLS-08 | QUAN_TRI truy cập hồ sơ nghiệp vụ trực tiếp qua REST | Từ chối |
+| RLS-09 | Người dùng sửa `created_by` của hồ sơ | Từ chối |
+| RLS-10 | Gắn checklist của dossier A với document dossier B | Từ chối |
+| RLS-11 | Upload/read Storage trong dossier của chính mình | Cho phép theo policy |
+| RLS-12 | Upload/read Storage trong dossier của người khác | Từ chối |
+| RLS-13 | Anon hoặc token sai gọi API/RPC/Storage | Từ chối |
+| RLS-14 | Role bị thu hồi nhưng access token cũ còn hiệu lực | DB role hiện hành quyết định; từ chối |
+| RLS-15 | Truy cập `cases/assessment_*` bằng authenticated | Không có GRANT V1; từ chối |
+| RLS-16 | Xóa liên kết hoặc soft-remove tài liệu | Chỉ cho phép khi audit event được ghi đúng |
+| RLS-17 | Client thử sửa/xóa audit event | Từ chối |
+| RLS-18 | Cùng tài khoản có nhiều role | Quyền dossier V1 vẫn chỉ theo điều kiện CONG_CHUC active; role cao không tự mở rộng phạm vi |
 
-Cần chạy test dưới đúng vai trò PostgreSQL `authenticated` với JWT/claims tương ứng, không dùng `service_role` để kết luận RLS hoạt động. Kiểm thử cả SELECT, INSERT, UPDATE với `USING` và `WITH CHECK`, DELETE, RPC và Storage.
+Các kịch bản phân công, chuyển người xử lý và lãnh đạo duyệt nhiều cấp được đánh dấu **FUTURE / OUT OF V1**, không dùng làm tiêu chí nghiệm thu V1.
+
+Chạy test bằng JWT thật trên Supabase test project; không dùng service_role/SQL Editor để kết luận RLS đạt.
 
 ## 9. Trình tự triển khai an toàn
 
-1. Xác nhận nghiệp vụ phân công: ai giao, ai nhận, ai phối hợp, ai thay thế, ai quản lý phạm vi.
-2. Chốt quan hệ giữa `attp_dossiers` và `cases/case_versions`; xác định đâu là hồ sơ gốc.
-3. Thiết kế bảng phân công, lịch sử phân công, đơn vị và quan hệ lãnh đạo – đơn vị.
-4. Viết ma trận quyền được chủ nghiệp vụ phê duyệt.
-5. Viết SQL trên môi trường test/branch riêng; không chạy trực tiếp trên Production.
-6. Kiểm thử âm/dương theo ma trận ở mục 8; kiểm tra cả RPC, Storage, API và giao diện.
-7. Chạy Supabase Security Advisor, kiểm tra index cho các cột dùng trong policy, đánh giá hiệu năng.
-8. Chỉ sau nghiệm thu mới tạo migration chính thức, review, phê duyệt và triển khai theo quy trình kiểm soát thay đổi.
+1. Xác nhận mô hình V1: công chức active xử lý hồ sơ do mình tạo; không có assignment nhiều cấp.
+2. Xác nhận vai trò LANH_DAO và QUAN_TRI không mặc nhiên xem nội dung hồ sơ.
+3. Chuẩn bị Supabase test project và tài khoản giả lập.
+4. Thiết kế RLS creator-only cho parent, child và Storage; đồng bộ trạng thái active/role.
+5. Hoàn thiện audit trigger/event trước khi bật thao tác xóa liên kết hoặc thay đổi tài liệu.
+6. Thu hẹp GRANT theo đúng source-to-object map của V2.
+7. Chạy toàn bộ test JWT, RLS, Storage, API và audit; lưu log và kết quả.
+8. Chỉ sau khi test pass mới trình phương án thay đổi DEV; Production là cổng phê duyệt riêng.
 
 ## 10. Những quyết định nghiệp vụ còn thiếu
 
@@ -264,7 +260,7 @@ Hệ quả:
 
 ### 12.4. Phân công và thu hồi
 
-Catalog và mã V2 đã đọc chưa cho thấy bảng assignment runtime hoặc route quản lý phân công. Role middleware xác minh tư cách, còn RLS creator/leader/admin quyết định một số quyền hồ sơ. Không được xem hai lớp này là cơ chế phân công.
+Catalog và mã V2 không có bảng assignment runtime; điều này phù hợp phạm vi V1 vì quản lý phân công nhiều cấp đã được xác định ngoài phạm vi. Tuy nhiên, RLS hiện cho creator active truy cập dù đã mất role CONG_CHUC, và cho LANH_DAO/QUAN_TRI truy cập rộng. Đây là các điểm cần thu hẹp theo mô hình creator-only, không phải lý do tạo bảng assignment.
 
 **Kết luận:** thiết kế mục tiêu ở các mục 3–8 của tài liệu vẫn đúng hướng, nhưng cần bổ sung một yêu cầu chặn: quyền creator phải được xem xét cùng trạng thái role; mọi policy con/Storage phải suy ra quyền từ hồ sơ gốc và assignment còn hiệu lực; xóa liên kết phải có sự kiện audit hoặc cơ chế lưu lịch sử tương đương.
 
