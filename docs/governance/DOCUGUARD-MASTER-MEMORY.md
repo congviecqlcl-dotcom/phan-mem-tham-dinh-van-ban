@@ -1,0 +1,69 @@
+# DOCUGUARD AI — BỘ NHỚ TỔNG THỂ
+
+> Tài liệu đọc đầu tiên khi mở phiên chat mới. Bản khởi tạo 04/12/2026 từ bản ghi các phiên ATTP.1–ATTP.9 hiện truy xuất được, hồ sơ điều hành và dấu vết GitHub. Chưa có toàn văn đầy đủ cả chín cuộc trò chuyện; không được gọi đây là bản lưu nguyên văn.
+
+## 1. Mục tiêu và vai trò
+DocuGuard AI hỗ trợ công chức thẩm định hồ sơ an toàn thực phẩm (ATTP), giải phóng phần lớn thời gian/công sức khỏi thao tác đọc, rà soát, đối chiếu, tính toán và tổng hợp lặp lại. AI hỗ trợ; công chức kiểm tra, xác minh khi cần, kết luận và chịu trách nhiệm theo thẩm quyền. Phần mềm không tự quyết định cấp/từ chối giấy, không thay thế công chức, không kết luận điều kiện thực tế chỉ từ hồ sơ giấy.
+
+## 2. Năng lực đích
+Đọc hiểu PDF/Word/scan/bảng biểu; nhận diện đối tượng, hoạt động, sản phẩm, công đoạn; áp dụng đúng quy định pháp luật theo văn bản, điều khoản, hiệu lực, phạm vi, đối tượng, điều kiện, ngoại lệ và thời điểm; kiểm tra tài liệu có thực sự chứng minh yêu cầu; kiểm tra chữ, số, đơn vị, tỷ lệ, diện tích, công suất, nhân lực, thiết bị, nguyên liệu, thời gian, sản lượng; đối chiếu khoa học chuyên ngành (sinh học, hóa học, vật lý, vi sinh, công nghệ thực phẩm, môi trường, ATTP); phát hiện thiếu sót, mâu thuẫn, phi khoa học, bất hợp lý, dấu hiệu cần xác minh; giải thích bằng chứng → căn cứ → phương pháp → suy luận → nhận định → kiến nghị.
+
+Không biến thành chatbot chỉ viết nhận xét. Không tìm thấy lỗi không đồng nghĩa hồ sơ đạt. Không suy diễn vượt dữ liệu.
+
+## 3. Phân loại kết quả bắt buộc
+- Thiếu tài liệu/bằng chứng.
+- Có tài liệu nhưng không chứng minh được yêu cầu.
+- Mâu thuẫn giữa tài liệu hoặc số liệu.
+- Có dấu hiệu cần xác minh.
+- Không phù hợp theo căn cứ áp dụng.
+- Phù hợp trong phạm vi bằng chứng đã kiểm tra.
+
+Thiếu chứng cứ không tự động là vi phạm. Phân biệt kết luận pháp lý với nhận định khoa học/chuyên môn. Nếu chưa đủ dữ liệu, phải nói rõ thiếu gì và không kết luận thay.
+
+## 4. Phạm vi V1
+V1 chỉ tập trung thẩm định hồ sơ; không thẩm định thực địa, không xác nhận cơ sở đủ điều kiện thực tế, không tự ra quyết định hành chính. Hậu kiểm, thanh tra, GIS/mobile, giám sát thực tế, theo dõi lô, thu hồi, tích hợp liên ngành/liên cấp là phạm vi mở rộng, không tự động đưa vào V1.
+
+## 5. Mô hình nghiệp vụ đã xuất hiện
+Lịch sử từng đề cập chuỗi mắt xích: sản xuất trồng trọt, chăn nuôi, nuôi trồng, khai thác, thu hoạch, giết mổ, thu mua, sơ chế, chế biến, bảo quản, vận chuyển, phân phối/bán hàng. Mỗi mắt xích phân tích theo địa điểm/đất đai → con người → thiết bị → đầu vào → quy trình → ATTP → năng lực/công suất → tài liệu/bằng chứng → đầu ra. Các khái niệm Condition, Hazard, Claim, Evidence, Rule Engine, Risk Engine, dossier-supported Fact, năng lực/cân đối và Dossier Conclusion Gate đã xuất hiện trong thiết kế lịch sử; cần xác minh thành phần nào còn thuộc V1 và đã được code.
+
+## 6. Pháp luật và tri thức
+Các văn bản từng được nhắc: Luật ATTP 55/2010/QH12; Nghị định 15/2018/NĐ-CP; Thông tư 38/2018/TT-BNNPTNT; Thông tư 17/2024/TT-BNNPTNT; VBHN 88/2026/VBHN-TT-BNNMT. Đây là danh sách lịch sử, không phải xác nhận hiệu lực/đầy đủ hiện tại; phải tra cứu văn bản chính thức trước khi áp dụng. Người dùng từng quy định tài liệu bắt đầu bằng “0.” là nguồn pháp lý bắt buộc; phải kiểm kê khi khôi phục repo. Kiến thức khoa học phải có nguồn, điều kiện áp dụng và giới hạn.
+
+## 7. Phục dựng ATTP.1–ATTP.9 hiện có
+**ATTP.1–.3:** mục tiêu hỗ trợ công chức; 5 lớp đối chiếu được nhắc trong bản tổng hợp nhưng cần khôi phục tên/trình tự chính xác; phát hiện phải truy xuất tài liệu/trang/nội dung/tiêu chí; thiếu bằng chứng khác với bằng chứng không đáp ứng. Nhánh V1 từng là feature/attp-dossier-review-v1; commit 8b95236 được nhắc; Preview READY ở một mốc; GEMINI_API_KEY có nhưng chưa xác minh hợp lệ; /api/audit-document từng timeout khoảng 300 giây; còn các việc has_app_role, lưu PDF, OCR scan, DB persistence, đối chiếu pháp lý. Không merge Production khi chưa chấp thuận.
+
+**ATTP.4–.6:** V1 chỉ thẩm định hồ sơ; không kết luận thực địa. Định hướng phải xem xét cách thức/hoạt động bảo đảm thực phẩm an toàn, không chỉ danh mục giấy tờ. Lịch sử ghi nhận PR #6 Draft, Preview READY, Supabase DEV cong-chuc-tham-dinh-attp-dev, bucket attp-dossiers-private, dossier ATTP-2026-0001 có 7 PDF, 6 cần OCR; lỗi HTTP 413; Gemini/fallback chưa xác nhận hoàn toàn ở các mốc tương ứng. Commit được nhắc: c21751c, 9dd6f2e, 39c651f, 6f7fb8d6, 74a8bc20, b097ae1; một mốc 06/11 ghi commit tiến từ 984a3da đến b097ae1, có /api/ai-status và phân biệt Gemini/fallback nhưng chưa xác minh Gemini trên Vercel. Cần map từng commit/diff và khôi phục transcript.
+
+**ATTP.7–.9:** trọng tâm BB2.6, 89 tiêu chí, crosswalk, SIM-TEST, decision register, runtime mapping và security review. Đặc tả 89 tiêu chí ở ATTP-V1-BB2.6-programmable-criteria.md, commit d51df1b…; crosswalk vòng 1 chưa khóa/phê duyệt. Dataset giả lập: 1 cơ sở, 3 SKU, 14 nhóm bằng chứng, 10 SIM-TEST; báo cáo 02/12 ghi cả 10 ca CHƯA THỰC THI, không PASS/FAIL; 6 khoảng trống: SKU/evidence, thiếu-mâu thuẫn, cách ly SIMULATED, automated test, audit log, human-gate. DEC-01..DEC-07 chưa được xác nhận phê duyệt hoàn toàn. Nhiệm vụ từng nêu: đối chiếu thiết kế gốc với 47 migrations; xem xét cầu nối attp_* với cases/assessment; nghiệm thu ATTP-SXTT-TEST-001 và ATTP-GOLDFRUIT-2026-001. 47/47 migrations được phục hồi trên nhánh recovery theo commit bcd456638fc49c6f7975e788d1fe97f8274bd754; chỉ xác minh archive, không có nghĩa an toàn để chạy. PR #7 được ghi nhận merge vào feature/docuguard-v2-hardening, commit c762693f30e7fccb3486a3741829aad0814c5373; chưa main/Production. Nhánh safety-review/attp-audit-hardening có tài liệu review, chưa chạy SQL/không sửa runtime theo bản ghi. User nhấn mạnh ưu tiên năng lực đọc hiểu, pháp luật, khoa học, logic, phản biện và giải thích.
+
+## 8. Nhánh GitHub đã được thấy trong truy vấn 04/12/2026
+main; feature/attp-dossier-review-v1; feature/docuguard-v2-hardening; feature/admin-role-management-v1; fix/docuguard-v2-ci-build-20261203; docs/project-consolidation-20261118; work/attp-ocr-integration-20261111; recovery/docuguard-original-migrations-20261204; safety-review/attp-audit-hardening; safety-review/legal-rule-warnings; security/supabase-auth-implementation; security/supabase-auth-integration-plan; test/docuguard-auth-runtime-validation; project-governance/master-record. Đây là danh sách theo thời điểm truy vấn, không phải khẳng định branch nào là nguồn sự thật cuối cùng.
+
+## 9. Stack và định danh kỹ thuật đã biết
+React 19, TypeScript, Vite 6, Tailwind CSS v4; Node.js/Express; Supabase/PostgreSQL/Storage; Vercel; Gemini. Supabase DEV ref từng ghi nresxqsvdhzqoetsvhhr; Vercel project phan-mem-tham-dinh-van-ban, ID prj_Hr9W88C9hproqcHfYwLS8plQQtRT. Không ghi secrets/API keys/token vào bộ nhớ hoặc GitHub.
+
+## 10. Quy tắc bất biến
+- UI tiếng Việt có dấu.
+- Không bịa dữ liệu, căn cứ pháp luật, kết quả kiểm thử hoặc trạng thái triển khai.
+- Tách rõ ĐỀ XUẤT / ĐÃ CHẤP THUẬN / ĐÃ ĐẶC TẢ / ĐÃ LẬP TRÌNH / ĐÃ KIỂM THỬ / ĐÃ NGHIỆM CHỨNG / ĐÃ PHÊ DUYỆT.
+- Không tự ý merge main, Production, sửa DB/RLS/quyền/secrets hoặc chạy SQL có tác động.
+- Dữ liệu giả lập phải gắn SIMULATED và cách ly.
+- Mọi phát hiện phải truy xuất nguồn, trang/mục, điều khoản, phương pháp và giới hạn.
+- Tập trung năng lực thẩm định; auth/security chỉ ưu tiên ở mức cần thiết để bảo vệ dữ liệu và cho phép thử nghiệm.
+- Không hỏi lại thông tin đã có bằng chứng.
+- Mỗi phiên phải cập nhật memory, ledger, changelog và register liên quan.
+
+## 11. Ưu tiên
+1. Khôi phục transcript ATTP.1–.9 và lưu nguyên bản nếu truy xuất được.
+2. Kiểm kê 89 tiêu chí, crosswalk, DEC-01..07, 10 SIM-TEST.
+3. Đối chiếu đặc tả với runtime code/prompts/services/DB/UI.
+4. Xây dựng benchmark AI–công chức có gold-standard, blind evaluation và adjudication.
+5. Chọn lát cắt end-to-end: hồ sơ → OCR/extraction có vị trí nguồn → luật đúng phiên bản → kiểm tra số liệu/logic/khoa học → phát hiện có chứng cứ → giải thích → công chức duyệt.
+6. Duy trì bảo mật tối thiểu cần thiết; không để hạng mục thứ yếu lấn át năng lực thẩm định.
+
+## 12. Liên kết bộ nhớ
+- MASTER-PROJECT-RECORD.md: hồ sơ điều hành.
+- SOURCE-CHAT-ARCHIVE-INDEX.md: nguồn ATTP.1–.9 và độ đầy đủ.
+- PROJECT-LEDGER.md: trạng thái/bằng chứng.
+- CHANGELOG.md: nhật ký cập nhật.
+- CHAT-SESSION-UPDATE-PROTOCOL.md: quy trình mỗi phiên.
