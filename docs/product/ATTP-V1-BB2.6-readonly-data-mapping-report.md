@@ -207,3 +207,31 @@ Các khoảng trống quan trọng:
 - Không thực hiện migration, sửa policy, sửa function, nạp dữ liệu hoặc thay đổi Storage.
 
 **Kiến nghị tiếp theo:** hoàn thiện ngay trên báo cáo hiện có một bản mapping logic-vật lý có cardinality, khóa chính/ngoại, vòng đời phiên bản, provenance bằng chứng, phân công và ranh giới SIMULATED/REAL. Chỉ lập SQL review sau khi chủ nghiệp vụ xác nhận quy tắc một hồ sơ–một case hay một hồ sơ–nhiều case; không tự chọn cardinality và không thay đổi schema trong bước mapping.
+
+
+### 7.7. Dữ liệu hiện có trong Supabase DEV tại thời điểm kiểm tra
+
+Truy vấn COUNT chỉ đọc ngày 04/12/2026 cho kết quả:
+
+| Bảng | Số bản ghi |
+|---|---:|
+| `attp_dossiers` | 1 |
+| `attp_dossier_documents` | 7 |
+| `attp_dossier_checklist_items` | 7 |
+| `attp_dossier_document_links` | 0 |
+| `cases` | 2 |
+| `case_versions` | 2 |
+| `assessment_runs` | 2 |
+| `assessment_questions` | 8 |
+| `findings` | 10 |
+| `evidence_items` | 2 |
+| `rules` / `rule_versions` | 2 / 2 |
+| `storage_factor_assessments` | 9 |
+| `audit_events` | 10 |
+
+Ý nghĩa:
+- 7 tài liệu hiện có chưa có bản ghi liên kết với 7 checklist item trong `attp_dossier_document_links`; đây là khoảng trống dữ liệu của hồ sơ DEV tại thời điểm truy vấn, không chứng minh chức năng liên kết không tồn tại trong UI.
+- Đặc tả BB2.6 có 89 tiêu chí, nhưng catalog/dữ liệu hiện tại chỉ có 8 `assessment_questions`, 2 `rules` và 2 `rule_versions`. Chưa có bằng chứng 89 tiêu chí BB2.6 đã được cấu hình, nạp và gắn phiên bản vào hệ thống dữ liệu. Không được coi tài liệu 89 tiêu chí là cấu hình chạy thật.
+- 9 `storage_factor_assessments` thuộc mô hình đánh giá yếu tố bảo quản đã có seed/backfill cho kịch bản Goldfruit; không tự quy đổi thành 89 tiêu chí sản xuất chế biến muối.
+- `audit_events` có 10 dòng nhưng cấu trúc hiện tại không có cột actor chuyên biệt; số dòng không chứng minh mọi thao tác người dùng đã được ghi nhận.
+- Các số liệu là snapshot của Supabase DEV, không phải số liệu hồ sơ thật hoặc Production.
