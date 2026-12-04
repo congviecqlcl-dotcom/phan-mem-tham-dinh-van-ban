@@ -1,127 +1,168 @@
-# Rà soát mã nguồn ứng dụng trước khi triển khai phân quyền ATTP
+# Rà soát tích hợp Auth/API và luồng hồ sơ ATTP — cập nhật theo V2
 
-- Trạng thái: **Rà soát tĩnh mã nguồn; chưa sửa code, chưa chạy build/test**
+- Trạng thái: **Rà soát tĩnh mã nguồn và đối chiếu catalog Supabase DEV; chưa kiểm thử JWT end-to-end; chưa thay đổi runtime**
 - Repository: `congviecqlcl-dotcom/phan-mem-tham-dinh-van-ban`
-- Nhánh rà soát: `safety-review/attp-audit-hardening`
-- Commit nguồn được đọc: `c1eaeb2727b7f105bb8db70745a6682497d26709`
-- Đối chiếu thêm: `main` tại `695d3386b83cd7029ded4cadac193b56679ddb5f`
-- Phạm vi: cây thư mục, `package.json`, `.env.example`, `src/main.tsx`, `src/App.tsx`, `src/components/Navbar.tsx`, `src/components/DocumentAuditor.tsx`, `src/components/ChatAssistant.tsx`, `server.ts`, `src/types.ts`
-- Không truy cập hoặc thay đổi Production, Supabase schema/data, RLS, Storage, Vercel secrets.
+- Nhánh tài liệu review: `safety-review/attp-audit-hardening`
+- Nhánh mã nguồn V2 được đối chiếu: `feature/docuguard-v2-hardening`
+- Commit V2 đã được ghi nhận trong đợt rà soát trước: `c762693f30e7fccb3486a3741829aad0814c5373`
+- File SHA đã đọc lại: `server/auth.ts` = `bc2e6081bc9c20e64f9773b04982d9f0f5a10e13`; `server.ts` = `145041685455bab4b11232b903c6fc4ebc783e0b`; `DocumentAuditor.tsx` = `5912d0af772eca6aaee773a68af24ec25340df57`.
+- Supabase DEV: `nresxqsvdhzqoetsvhhr`, trạng thái `ACTIVE_HEALTHY`, PostgreSQL 17.11.
+- Ngày rà soát: 04/12/2026.
+- Phạm vi: `server/auth.ts`, `server.ts`, `src/utils/auth.ts`, `src/components/AttpDossierReview.tsx`, `src/components/DocumentAuditor.tsx`; catalog grants, routines, policies, indexes; Supabase Security Advisor.
+- **Không** sửa mã nguồn, schema, dữ liệu, GRANT/REVOKE, EXECUTE, RLS, Storage, Auth settings, secrets hoặc Vercel.
 
-## 1. Kết luận quan trọng
+## 1. Hiệu chỉnh kết luận của tài liệu cũ
 
-**Mã nguồn ứng dụng trong repository hiện chưa tích hợp Supabase Auth hoặc Supabase Database.** Vì vậy, chưa thể triển khai phân quyền RLS có hiệu lực đối với người sử dụng ứng dụng chỉ bằng cách tạo policy trong Supabase.
+Nhận định trước đây rằng repository chưa tích hợp Supabase Auth/Database **không còn đúng với V2**. Nhận định đó dựa trên snapshot mã nguồn cũ và phải được coi là lịch sử, không dùng làm trạng thái hiện tại.
 
-RLS chỉ bảo vệ các truy vấn đi vào PostgreSQL/Supabase theo role và JWT tương ứng. Các API Express hiện tại xử lý trực tiếp yêu cầu HTTP và gọi Gemini; trong mã đã đọc không thấy xác thực người gọi, kiểm tra vai trò, phân công hồ sơ hoặc truy vấn Supabase. Do đó, tạo thêm bảng phân công/RLS mà không kết nối ứng dụng với Auth và DB sẽ không tự bảo vệ các route Express này.
+**Kết luận hiện tại:** V2 đã tích hợp Supabase Auth ở mức xác minh Bearer token, tra cứu tài khoản đang hoạt động và role; đã có phân hệ hồ sơ ATTP lưu dữ liệu vào cụm `attp_*` và tải tệp lên Storage riêng tư bằng JWT người dùng. Tuy nhiên, V1 chưa có bằng chứng về quy trình đầu-cuối bền vững nối hồ sơ tiếp nhận với toàn bộ lượt thẩm định, tiêu chí, bằng chứng, phát hiện, kết luận và báo cáo.
 
-## 2. Phát hiện từ mã nguồn
+## 2. Xác thực và phân quyền API đã có trong mã nguồn
 
-### 2.1. Frontend
+### 2.1. Middleware `requireAppRole`
 
-- `src/main.tsx` chỉ khởi tạo React và render `App`.
-- `src/App.tsx` chỉ quản lý tab bằng React `useState`; không có bước khôi phục session hoặc kiểm tra quyền.
-- `src/components/Navbar.tsx` hiển thị các tab Thẩm định, Trợ lý, Thư viện, Tạo mẫu; không thấy giao diện đăng nhập, đăng xuất hoặc tài khoản.
-- `src/components/DocumentAuditor.tsx` quản lý tệp và kết quả bằng state phía trình duyệt; gọi các API Express để trích xuất/thẩm định. Không thấy gọi Supabase.
-- `src/components/ChatAssistant.tsx` gọi `POST /api/chat` và có fallback cục bộ; không truyền access token hoặc thông tin session trong yêu cầu được đọc.
-- `src/types.ts` mô tả tài liệu, kết quả thẩm định, hội thoại; không có kiểu dữ liệu người dùng, vai trò, đơn vị, hồ sơ được giao hoặc sự kiện phân công.
+Mã `server/auth.ts` hiện:
+- Đọc `SUPABASE_URL` và `SUPABASE_ANON_KEY`; thiếu cấu hình thì fail-closed với HTTP 503.
+- Yêu cầu Bearer token; thiếu token trả 401.
+- Gọi Supabase Auth `/auth/v1/user` để xác minh token.
+- Dùng chính JWT người dùng để truy vấn `app_users(user_id,is_active)` và `user_roles(role_code)`.
+- Yêu cầu đúng một hồ sơ người dùng và `is_active=true`; nếu không trả 403.
+- Chỉ chấp nhận role code `CONG_CHUC`, `LANH_DAO`, `QUAN_TRI`; kiểm tra giao với danh sách role được route cho phép.
+- Không tin role/user_id do client tự gửi; gắn `authenticatedUser` vào request.
+- Lỗi xác minh hoặc Supabase không khả dụng trả 503; token không hợp lệ trả 401.
 
-### 2.2. Backend Express
+**Điểm đã có:** xác minh danh tính và vai trò ứng dụng ở middleware server-side, fail-closed khi không xác minh được.
 
-Trong `server.ts`, các route được khai báo trực tiếp:
+**Điểm chưa được chứng minh:** kiểm tra phạm vi hồ sơ được phân công, đơn vị/lĩnh vực phụ trách, trạng thái hồ sơ, quyền với từng object/tài liệu và cơ chế thu hồi role trong mọi API. Middleware chỉ kiểm tra role chung, không tự giải quyết assignment/scope.
+
+### 2.2. Route backend đã ghi nhận
+
+Theo rà soát mã V2:
 - `POST /api/parse-document`
 - `POST /api/audit-document`
 - `POST /api/batch-audit-documents`
+- `GET /api/ai-status`
 - `POST /api/chat`
-- `GET /api/health`
+- `GET /api/session`
+- `GET /api/admin/users` — giới hạn `QUAN_TRI`
+- `GET /api/health` — route health, không phải API nghiệp vụ có dữ liệu hồ sơ.
 
-Trong phần mã đã kiểm tra:
-- Không thấy import hoặc khởi tạo Supabase client.
-- Không thấy xác minh JWT/access token hoặc gọi Supabase Auth để xác thực người dùng.
-- Không thấy middleware xác thực/phân quyền được gắn trước các route trên.
-- Không thấy truy vấn `app_users`, `user_roles`, bảng phân công hoặc dữ liệu hồ sơ.
-- Các route parse/audit/chat nhận dữ liệu từ `req.body`, xử lý và trả kết quả; chưa gắn kết quả với một người dùng, hồ sơ, phiên bản hoặc lịch sử nghiệp vụ có định danh.
+Các route nghiệp vụ đã gắn `requireAppRole` theo ma trận role tương ứng trong mã. Chưa thực hiện HTTP test bằng token thật trong đợt này; đây là kết luận rà soát tĩnh.
 
-Đây là kết luận từ mã nguồn đã đọc ở hai commit được nêu, không loại trừ lớp bảo vệ ngoài ứng dụng tại hạ tầng. Tuy nhiên, nếu có lớp bảo vệ ngoài, cần tài liệu cấu hình và kiểm thử độc lập để chứng minh.
+### 2.3. Service role
 
-### 2.3. Cấu hình và phụ thuộc
+Trong `server.ts` đã đọc, `SUPABASE_SERVICE_ROLE_KEY` chỉ được dùng cho route quản trị đọc danh sách tài khoản Auth và ghép profile/role; route có middleware `QUAN_TRI`. Không thấy service_role được dùng cho CRUD hồ sơ ATTP thông thường. Cần tiếp tục kiểm tra biến môi trường thực tế, bundle/source map và log khi thực hiện kiểm thử triển khai; rà soát mã không chứng minh secrets chưa từng bị lộ ở nơi khác.
 
-- `package.json` không khai báo `@supabase/supabase-js` hoặc SDK Supabase khác.
-- `.env.example` chỉ có `GEMINI_API_KEY` và `APP_URL`; không có URL/anon key Supabase hoặc cấu hình xác thực server.
-- Cây thư mục ở `main` và nhánh review không có `supabase/`, migration, module client Supabase hoặc module auth riêng.
+## 3. Phân hệ hồ sơ và Storage đã có
 
-### 2.4. Đối chiếu main
+`AttpDossierReview.tsx`:
+- Gọi Supabase REST bằng JWT người dùng cho `attp_dossiers`, `attp_dossier_documents`, `attp_dossier_checklist_items`, `attp_dossier_document_links`.
+- Tạo hồ sơ và checklist; lưu metadata tài liệu; tải tệp lên bucket `attp-dossiers-private` bằng JWT người dùng.
+- Luồng parse PDF/DOCX dùng API được xác thực; OCR PDF scan có nhánh xử lý trên trình duyệt và yêu cầu người dùng xác nhận nội dung.
+- Giới hạn kích thước trong mã là 25 MiB, phù hợp giới hạn bucket đã ghi nhận; cần kiểm thử MIME thực tế và giới hạn ở tầng API/Storage.
 
-Cây thư mục `main` tại commit `695d3386b83cd7029ded4cadac193b56679ddb5f` cũng là ứng dụng React/Vite + Express với các tệp chính tương tự; không có thư mục Supabase/migrations hoặc module Auth trong cây đã trả về.
+`DocumentAuditor.tsx`:
+- Gọi API được xác thực để parse/audit; có OCR cục bộ cho ảnh/PDF scan và yêu cầu người dùng đối chiếu/xác nhận.
+- Trong mã đã kiểm tra, kết quả thẩm định của phân hệ này chủ yếu nằm trong UI state; chưa thấy lưu thành bản ghi có cấu trúc trong `cases/assessment_*` hoặc liên kết với hồ sơ `attp_dossiers`.
 
-Vì vậy, phát hiện thiếu tích hợp Supabase không chỉ nằm ở tài liệu review vừa thêm; nó cũng xuất hiện trong cấu trúc mã nguồn của `main` tại commit đã kiểm tra.
+## 4. Khoảng trống tích hợp nghiệp vụ V1
 
-## 3. Rủi ro và hệ quả
+Chưa thấy route CRUD/điều phối cho:
+- `cases`, `case_versions`, `assessment_runs`, `assessment_questions`
+- `findings`, `evidence_items`, `finding_support_links`
 
-| Mã | Rủi ro | Hệ quả |
+Chưa có bằng chứng mã V2 thực hiện chuỗi bền vững:
+**Hồ sơ tiếp nhận → tài liệu gốc → OCR/trích xuất có provenance → tiêu chí đã được phê duyệt → dữ kiện/bằng chứng → phát hiện → rà soát → kết luận trong phạm vi hồ sơ → báo cáo có phiên bản và audit.**
+
+Đặc tả BB2.6 có 89 tiêu chí không đồng nghĩa 89 tiêu chí đã được nạp vào cấu hình runtime. Snapshot DEV được ghi nhận trước đó chỉ có 8 `assessment_questions`; phải xác minh lại trước khi nạp dữ liệu hoặc nghiệm thu.
+
+## 5. Đối chiếu catalog bảo mật Supabase DEV ngày 04/12/2026
+
+### 5.1. RLS/policies
+
+Truy vấn `pg_policies` hiện trả:
+- 64 policy SELECT, tất cả target `authenticated`.
+- 5 policy INSERT, 3 UPDATE, 1 DELETE.
+- Trong 64 policy SELECT có 58 policy gọi `has_app_role(text[])`.
+- Có thêm 1 policy INSERT gọi helper này.
+- Tổng cộng **59 policy** phụ thuộc `has_app_role`.
+
+ACL routine hiện cho thấy `has_app_role(text[])` chỉ có EXECUTE cho `postgres` và `service_role`, không có `authenticated`. Đây là lỗi tương thích có thật đối với các truy vấn authenticated đi qua 59 policy nói trên. Không được tự cấp lại EXECUTE trước khi có test role/scope và xác định chính xác các bảng V1 sẽ sử dụng.
+
+Các policy của cụm `attp_*` được rà soát trước đó dùng `auth.uid()`, `app_users`, `user_roles` và quyền nhìn thấy hồ sơ cha; không gọi helper. Vì vậy lỗi helper không tự động chứng minh CRUD `attp_*` đang hỏng. Vẫn phải kiểm thử bằng JWT cho chủ hồ sơ, người không có role, tài khoản inactive, lãnh đạo, quản trị và người bị thu hồi quyền.
+
+### 5.2. GRANT bảng
+
+Truy vấn `information_schema.role_table_grants` hiện cho thấy trên schema `public`:
+- `anon`: 57 đối tượng có đủ các quyền DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE.
+- `authenticated`: 63 đối tượng có DELETE, REFERENCES, TRIGGER, TRUNCATE, UPDATE; 64 có INSERT; 70 có SELECT.
+- `service_role`: 70 đối tượng có đủ các quyền được liệt kê.
+
+Đây là dấu hiệu cấp quyền bảng rộng hơn mức cần thiết, cần phân tích theo từng bảng/đối tượng và đối chiếu với RLS, view, function và luồng ứng dụng. Không diễn giải thành bằng chứng anon có thể đọc/ghi dữ liệu thực tế: RLS, policy, schema exposure và đường truy cập API vẫn quyết định khả năng thao tác thực tế. Tuy nhiên, quyền dư thừa làm giảm nguyên tắc least privilege và cần được xử lý trong một phương án riêng có test/rollback.
+
+### 5.3. Function ACL
+
+Catalog hiện có 8 function public. Các điểm chính:
+- `has_app_role(text[])`: SECURITY DEFINER; EXECUTE chỉ `postgres`, `service_role`; `search_path=public`.
+- `handle_new_auth_user_profile()`: SECURITY DEFINER; chỉ `postgres`, `service_role`; `search_path=""`; trigger-only.
+- `record_finding_support_link_review(...)`: SECURITY DEFINER; chỉ `postgres`, `service_role`; `search_path=""`; giữ khóa cho client do lỗi tham chiếu schema đã phát hiện trước đó.
+- Ba function chuyển trạng thái yếu tố bảo quản là SECURITY INVOKER, EXECUTE cho authenticated; bảng đích hiện chưa có policy ghi phù hợp.
+- Hai function refresh cân đối lô/cổng truy xuất là SECURITY INVOKER, EXECUTE cho anon và authenticated; quyền ghi bảng đích chưa tương thích. EXECUTE của anon là dư thừa, nhưng chưa được thu hồi trong đợt này.
+
+### 5.4. Index và khóa ngoại
+
+Catalog hiện ghi nhận 163 index trên schema public:
+- 0 index invalid; 0 index not-ready.
+- 95 index unique (bao gồm PK/unique constraint).
+- 50 index non-unique có `idx_scan=0` tại thời điểm snapshot thống kê.
+- 37 index unique có `idx_scan=0`.
+
+Supabase Advisor ghi nhận 50 unused indexes và 24 unindexed foreign keys. Không xóa index chỉ vì `idx_scan=0`: thống kê có thể bị reset, môi trường DEV ít tải, và index unique/PK bảo vệ toàn vẹn dữ liệu. Cần đối chiếu truy vấn thực tế, kích thước bảng, plan, workload, constraint và thời gian thu thập thống kê trước khi đề xuất thay đổi. Danh sách FK chưa có index phải lọc schema ứng dụng; truy vấn kiểm kê sơ bộ có thể bao gồm bảng hệ thống Auth/Storage nên không dùng nguyên danh sách sơ bộ để kết luận.
+
+## 6. Supabase Security Advisor
+
+Ngày 04/12/2026, `get_issues(type=all,severity=info)` trả:
+- **Warning:** Leaked Password Protection Disabled — Auth chưa bật kiểm tra mật khẩu bị lộ.
+- **Performance info:** 24 unindexed foreign keys.
+- **Performance info:** 50 unused indexes.
+
+Đây là cảnh báo hiện tại của DEV. Chưa bật cấu hình Auth trong lần rà soát này; chưa xóa/thêm index.
+
+## 7. Ma trận trạng thái
+
+| Hạng mục | Trạng thái hiện tại | Bằng chứng còn thiếu / bước cần làm |
 |---|---|---|
-| APP-AUTH-01 | Frontend chưa có session/login | Không xác định được người thao tác trong ứng dụng |
-| APP-AUTH-02 | Express API chưa xác minh JWT trong mã đã đọc | Route có thể bị gọi trực tiếp nếu không có lớp bảo vệ hạ tầng khác |
-| APP-AUTH-03 | Không có kiểm tra vai trò tại backend | Không phân biệt công chức, lãnh đạo, quản trị |
-| APP-AUTH-04 | Không có kiểm tra phân công hồ sơ | Không giới hạn API theo hồ sơ người dùng được giao |
-| APP-DATA-01 | Không thấy Supabase client hoặc luồng persist nghiệp vụ | Dữ liệu xử lý chưa được gắn với hồ sơ/phiên bản/người dùng trong DB qua mã nguồn này |
-| APP-AUDIT-01 | Không thấy ghi nhật ký thao tác nghiệp vụ ở các route được rà soát | Khó truy xuất ai đã gửi, xem, xử lý hoặc tạo kết quả |
-| APP-SECRET-01 | API gọi Gemini ở backend | Cần tiếp tục kiểm tra giới hạn tần suất, chống lạm dụng, chi phí và bảo vệ dữ liệu gửi ra ngoài |
+| Supabase Auth | Đã tích hợp trong V2 | Test login/logout/refresh/recovery, token hết hạn, tài khoản bị khóa |
+| Middleware API | Đã có `requireAppRole` | Test 401/403/503, role spoofing, mọi route và giới hạn scope |
+| CRUD hồ sơ `attp_*` | Đã có | Test JWT theo role, creator, leader, inactive/revoked, hồ sơ ngoài phạm vi |
+| Storage private | Đã có luồng upload/read qua JWT | Test upload/download trái quyền, MIME, path traversal, dung lượng, orphan object |
+| Kết quả OCR/audit | Có xử lý và hiển thị | Chưa có persist/provenance đầy đủ nối với hồ sơ/assessment |
+| `cases/assessment_*` | Có schema và dữ liệu DEV | Helper ACL đang chặn; chưa có API orchestration V1 và test JWT |
+| Phân công hồ sơ | Chưa chứng minh có mô hình runtime hoàn chỉnh | Chốt nghiệp vụ assignment, đơn vị, chủ trì/phối hợp, thu hồi/chuyển giao |
+| Audit trail | Chưa chứng minh bao phủ đầy đủ | Thiết kế actor/action/reason/object/version/before-after/request ID và test mọi thao tác |
+| Least-privilege grants | Chưa đạt theo catalog grants hiện tại | Lập ma trận quyền theo object và kiểm thử regression trước thay đổi |
+| RPC | Có 8 function, nhiều điểm không tương thích | Phân loại V1/ngoài V1, rà soát body/ACL/search_path, không mở quyền khi chưa test |
+| Index/FK | Index đều valid/ready; advisor cảnh báo | Rà soát workload/plan và 24 FK theo schema; không tự xóa index |
+| Password protection | Advisor cảnh báo chưa bật | Đánh giá tác động người dùng và trình phương án cấu hình; chưa thay đổi |
 
-**Mức độ ưu tiên:** xác thực và phân quyền API là điều kiện chặn trước khi đưa hệ thống xử lý hồ sơ nghiệp vụ thật hoặc mở công khai. Giới hạn kích thước đầu vào không thay thế xác thực và phân quyền.
+## 8. Kế hoạch kiểm thử bắt buộc trước khi đề xuất thay đổi runtime
 
-## 4. Kiến trúc mục tiêu cần thiết kế
+1. Tạo ma trận API × role × trạng thái tài khoản × hồ sơ được giao × hành động.
+2. Kiểm thử token thiếu/sai/hết hạn; inactive; không role; nhiều role; role không phù hợp.
+3. Kiểm thử giả mạo `user_id`, `role_code`, dossier ID, storage path và assignment trong body/query.
+4. Kiểm thử chủ hồ sơ, người được giao, người không được giao, lãnh đạo theo phạm vi và quản trị kỹ thuật.
+5. Kiểm thử RLS trực tiếp bằng JWT thật đối với `attp_*` và `cases/assessment_*`; không dùng SQL editor/service_role làm bằng chứng thay thế.
+6. Kiểm thử upload/download Storage theo từng vai trò và hồ sơ ngoài phạm vi.
+7. Kiểm thử RPC cả đường cho phép và từ chối, kể cả gọi trực tiếp qua PostgREST.
+8. Kiểm thử audit event: actor, role snapshot, object, action, timestamp, reason, before/after/version, request ID; thử sửa/xóa lịch sử.
+9. Kiểm thử end-to-end từ hồ sơ tiếp nhận đến báo cáo; chứng minh dữ liệu nguồn, provenance OCR và tiêu chí phiên bản.
+10. Chạy build/unit/integration/security tests trên nhánh thử nghiệm; lưu log và kết quả có thể tái lập.
 
-Không triển khai ngay trong bước rà soát này. Kiến trúc mục tiêu nên có:
+## 9. Kết luận điều phối
 
-1. **Frontend Auth:** đăng nhập/đăng xuất, khôi phục session, xử lý hết hạn session; giao diện hiển thị chức năng theo quyền chỉ để hỗ trợ trải nghiệm, không phải ranh giới bảo mật.
-2. **Xác thực Express:** mọi route nghiệp vụ phải xác minh access token hợp lệ; từ chối mặc định nếu thiếu token, token sai/hết hạn hoặc người dùng không hoạt động.
-3. **Phân quyền server-side:** lấy vai trò và phân công từ DB được bảo vệ; không tin role, user_id, assignee hoặc department do trình duyệt gửi.
-4. **Supabase RLS:** các truy vấn từ client dùng JWT người dùng; truy vấn server phải truyền đúng danh tính người dùng hoặc có cơ chế kiểm soát server-side tương đương. Không dùng service role như cách bỏ qua RLS cho route nghiệp vụ thông thường.
-5. **Dữ liệu hồ sơ:** thống nhất hoặc ánh xạ có kiểm soát giữa `attp_dossiers` và `cases/case_versions`; có bảng phân công và lịch sử phân công được chủ nghiệp vụ phê duyệt.
-6. **Audit trail:** ghi nhận actor, hành động, đối tượng, thời điểm, kết quả, lý do, correlation/request ID; không ghi access token hoặc nội dung nhạy cảm không cần thiết vào log.
-7. **Storage:** kiểm tra riêng policy trên `storage.objects`, đường dẫn object gắn hồ sơ và quyền tải/xem; RLS bảng nghiệp vụ không tự bảo vệ file.
-8. **Gemini/data protection:** xác định loại dữ liệu được gửi đến mô hình, tối thiểu hóa dữ liệu, kiểm soát quyền gọi API, giới hạn tốc độ/chi phí, xử lý timeout và lưu dấu vết nguồn kết quả.
+- Không còn đúng khi nói V2 chưa có Supabase Auth. Tài liệu cũ đã được cập nhật theo mã hiện hành.
+- V2 đã có xác thực và phân hệ lưu hồ sơ; chưa có bằng chứng về workflow thẩm định V1 đầu-cuối.
+- Rủi ro quyền bảng rộng, helper ACL, RPC và audit phải được giải quyết theo thứ tự phụ thuộc; không xử lý bằng một lệnh GRANT đơn lẻ.
+- Không thay đổi bất kỳ quyền, cấu hình, dữ liệu hoặc mã nguồn nào trong đợt cập nhật tài liệu này.
+- Chỉ sau khi hoàn thành ma trận đối chiếu và kiểm thử trong môi trường cô lập mới lập phương án sửa code/database; mọi thao tác runtime cần phê duyệt riêng.
 
-## 5. Thứ tự công việc đề xuất
-
-| Bước | Công việc | Sản phẩm nghiệm thu |
-|---|---|---|
-| 1 | Xác nhận đây là repository/ứng dụng sẽ kết nối Supabase thực tế | Sơ đồ kiến trúc được chủ dự án xác nhận |
-| 2 | Thiết kế Auth và luồng session | Luồng đăng nhập/đăng xuất/khôi phục session, ma trận trạng thái |
-| 3 | Thiết kế middleware xác thực Express | Đặc tả xác minh JWT và xử lý lỗi 401/403 |
-| 4 | Thiết kế phân quyền API | Ma trận route × vai trò × phạm vi hồ sơ × trạng thái |
-| 5 | Chốt mô hình dữ liệu phân công và liên kết hồ sơ | ERD và quy tắc toàn vẹn |
-| 6 | Thiết kế RLS, GRANT, RPC và Storage | SQL review-only + test cases |
-| 7 | Tích hợp trên nhánh thử nghiệm/môi trường test | Mã nguồn, migration review, báo cáo test |
-| 8 | Kiểm thử bảo mật và nghiệm thu | Bằng chứng kiểm thử âm/dương, không có lỗi phân quyền nghiêm trọng |
-| 9 | Trình phê duyệt triển khai | Kế hoạch release/rollback được duyệt |
-
-## 6. Bộ kiểm thử API bắt buộc
-
-- Không token: mọi route nghiệp vụ trả 401.
-- Token sai/hết hạn: 401.
-- Token hợp lệ nhưng tài khoản `is_active=false`: 403.
-- Vai trò không phù hợp: 403.
-- Công chức gọi API với dossier không được giao: 403 hoặc không trả dữ liệu theo thiết kế nhất quán.
-- Công chức giả mạo `user_id`, `role_code`, `assignee_user_id` trong body: không làm thay đổi danh tính/phạm vi đã xác thực.
-- Lãnh đạo ngoài phạm vi đơn vị: bị từ chối.
-- Quản trị kỹ thuật gọi hành động phê duyệt chuyên môn khi không được cấp quyền nghiệp vụ: bị từ chối.
-- Service role không xuất hiện trong bundle frontend, source map công khai, log hoặc response.
-- Mọi lần truy cập hồ sơ và thao tác thay đổi có audit event phù hợp.
-- Storage download/upload được kiểm thử với token của từng vai trò và hồ sơ ngoài phạm vi.
-
-## 7. Phạm vi chưa xác minh
-
-- Chưa kiểm tra cấu hình Vercel/Cloud Run/reverse proxy/WAF hoặc xác thực ngoài ứng dụng.
-- Chưa kiểm tra toàn bộ mã nguồn của dự án khác hoặc repository khác có thể đang là ứng dụng Supabase thực tế.
-- Chưa thực hiện request tấn công trực tiếp vào các API; không kết luận đã khai thác được.
-- Chưa chạy build, lint, unit test hoặc integration test trong lần rà soát này.
-- Chưa sửa bất kỳ tệp mã nguồn nào.
-
-## 8. Kết luận và đề nghị quyết định
-
-**Không nên tiếp tục viết SQL RLS phân công ở thời điểm này.** Trước hết cần xác nhận repository này có phải ứng dụng đang được kết nối với Supabase project `nresxqsvdhzqoetsvhhr` hay không. Nếu đúng, cần hoàn thiện Auth + middleware API + tích hợp DB trước, sau đó mới triển khai mô hình phân công và RLS.
-
-Nếu đây chỉ là prototype/nhánh ứng dụng cũ, cần tìm đúng repository/nhánh chứa ứng dụng Auth hiện hành để rà soát; không áp thiết kế lên sai codebase.
-
-Tất cả kết quả trong tài liệu này là rà soát tĩnh trên mã nguồn, không phải xác nhận hệ thống đang bị truy cập trái phép hoặc kết luận về lớp bảo vệ hạ tầng bên ngoài ứng dụng.
