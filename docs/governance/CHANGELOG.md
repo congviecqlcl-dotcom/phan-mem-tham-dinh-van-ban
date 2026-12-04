@@ -53,3 +53,10 @@ Mỗi thay đổi thêm lên đầu, không xóa lịch sử. Hiệu chỉnh sai
 - Verified fetched artifact: 49,351 characters; 89 unique criterion IDs; blob SHA `2a5f9b963d75245daf11ab8a2675337e8f9c334a`.
 - Draft only: applicability/method suggestions require expert and competent-officer validation; no legal lock, runtime configuration, database, deployment, or Production changes.
 
+
+## 2026-12-04 — BB2.6 reference answers and adjudication draft
+- Added `docs/governance/BB2.6-GOLD-STANDARD-ANNOTATION-AND-ADJUDICATION-DRAFT.md` for all 10 existing SIM-TEST cases.
+- Includes expected safe response, evidence gaps, prohibited conclusions, preliminary criterion references, expert adjudication workflow, blind AI-vs-officer comparison, and measurement definitions.
+- Verified artifact: 10/10 cases; 22,181 characters; blob SHA `681be448b5c75961503ea142e2b4c7bacccd127c`.
+- Status remains DRAFT_REFERENCE: no expert sign-off, no test execution, no runtime/database/deployment changes.
+
