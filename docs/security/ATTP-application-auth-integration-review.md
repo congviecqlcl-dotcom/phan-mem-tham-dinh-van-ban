@@ -138,7 +138,7 @@ Ngày 04/12/2026, `get_issues(type=all,severity=info)` trả:
 | Storage private | Đã có luồng upload/read qua JWT | Test upload/download trái quyền, MIME, path traversal, dung lượng, orphan object |
 | Kết quả OCR/audit | Có xử lý và hiển thị | Chưa có persist/provenance đầy đủ nối với hồ sơ/assessment |
 | `cases/assessment_*` | Có schema và dữ liệu DEV | Helper ACL đang chặn; chưa có API orchestration V1 và test JWT |
-| Phân công hồ sơ | Chưa chứng minh có mô hình runtime hoàn chỉnh | Chốt nghiệp vụ assignment, đơn vị, chủ trì/phối hợp, thu hồi/chuyển giao |
+| Phân công hồ sơ | Ngoài phạm vi V1; không có assignment table | Dùng `created_by` làm chủ hồ sơ; active + CONG_CHUC; chuyển giao là yêu cầu mở rộng |
 | Audit trail | Chưa chứng minh bao phủ đầy đủ | Thiết kế actor/action/reason/object/version/before-after/request ID và test mọi thao tác |
 | Least-privilege grants | Chưa đạt theo catalog grants hiện tại | Lập ma trận quyền theo object và kiểm thử regression trước thay đổi |
 | RPC | Có 8 function, nhiều điểm không tương thích | Phân loại V1/ngoài V1, rà soát body/ACL/search_path, không mở quyền khi chưa test |
@@ -149,7 +149,7 @@ Ngày 04/12/2026, `get_issues(type=all,severity=info)` trả:
 
 1. Tạo ma trận API × role × trạng thái tài khoản × hồ sơ được giao × hành động.
 2. Kiểm thử token thiếu/sai/hết hạn; inactive; không role; nhiều role; role không phù hợp.
-3. Kiểm thử giả mạo `user_id`, `role_code`, dossier ID, storage path và assignment trong body/query.
+3. Kiểm thử giả mạo `user_id`, `role_code`, `created_by`, dossier ID và storage path trong body/query; V1 không có assignment payload.
 4. Kiểm thử chủ hồ sơ, người được giao, người không được giao, lãnh đạo theo phạm vi và quản trị kỹ thuật.
 5. Kiểm thử RLS trực tiếp bằng JWT thật đối với `attp_*` và `cases/assessment_*`; không dùng SQL editor/service_role làm bằng chứng thay thế.
 6. Kiểm thử upload/download Storage theo từng vai trò và hồ sơ ngoài phạm vi.
