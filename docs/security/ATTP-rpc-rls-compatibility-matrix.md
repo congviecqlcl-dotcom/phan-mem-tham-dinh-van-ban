@@ -73,3 +73,67 @@ Bảng trên là mục tiêu thiết kế nghiệp vụ, không phải kết lu�
 - Chưa xác định đầy đủ phạm vi phân công hồ sơ cho từng công chức; do đó chưa thể viết điều kiện RLS theo chủ sở hữu/phân công.
 - Chưa xác nhận quy trình nghiệp vụ có bắt buộc người đề xuất và người phê duyệt là hai người khác nhau hay không.
 - Không có SQL thay đổi nào được thực thi; không thay đổi schema, dữ liệu, RLS, Storage, Production hoặc deployment.
+
+
+---
+
+## 8. Cập nhật đối chiếu catalog DEV và mã V2 — 04/12/2026
+
+Đợt rà soát mới trực tiếp trên Supabase DEV `nresxqsvdhzqoetsvhhr` (PostgreSQL 17.11) cho thấy snapshot ngày 30/11 trong tài liệu này đã cũ ở một số số liệu. Đây là cập nhật review-only, không phải migration.
+
+### 8.1. Helper `has_app_role(text[])`
+
+- ACL hiện tại: EXECUTE chỉ cho `postgres` và `service_role`; không có `authenticated`, không có `anon`.
+- `search_path` hiện là `public`, không phải chuỗi rỗng.
+- 64 policy SELECT hiện có; 58 policy SELECT gọi helper.
+- Có thêm 1 policy INSERT gọi helper.
+- Tổng số policy phụ thuộc helper: **59**, không phải chỉ 58 policy SELECT như dòng cũ ở mục 2.
+
+Hệ quả: các truy vấn authenticated đi qua 59 policy này có thể thất bại do không có EXECUTE. Không tự cấp EXECUTE: cần kiểm thử helper dưới JWT authenticated theo tài khoản active/inactive, role hợp lệ/không hợp lệ, nhiều role, và phạm vi dữ liệu trước khi quyết định. Các policy trên cụm `attp_*` không gọi helper theo rà soát trước đó; không suy rộng lỗi helper sang toàn bộ ứng dụng.
+
+### 8.2. Ma trận policy hiện tại
+
+Catalog `pg_policies` trả:
+- SELECT: 64 policy, role `authenticated`; 58 gọi helper.
+- INSERT: 5 policy; 1 gọi helper.
+- UPDATE: 3 policy.
+- DELETE: 1 policy.
+
+Tổng: 73 policy public. Cần tiếp tục so sánh từng biểu thức `USING` và `WITH CHECK` với API và mô hình phân công; số lượng policy không chứng minh policy đúng.
+
+### 8.3. GRANT bảng — phát hiện cần ưu tiên
+
+Truy vấn `information_schema.role_table_grants` trên schema public:
+- `anon`: 57 đối tượng có đủ DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE.
+- `authenticated`: 63 đối tượng có DELETE, REFERENCES, TRIGGER, TRUNCATE, UPDATE; 64 có INSERT; 70 có SELECT.
+- `service_role`: 70 đối tượng có đủ các quyền được truy vấn.
+
+Các quyền này rộng hơn nhu cầu thể hiện trong số policy ghi hiện có. RLS vẫn là lớp lọc dòng và schema/API exposure cũng có vai trò; không kết luận từ GRANT đơn lẻ rằng anon đã đọc/ghi được dữ liệu. Tuy nhiên đây là vấn đề least privilege cần lập ma trận object-by-object. Tài liệu hardening draft hiện có phải được đối chiếu lại bằng catalog mới; chưa thực thi SQL thu hồi quyền.
+
+### 8.4. ACL và thuộc tính 8 function public
+
+Catalog routine hiện tại:
+- `has_app_role(text[])`: DEFINER; `postgres, service_role`; `search_path=public`.
+- `handle_new_auth_user_profile()`: DEFINER; `postgres, service_role`; `search_path=""`.
+- `record_finding_support_link_review(...)`: DEFINER; `postgres, service_role`; `search_path=""`; tiếp tục khóa với client do lỗi schema đã ghi ở mục 3.
+- `propose_storage_factor_result`, `approve_storage_factor_transition`, `apply_approved_storage_factor_transition`: INVOKER; authenticated có EXECUTE; các bảng đích chưa có policy ghi phù hợp.
+- `refresh_lot_balance_assessment`, `refresh_traceability_chain_gate`: INVOKER; anon và authenticated có EXECUTE; bảng đích chưa có policy/quyền ghi phù hợp.
+
+Không mở EXECUTE/GRANT hoặc policy ghi trong bước này. Phải xác định function nào thuộc V1 trước khi lập phương án.
+
+### 8.5. Index và FK
+
+Catalog schema public có 163 index; tất cả đều valid và ready. Trong snapshot thống kê:
+- 95 index unique;
+- 50 index non-unique có `idx_scan=0`;
+- 37 index unique có `idx_scan=0`.
+
+Supabase Advisor trả 50 unused indexes và 24 unindexed foreign keys. Không được xóa index chỉ dựa vào `idx_scan=0`; đặc biệt giữ nguyên PK/UNIQUE cho đến khi có phân tích constraint, workload, plan, table size và thời gian thống kê. Truy vấn FK sơ bộ có thể đưa cả schema hệ thống Auth/Storage vào; danh sách cần được lọc và xác nhận riêng trong schema public trước khi lập đề xuất.
+
+### 8.6. Kết luận cập nhật
+
+1. Thay số liệu 58 policy helper bằng cách diễn đạt chính xác: 58 SELECT + 1 INSERT = 59 policy.
+2. Rủi ro least-privilege GRANT cần nâng thành hạng mục ưu tiên, không được đánh đồng với khai thác anon đã chứng minh.
+3. Giữ RPC ghi/refresh ở trạng thái chưa tương thích; không tự mở quyền.
+4. Index chưa được phân loại để xóa; 0 invalid/not-ready là thông tin tốt nhưng không chứng minh thiết kế index tối ưu.
+5. Các kết quả trên là snapshot DEV ngày 04/12/2026, không phải Production và chưa có kiểm thử JWT end-to-end.
