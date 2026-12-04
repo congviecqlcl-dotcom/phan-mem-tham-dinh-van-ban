@@ -5,7 +5,7 @@
 **Repository:** `congviecqlcl-dotcom/phan-mem-tham-dinh-van-ban`  
 **Review branch:** `safety-review/attp-audit-hardening`  
 **Supabase project:** `cong-chuc-tham-dinh-attp-dev` (`nresxqsvdhzqoetsvhhr`)  
-**Scope:** least-privilege table grants, the `has_app_role(text[])` helper, and PostgreSQL default privileges.
+**Scope:** Auth/API, RLS, Storage, table/function/sequence grants, default ACL, audit trail, RPC compatibility, index/FK performance and V1 security test readiness.
 
 ## 1. Verified observations
 
