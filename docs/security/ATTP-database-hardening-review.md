@@ -54,3 +54,94 @@ Do **not** describe those TRUNCATE grants as a demonstrated public REST exploit.
 ## 5. Explicit non-actions
 
 No SQL in this review package has been executed. No Supabase schema, RLS policy, Storage object, data row, GitHub default branch, PR merge, Vercel deployment, or Production resource has been changed by these drafts.
+
+
+---
+
+## 6. Catalog refresh — grants, default ACL, sequences and FK coverage (04/12/2026)
+
+Read-only queries against DEV project `nresxqsvdhzqoetsvhhr`. No privilege, policy, schema, or data changes were made.
+
+### 6.1. Object-level grants
+
+Current `information_schema.role_table_grants` snapshot on schema `public`:
+- `anon`: 57 objects have DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE.
+- `authenticated`: privileges are present on 63–70 objects depending on privilege; SELECT appears on 70 objects. Most objects have broad DML/TRUNCATE/REFERENCES/TRIGGER privileges.
+- `service_role`: 70 objects have all queried privileges.
+
+No direct grantee `PUBLIC` row was returned by the earlier public-table ACL inspection. This does not remove the risk from explicit `anon` and `authenticated` grants.
+
+These are SQL object privileges, not proof that an unauthenticated REST request can bypass RLS. Keep the distinction explicit. Build a per-object allowlist from actual frontend/backend access paths before changing grants.
+
+### 6.2. Column grants
+
+`information_schema.column_privileges` returned 6,935 rows across 70 public objects (including effective column-level privileges inherited from table-level grants). This result should not be interpreted as 6,935 separately designed column grants. The table-level ACL is the dominant issue; if column-only grants are intended, isolate them from inherited privileges before drafting revokes.
+
+### 6.3. Sequences
+
+The inspected public sequence is `audit_events_id_seq`; `anon`, `authenticated` and `service_role` have USAGE according to `role_usage_grants`. Do not revoke authenticated access until the actual audit-event insert path and identity/sequence behavior have been tested. No sequence privilege was changed.
+
+### 6.4. Default privileges
+
+`pg_default_acl` currently shows for objects created by role `postgres` in schema `public`:
+- New tables/views (`defaclobjtype='r'`): `anon` and `authenticated` receive broad `arwdDxtm` privileges.
+- New sequences (`S`): `anon` and `authenticated` receive `rwU`.
+- New functions (`f`): `anon` and `authenticated` receive EXECUTE.
+
+This means the issue is not limited to existing objects: future objects created by `postgres` may inherit broad client privileges unless default ACLs are deliberately tightened. The existing SQL draft should be re-reviewed against all current functions and application paths before use.
+
+Default ACL entries owned by `supabase_admin` also appear in platform schemas, including public. Do not alter platform-managed `supabase_admin` defaults as part of customer hardening without explicit Supabase-supported guidance. Scope any future change to the application-owned role/schema and test it in an isolated environment.
+
+### 6.5. RLS flags
+
+All public ordinary/partitioned tables returned by the exception query have RLS enabled; none of the queried tables has FORCE ROW LEVEL SECURITY enabled. Table owners and privileged roles may bypass ordinary RLS semantics; application paths must not rely on owner/service_role access as proof that JWT RLS is correct.
+
+### 6.6. Foreign-key index coverage
+
+A catalog comparison of all 98 public foreign keys against valid/ready indexes with a matching leading key sequence returned:
+- 74 FKs with leading-index coverage.
+- 24 FKs without a matching leading index.
+
+The 24 uncovered public FKs are:
+
+| Table | Foreign-key columns |
+|---|---|
+| `attp_dossier_checklist_items` | `created_by` |
+| `attp_dossier_document_links` | `checklist_item_id, dossier_id` |
+| `attp_dossier_document_links` | `created_by` |
+| `attp_dossier_document_links` | `document_id, dossier_id` |
+| `attp_dossier_documents` | `created_by` |
+| `chain_gate_assessments` | `case_version_id` |
+| `document_fact_comparisons` | `case_version_id` |
+| `document_fact_comparisons` | `left_evidence_id` |
+| `document_fact_comparisons` | `right_evidence_id` |
+| `entity_resolution_candidates` | `resolved_by` |
+| `finding_support_link_review_events` | `finding_support_link_id` |
+| `finding_support_link_review_events` | `reviewer_user_id` |
+| `finding_support_links` | `claim_id` |
+| `finding_support_links` | `method_version_id` |
+| `finding_support_links` | `rule_version_id` |
+| `lot_balance_assessments` | `case_version_id` |
+| `storage_factor_assessments` | `dimension_factor_id` |
+| `storage_factor_evidence_reviews` | `supported_fact_id` |
+| `storage_factor_review_decisions` | `supersedes_decision_id` |
+| `storage_factor_review_transition_log` | `decision_record_id` |
+| `temporal_checks` | `end_event_id` |
+| `temporal_checks` | `start_event_id` |
+| `traceability_consistency_checks` | `case_version_id` |
+| `transaction_consistency_results` | `case_version_id` |
+
+This count matches the 24 unindexed-FK Advisor finding. An index is not automatically required on every FK: decide based on delete/update behavior of the referenced row, join/filter workload, table size, write overhead and query plans. Composite FKs must be assessed as a whole; a composite index only covers the FK when its leading key order matches.
+
+### 6.7. Index usage snapshot
+
+Catalog public schema has 163 indexes; all are valid and ready. 95 are unique. At the statistics snapshot, 50 non-unique and 37 unique indexes have `idx_scan=0`. This is not a drop list. Unique/PK indexes must be preserved for integrity unless constraints are intentionally redesigned. Statistics reset time and workload window are not yet established.
+
+### 6.8. Security Advisor
+
+Current DEV Advisor result includes:
+- Warning: leaked-password protection disabled.
+- Info: 24 unindexed foreign keys.
+- Info: 50 unused indexes.
+
+No Auth setting or index has been changed. Any password-protection change requires a compatibility review, user communication and test plan; index changes require query-plan/workload evidence.
