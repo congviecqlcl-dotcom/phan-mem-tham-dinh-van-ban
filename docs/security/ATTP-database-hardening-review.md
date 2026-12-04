@@ -22,8 +22,8 @@ Read-only inspection of the connected Supabase database found:
 - All six public views inspected use `security_invoker = true`.
 - The function `public.has_app_role(text[])` is SECURITY DEFINER, owned by `postgres`, and uses `search_path = public`. Its body schema-qualifies `public.user_roles`, `public.app_users`, and `auth.uid()`.
 - The function currently has EXECUTE for `postgres` and `service_role`, but not for `authenticated`.
-- A transaction-scoped test using `SET LOCAL ROLE authenticated` to invoke the helper failed with SQLSTATE `42501`: permission denied for function `has_app_role`. This is a confirmed defect affecting any RLS policy that invokes this helper.
-- The Supabase Security Advisor currently reports one warning: leaked-password protection is disabled.
+- A transaction-scoped test using `SET LOCAL ROLE authenticated` to invoke the helper failed with SQLSTATE `42501`: permission denied for function `has_app_role`. This affects policies that invoke the helper. The 59 dependent policies are on the assessment/legacy model not used directly by current V2 routes; this is a pre-integration blocker, not a blocker for current `attp_*` CRUD.
+- The Supabase Security Advisor currently reports one warning (leaked-password protection disabled) and two performance notices (24 unindexed foreign keys; 50 unused indexes). The 24 public FKs were separately matched to catalog; their tables are currently very small.
 
 ## 2. Important interpretation of broad grants
 
@@ -33,10 +33,10 @@ Do **not** describe those TRUNCATE grants as a demonstrated public REST exploit.
 
 ## 3. Migration draft boundaries
 
-- Draft 01 revokes all table/view privileges from `anon`; resets `authenticated` to SELECT plus only the existing INSERT/UPDATE/DELETE operations evidenced by current RLS policies.
-- Draft 02 grants `authenticated` EXECUTE on `has_app_role(text[])`, pins its search path to the empty string (all referenced objects are schema-qualified), and tightens default privileges for objects created by `postgres`.
+- Draft 01 revokes broad table/view privileges from `anon` and `authenticated`, then grants only the six SELECT tables and DML operations found in the current V2 source paths.
+- Draft 02 keeps `has_app_role(text[])` closed to client roles in V1, pins its search path to the empty string (all referenced objects are schema-qualified), revokes anon access to `audit_events_id_seq`, and tightens default privileges for objects created by `postgres`.
 - `service_role` privileges are not changed.
-- Existing sequence privileges are not changed in this pass. The `audit_events_id_seq` is an identity sequence; preserve current authenticated behavior until a dedicated insert-path test confirms whether it is needed.
+- Draft 02 proposes revoking all privileges on `audit_events_id_seq` from anon while preserving authenticated USAGE until a dedicated audit-insert path is designed and tested.
 - Do not attempt to alter default privileges for Supabase's internal `supabase_admin` role. Supabase documents these as platform-managed; the supported customer-side default-privilege controls target `postgres`.
 - Revoking default function EXECUTE from PostgreSQL `PUBLIC` is a global change for functions created by `postgres`; every future function intended for Data API/RLS use must receive an explicit grant. Review all application and Auth hooks before applying.
 - The database currently reports 47 migration records, but the expected `supabase/migrations` source directory was not found on this review branch. These files therefore remain review drafts, not migration-history entries.
