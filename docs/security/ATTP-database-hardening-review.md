@@ -311,3 +311,44 @@ Catalog hiện tại:
 - Thống kê đã reset 02/10/2026, nhưng DEV vẫn có dữ liệu ít và workload không đại diện Production.
 - Không xóa index nào; đặc biệt không xóa PK/UNIQUE index để xử lý Advisor warning.
 - Chỉ xem xét index non-unique sau khi có workload đại diện, query plan, kích thước index, chi phí ghi và xác minh không phục vụ FK/constraint hoặc truy vấn định kỳ.
+
+
+## 10. Source-to-object map: actual V2 runtime versus legacy schema — 04/12/2026
+
+A recursive review of the V2 `src/`, `server/`, and `api/` source tree identified the following public database access paths:
+
+| Object | Code path | Operation | Authentication context |
+|---|---|---|---|
+| `app_users` | `server/auth.ts`, `src/utils/auth.ts` | SELECT own active profile | User JWT |
+| `user_roles` | `server/auth.ts`, `src/utils/auth.ts` | SELECT own roles | User JWT |
+| `app_users` | `server.ts` admin route | SELECT account profiles | service_role, behind QUAN_TRI middleware |
+| `user_roles` | `server.ts` admin route | SELECT role rows | service_role, behind QUAN_TRI middleware |
+| `attp_dossiers` | `AttpDossierReview.tsx` | SELECT, INSERT | User JWT direct PostgREST |
+| `attp_dossier_documents` | `AttpDossierReview.tsx` | SELECT, INSERT, PATCH is_removed | User JWT direct PostgREST |
+| `attp_dossier_checklist_items` | `AttpDossierReview.tsx` | SELECT, INSERT | User JWT direct PostgREST |
+| `attp_dossier_document_links` | `AttpDossierReview.tsx` | SELECT, INSERT, DELETE | User JWT direct PostgREST |
+| `storage.objects` / `attp-dossiers-private` | `AttpDossierReview.tsx`, `server.ts` parse route | Upload/read | User JWT |
+| `auth.users` | `server.ts` admin route | Admin list/read | service_role, behind QUAN_TRI middleware |
+
+The reviewed V2 source tree did not show direct PostgREST/SQL access for `cases`, `case_versions`, `assessment_runs`, `assessment_questions`, `findings`, `evidence_items`, `finding_support_links`, or `audit_events`. `DocumentAuditor` calls parse/audit API routes and keeps results in UI state; no persistence into assessment tables was found.
+
+### 10.1. Consequence for the existing table-grant draft
+
+The earlier version of `attp-01-table-grants.review.sql` granted SELECT to authenticated on all public tables/views and restored all policy-backed writes. That was broader than the V2 code currently needs.
+
+The draft has now been narrowed to:
+- SELECT: `app_users`, `user_roles`, `attp_dossiers`, `attp_dossier_documents`, `attp_dossier_checklist_items`, `attp_dossier_document_links`.
+- INSERT: the four `attp_*` dossier tables above.
+- UPDATE: `attp_dossier_documents` only, for soft removal.
+- DELETE: `attp_dossier_document_links` only, for unlinking.
+- No authenticated grants for legacy assessment tables, `audit_events`, or `finding_support_links` until an actual V2 route/UI and approved test require them.
+
+This is a proposal based on static source mapping, not yet tested. The existing RLS policies for UPDATE on `attp_dossiers`/checklist and INSERT on `finding_support_links` remain in the database but would not be usable by authenticated clients after this narrower grant plan. Do not remove those policies until the product scope and future workflow are decided.
+
+### 10.2. Remaining caveats
+
+- `dossierApi(table, ...)` takes a dynamic table argument, but all call sites found in the reviewed component use the four literal `attp_*` tables listed above.
+- `/api/parse-document` reads private Storage objects using the caller's Authorization header; it does not use service_role for ordinary dossier file access.
+- `/api/admin/users` is the only reviewed route using `SUPABASE_SERVICE_ROLE_KEY`; middleware restricts it to `QUAN_TRI`.
+- No code path for writing `audit_events` was found in the reviewed source tree.
+- This mapping does not prove there are no hidden runtime paths outside the checked branch, deployment bundle, or external clients; verify all clients and environment before applying grants.
