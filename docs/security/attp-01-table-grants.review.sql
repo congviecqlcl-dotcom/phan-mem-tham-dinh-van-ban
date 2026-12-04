@@ -7,6 +7,7 @@
 --   * authenticated: SELECT on all current public tables/views,
 --     plus only the currently policy-backed INSERT/UPDATE/DELETE paths.
 --   * service_role: untouched.
+--   * sequence privileges are handled separately in draft 02; this file does not claim to remove anon sequence access.
 --
 -- This uses the current observed policy inventory (64 SELECT policies,
 -- 5 INSERT, 3 UPDATE, 1 DELETE). Re-audit policies before applying.
@@ -54,3 +55,4 @@ COMMIT;
 -- 4. authenticated must not have TRUNCATE, REFERENCES, or TRIGGER on public tables.
 -- 5. RLS must remain enabled on all 64 tables.
 -- 6. service_role grants must be unchanged.
+-- 7. This draft does not change sequence privileges; see draft 02 and its separate sequence checks.
