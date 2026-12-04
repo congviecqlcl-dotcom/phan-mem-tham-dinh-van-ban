@@ -2,28 +2,33 @@
 -- Do not execute until the pre-application checks in
 -- docs/security/ATTP-database-hardening-review.md are complete.
 --
--- Confirmed defect:
---   authenticated cannot EXECUTE public.has_app_role(text[]).
---   Calling it under SET LOCAL ROLE authenticated returned SQLSTATE 42501.
+-- V1 scope decision:
+--   * V2 does not use cases/assessment_*, finding_support_links or audit_events.
+--   * Do NOT grant authenticated EXECUTE on has_app_role() merely to activate
+--     59 legacy RLS policies. Those tables remain outside V1 client access.
+--   * If a future approved workflow integrates those tables, create a separate
+--     RPC/helper proposal and test it with real JWTs.
 --
--- The helper is SECURITY DEFINER because it checks protected role/profile
--- tables from RLS expressions. Keep that design only with the narrow
--- boolean-only implementation already inspected and the hardened search path.
+-- Current catalog:
+--   * has_app_role is SECURITY DEFINER, search_path=public.
+--   * EXECUTE is currently held by postgres/service_role only.
+--   * anon and authenticated should remain unable to execute it in V1.
+--   * postgres default ACL in public grants broad rights on future tables,
+--     sequences and functions to anon/authenticated.
 
 BEGIN;
 
--- Keep the helper unavailable to unauthenticated callers.
-REVOKE EXECUTE ON FUNCTION public.has_app_role(text[]) FROM PUBLIC, anon;
+-- Keep legacy helper inaccessible to all client roles in V1.
+REVOKE EXECUTE ON FUNCTION public.has_app_role(text[]) FROM PUBLIC, anon, authenticated;
 
--- Restore the missing permission required by existing authenticated RLS policies.
-GRANT EXECUTE ON FUNCTION public.has_app_role(text[]) TO authenticated;
-
--- The function body schema-qualifies every relation and auth.uid().
--- An empty search_path prevents object-shadowing through search_path.
+-- Harden the SECURITY DEFINER helper in case a privileged server-side
+-- maintenance path uses it. All referenced relations/functions must remain
+-- schema-qualified; re-review the function body before applying.
 ALTER FUNCTION public.has_app_role(text[]) SET search_path = '';
 
--- Remove the unnecessary anon access to the only inspected public sequence.
--- Keep authenticated USAGE temporarily because the future audit insert path has not been tested.
+-- Remove unnecessary anonymous access to the only inspected public sequence.
+-- Preserve authenticated USAGE temporarily until the audit insertion path is
+-- designed and tested; this sequence is not used by current V2 UI code.
 REVOKE ALL PRIVILEGES ON SEQUENCE public.audit_events_id_seq FROM anon;
 
 -- Tighten future objects created by postgres in public.
@@ -50,18 +55,19 @@ COMMIT;
 
 -- Deliberately not changed:
 --   * service_role grants.
---   * existing sequence grants (including audit_events_id_seq).
+--   * authenticated USAGE on audit_events_id_seq.
 --   * supabase_admin default privileges (platform-managed).
 --   * record_finding_support_link_review(...) permissions or implementation.
+--   * EXECUTE grants for any future V1 RPC; none is approved by this draft.
 --
--- Post-application verification (run separately):
--- 1. authenticated can execute public.has_app_role(text[]).
--- 2. anon cannot execute the helper.
--- 3. The helper returns the expected result for an active staff test user,
---    an inactive user, a user with no role, and a user with an unrelated role.
--- 4. Existing RLS policies that call the helper no longer fail with 42501.
--- 5. A newly created test function is not executable by PUBLIC/anon/authenticated
---    until explicitly granted.
--- 6. anon has no USAGE/SELECT/UPDATE on audit_events_id_seq; authenticated USAGE remains until its insert path is verified.
--- 7. A newly created test sequence is not usable by anon/authenticated until explicitly granted.
--- 8. Re-run Security Advisor and application regression tests.
+-- Post-application verification (run separately in an isolated test project):
+-- 1. anon and authenticated cannot execute public.has_app_role(text[]) in V1.
+-- 2. The helper search_path is empty; every referenced object is schema-qualified.
+-- 3. Authenticated has no GRANT on cases/assessment_*, findings, evidence_items,
+--    finding_support_links or audit_events in the V1 client model.
+-- 4. anon has no USAGE/SELECT/UPDATE on audit_events_id_seq; authenticated
+--    USAGE remains until its insert path is explicitly designed and tested.
+-- 5. A newly created test table/view, function and sequence has no client
+--    privileges until explicitly granted.
+-- 6. Existing Auth hooks and server-side service_role routes still function.
+-- 7. Re-run Security Advisor and application regression tests.
