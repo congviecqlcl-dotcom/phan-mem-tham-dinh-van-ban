@@ -1344,3 +1344,45 @@ Kết luận:
 5. Kiểm tra audit trail và Storage theo từng thao tác, xác định lỗ hổng bằng chứng.
 6. Chỉ sau khi các đối chiếu trên hoàn tất mới lập phương án code/database có test, migration riêng, rollback và HUMAN-GATE. Không thực thi thay đổi runtime trong giai đoạn rà soát.
 
+
+
+---
+
+## 22.13. Hoàn thiện rà soát policy hồ sơ, Storage, default ACL và SQL drafts — 04/12/2026
+
+Đã kiểm tra trực tiếp catalog RLS/Storage, mã frontend và các SQL review draft hiện có. Đã cập nhật tài liệu hiện hữu:
+- `ATTP-rls-role-design.md`: bổ sung lỗ hổng thu hồi role theo nhánh creator, quyền bảng con và bất đối xứng upload/read Storage.
+- `ATTP-database-hardening-review.md`: bổ sung object grants, default ACL, sequence, 24 FK thiếu index và rà soát SQL draft.
+- `ATTP-application-auth-integration-review.md`: bổ sung ma trận route × role, vòng đời session và giới hạn kiểm thử.
+- `attp-01-table-grants.review.sql`, `attp-02-helper-and-default-privileges.review.sql`: hoàn thiện ranh giới draft; bổ sung xử lý sequence theo hướng review-only, chưa thực thi.
+
+### Phát hiện RLS/Storage
+- `attp_dossiers_select/update`: người tạo được phép truy cập nếu `is_active=true`, kể cả khi đã bị thu hồi hết role. Đây là khoảng trống thu hồi quyền theo role.
+- Lãnh đạo/quản trị đọc hồ sơ người khác; policy Storage upload chỉ cho hồ sơ có `created_by=auth.uid()`. Quyền đọc và upload chưa đồng nhất.
+- Bảng con dùng quyền nhìn thấy hồ sơ cha và `created_by`, chưa có assignment scope.
+- UI xóa vật lý liên kết document-checklist; chưa chứng minh audit event tương ứng. Tài liệu có thao tác soft-remove.
+- Bucket private 25 MiB, đúng allowlist PDF/DOCX/TXT/Markdown/CSV. Storage chỉ có policy SELECT/INSERT trong catalog được kiểm tra.
+
+### Phát hiện default ACL/sequence
+- Default ACL cho role `postgres` tại schema public đang cấp quyền bảng, sequence và EXECUTE function cho anon/authenticated đối với đối tượng mới.
+- Sequence public duy nhất kiểm tra được là `audit_events_id_seq`; anon/authenticated/service_role có USAGE. Draft 02 đã bổ sung đề xuất thu hồi anon, giữ authenticated đến khi kiểm thử đường ghi audit.
+- Không sửa default ACL của `supabase_admin` vì đây là role nền tảng; mọi thay đổi phải giới hạn role sở hữu ứng dụng và được kiểm thử riêng.
+
+### Audit trail
+- `audit_events` có policy SELECT gọi helper, không có policy INSERT/UPDATE/DELETE authenticated trong catalog hiện tại.
+- Chưa thấy trigger audit tự động trên bảng nghiệp vụ public; trigger đã biết là trigger tạo profile trên auth.users.
+- Mã V2 đã đọc chưa thể hiện luồng ghi audit event cho CRUD hồ sơ, thao tác tài liệu, liên kết, OCR hoặc kết quả thẩm định.
+- Vì vậy chưa có bằng chứng audit trail nghiệp vụ đủ actor/action/reason/object/version/before-after. Đây là blocker nghiệm thu, không giải quyết bằng cách cấp quyền INSERT rộng cho authenticated.
+
+### Trạng thái
+- Đã hoàn thiện cập nhật tài liệu và hai SQL review draft hiện có.
+- Chưa chạy JWT end-to-end; chưa test Storage thực tế; chưa test session expiry/revocation; chưa nghiệm thu audit.
+- Chưa áp dụng bất kỳ SQL, GRANT/REVOKE, RLS, Storage, Auth setting hoặc cấu hình nào.
+
+### Việc tiếp theo
+1. Hoàn thiện kiểm kê audit trail theo từng thao tác và đối chiếu toàn bộ code path có persist; xác định event schema tối thiểu và luồng ghi an toàn.
+2. Kiểm tra toàn bộ 73 policy còn lại theo bảng, USING/WITH CHECK, parent-child, helper dependency và role scope; ghi rõ policy nào chưa có assignment.
+3. Phân loại 24 FK chưa có index theo workload, kích thước bảng, xóa/cập nhật parent và query plan; không thêm index tự động.
+4. Đối chiếu chi tiết các quyền từng đối tượng và default ACL với luồng V2; xây dựng test cho draft 01/02 trên môi trường cô lập.
+5. Xây dựng bộ test Auth/session (refresh token, logout revoke, recovery link), API, Storage, RLS và audit.
+6. Chỉ khi có đủ kết quả mới trình phương án can thiệp code/database. Không thực thi thay đổi runtime trong giai đoạn này.
