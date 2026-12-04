@@ -188,15 +188,17 @@ Chạy test bằng JWT thật trên Supabase test project; không dùng service_
 7. Chạy toàn bộ test JWT, RLS, Storage, API và audit; lưu log và kết quả.
 8. Chỉ sau khi test pass mới trình phương án thay đổi DEV; Production là cổng phê duyệt riêng.
 
-## 10. Những quyết định nghiệp vụ còn thiếu
+## 10. Những quyết định nghiệp vụ còn thiếu trước khi chốt RLS V1
 
-Chưa thể hoàn thiện SQL RLS cuối cùng nếu chưa chốt các điểm sau:
-- Một hồ sơ có thể đồng thời có bao nhiêu công chức xử lý? Có một người chủ trì và nhiều người phối hợp hay chỉ một người?
-- Lãnh đạo xem toàn Chi cục hay chỉ hồ sơ theo lĩnh vực/phòng/đơn vị được giao?
-- Quản trị viên có được xem nội dung hồ sơ không, hay chỉ quản trị tài khoản/cấu hình?
-- Ai được tạo hồ sơ: công chức, lãnh đạo, bộ phận tiếp nhận hay tài khoản doanh nghiệp?
-- Có cho phép công chức sửa hồ sơ sau khi lãnh đạo đã duyệt không? Nếu có, có phải tạo phiên bản mới và duyệt lại không?
-- `attp_dossiers` và `cases` là hai mô hình song song tạm thời hay sẽ hợp nhất? Nếu song song, mỗi mô hình có chủ thể phân công riêng nào?
+Phạm vi sản phẩm đã khóa là một công chức chuyên môn xử lý hồ sơ; quản lý phân công nhiều cấp/phòng ban nằm ngoài V1. Vì vậy không cần chờ quyết định về số lượng người phối hợp hoặc thiết kế bảng assignment để hoàn thiện V1.
+
+Chỉ còn các điểm cần chủ nghiệp vụ xác nhận:
+- `LANH_DAO` có cần quyền xem hồ sơ V1 hay không? Mặc định an toàn: không có quyền dữ liệu nếu chưa có yêu cầu/quy chế review riêng.
+- `QUAN_TRI` chỉ quản trị tài khoản/kỹ thuật hay có nhiệm vụ nghiệp vụ nào được giao? Mặc định: không xem nội dung hồ sơ.
+- Có cho phép công chức thay đổi hồ sơ sau khi đã xác nhận kết quả hỗ trợ không? Nếu có, phải lưu phiên bản và audit.
+- Quy trình chính thức có yêu cầu chuyển hồ sơ sang người khác không? Nếu có, đây là yêu cầu mở rộng phạm vi và phải thiết kế riêng trước khi bật.
+- `cases/assessment_*` có tiếp tục nằm ngoài V1 hay sẽ được tích hợp thành workflow bền vững? Chỉ mở khi có đặc tả, mapping và test riêng.
+- Audit trail: danh mục sự kiện bắt buộc, quyền đọc audit, retention và xử lý tải/xuất tài liệu.
 
 ## 11. Nguồn kỹ thuật
 
@@ -207,7 +209,7 @@ Tài liệu Supabase nhấn mạnh rằng `TO authenticated` chỉ xác định 
 
 ---
 
-**Kết luận:** việc cần làm trước không phải viết ngay 5 policy cho 5 RPC. Việc cần làm là bổ sung/chốt mô hình phân công và ranh giới dữ liệu gốc; nếu không, RLS chỉ phân biệt được “ai có vai trò gì” mà chưa trả lời được “người đó được xử lý hồ sơ nào”.
+**Kết luận:** V1 không cần xây mô hình phân công nhiều cấp. Việc cần làm là thu hẹp quyền theo chủ hồ sơ, trạng thái active và role CONG_CHUC; không để LANH_DAO/QUAN_TRI mặc nhiên truy cập nội dung; giữ các bảng assessment ngoài quyền client cho đến khi workflow được phê duyệt.
 
 ---
 
