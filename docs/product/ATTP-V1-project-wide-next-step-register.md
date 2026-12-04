@@ -1151,3 +1151,116 @@ Khi nhận được nguồn, trước hết kiểm tra danh sách tệp, checksu
 **Trạng thái P1:** Đã đóng được điểm nghẽn truy xuất và xác minh nguồn SQL. P1 vẫn mở đối với phần static review, phân tích phụ thuộc và schema drift; không được đánh dấu hoàn tất toàn bộ P1 ở thời điểm này.
 
 **Bước tiếp theo:** phân loại và rà soát tĩnh đủ 47 tệp theo thứ tự version: DDL, DML/seed, function, trigger, RLS, GRANT/REVOKE, Storage và rollback; sau đó lập bảng đối chiếu migration history ↔ schema hiện tại. Chỉ đọc, không thực thi SQL và không thay đổi Supabase.
+
+
+---
+
+## 22. Rà soát tĩnh 47 migration và đối chiếu schema DEV — 04/12/2026
+
+### 22.1. Phạm vi, nguồn và giới hạn
+
+Đã rà soát chỉ đọc:
+- 47 bản ghi trong `supabase_migrations.schema_migrations` của Supabase DEV `nresxqsvdhzqoetsvhhr`;
+- 47 tệp SQL tương ứng trên nhánh `recovery/docuguard-original-migrations-20261204`;
+- catalog hiện tại của schema `public`, các policy `storage.objects`, bucket `attp-dossiers-private`, function ACL và trigger.
+
+Bản lưu trữ 47/47 đã được xác minh nội dung ở mục 21.1. Trong đợt này tiếp tục trích xuất toàn bộ SQL nguồn (khoảng 120.818 ký tự) và phân loại DDL, DML/seed, function, view, trigger, policy, index và quyền.
+
+**Không chạy migration, không chạy DDL/DML, không thay đổi dữ liệu, schema, RLS, GRANT, Storage, Auth, Vercel, secrets, nhánh ứng dụng hoặc Production.**
+
+### 22.2. Kết quả đối chiếu hiện diện đối tượng
+
+| Hạng mục | SQL nguồn | Catalog hiện tại | Kết quả |
+|---|---:|---:|---|
+| Migration | 47 | 47 | Khớp |
+| Bảng public | 64 | 64 | Khớp tên; không thiếu/thừa bảng |
+| Tên cột của 64 bảng | Đã trích xuất từ CREATE/ALTER | Đã đối chiếu | Không phát hiện thiếu/thừa tên cột |
+| View | 6 | 6 | Khớp tên |
+| Function | 8 | 8 | Khớp tên |
+| Trigger | 1 | 1 | Khớp; trigger trên `auth.users` |
+| RLS | 64 bảng | 64 bảng bật RLS | Khớp |
+| Policy | 73 policy public + 2 policy Storage | 73 policy public + 2 policy Storage | Khớp phạm vi |
+| Index khai báo tường minh | 68 tên | Đều có trong catalog | Không phát hiện thiếu tên index |
+
+Lưu ý:
+- Catalog có 163 index tổng cộng; số lớn hơn 68 do có index tự sinh từ PRIMARY KEY và UNIQUE constraints.
+- 6 view hiện tại đều có `security_invoker=true`.
+- Kết quả trên là kiểm tra hiện diện/tên đối tượng và tên cột; **chưa phải schema diff đầy đủ**. Chưa đối chiếu hết kiểu dữ liệu, nullability, default, mọi CHECK/UNIQUE/FOREIGN KEY, định nghĩa index, nội dung từng policy và mọi function body theo từng phiên bản. Không kết luận schema hoàn toàn tương đương chỉ từ kết quả này.
+- Không có khóa ngoại trực tiếp nối cụm `attp_dossiers/attp_dossier_documents` với cụm `cases/case_versions/assessment_runs/evidence_items`. Đây là khoảng trống mô hình liên kết nghiệp vụ, không phải thiếu bảng hoặc cột trong migration.
+
+### 22.3. P0 — Quyền EXECUTE của helper RLS bị thu hồi
+
+Đối chiếu lịch sử:
+1. Migration `20261007101737_attp_v1_rls_read_policies` tạo `public.has_app_role(text[])`, sau đó cấp EXECUTE cho `authenticated` và tạo các policy gọi hàm.
+2. Migration kế tiếp `20261007101745_attp_v1_harden_role_helper` thu hồi EXECUTE của cả `anon` và `authenticated`.
+3. Catalog hiện tại xác nhận EXECUTE chỉ còn cho `postgres` và `service_role`; `authenticated` không có quyền.
+4. Có **59 policy public** đang gọi `has_app_role`.
+
+**Tác động:** truy cập trực tiếp bằng JWT `authenticated` vào các bảng có policy gọi helper sẽ bị lỗi quyền thực thi hàm hoặc không thể đánh giá policy. Đây là lỗi chặn đã có bằng chứng, không phải suy luận từ tên migration. Hai policy Storage ban đầu gọi helper đã được migration cuối thay bằng policy kiểm tra đường dẫn hồ sơ nên không tính vào 59 policy public.
+
+**Hướng xử lý đã có:** `docs/security/attp-02-helper-and-default-privileges.review.sql` đã đề xuất cấp lại EXECUTE cho `authenticated`, thu hồi `PUBLIC/anon`, đặt search_path rỗng và siết default privileges. Đây vẫn là SQL review, chưa được thực thi. Phải kiểm thử bằng tài khoản thử nghiệm theo các trạng thái: đang hoạt động/có vai trò, không hoạt động, không có vai trò, vai trò không phù hợp; đồng thời kiểm thử cả quyền đọc và truy cập chéo hồ sơ. Nếu V2 sử dụng server `service_role`, API phải tự xác minh danh tính/vai trò/phạm vi hồ sơ; không được lấy việc service_role bypass RLS làm bằng chứng RLS đã đúng.
+
+### 22.4. P1 — RPC rà soát liên kết chứng cứ không tương thích schema
+
+Function `record_finding_support_link_review(uuid,text,text,text,text)` trong migration `20261019094720` tham chiếu:
+- `app_users.id`;
+- `app_users.auth_user_id`.
+
+Catalog hiện tại xác nhận `public.app_users` chỉ có `user_id`, `display_name`, `is_active`, `created_at`; không có hai cột mà function tham chiếu.
+
+Migration `20261019094731` đã thu hồi EXECUTE của `PUBLIC`, `anon`, `authenticated`; catalog hiện tại chỉ còn `postgres/service_role`. Đây là trạng thái khóa RPC có chủ đích cho đến khi có backend phù hợp, không được tự cấp lại quyền.
+
+**Kết luận:** function body hiện không tương thích schema. Trước khi dùng lại phải thiết kế lại phép nối vai trò theo `app_users.user_id = user_roles.user_id`, xác định cách truyền ngữ cảnh người dùng tới backend, kiểm soát quyền và kiểm thử audit event. Không thêm cột `id/auth_user_id` chỉ để làm cho function cũ chạy.
+
+### 22.5. P1 — Các function chuyển trạng thái và tính toán chưa có quyền ghi tương ứng
+
+Catalog hiện tại xác nhận:
+- `propose_storage_factor_result`, `approve_storage_factor_transition`, `apply_approved_storage_factor_transition` có EXECUTE cho `authenticated`, nhưng các bảng `storage_factor_review_transition_log`, `storage_factor_review_decisions`, `storage_factor_evidence_reviews`, `storage_factor_assessments` chỉ có quyền đọc và policy đọc đối với `authenticated`; không có quyền ghi/policy ghi tương ứng cho các thao tác mà function thực hiện.
+- Ba function trên là SECURITY INVOKER. Vì vậy EXECUTE function không làm tăng quyền ghi trên bảng; các thao tác INSERT/UPDATE sẽ bị chặn.
+- `propose_storage_factor_result` ở phiên bản cuối không kiểm tra tài khoản hoạt động/vai trò trước khi ghi đề xuất; trường actor role được ghi là `SYSTEM_DRAFT`. Nếu sau này mở quyền ghi, phải thiết kế lại xác thực người gọi và quyền theo vai trò trước.
+- `refresh_lot_balance_assessment` và `refresh_traceability_chain_gate` có EXECUTE cho `anon/authenticated`, nhưng là SECURITY INVOKER; bảng đích chỉ có policy đọc, không có quyền ghi phù hợp. Các function này không thể cập nhật/lưu kết quả qua luồng authenticated hiện tại.
+
+Các comment trong migration `20261019091411` mô tả một số workflow là tùy chọn, không phải bước bắt buộc của quy trình công chức trực tiếp thẩm định. Vì vậy không tự mở quyền ghi để làm các function này chạy. Trước tiên phải quyết định chức năng nào thuộc V1; chức năng ngoài V1 giữ trạng thái không sử dụng hoặc khóa rõ ràng. Nếu cần dùng, lập thiết kế quyền riêng, kiểm thử theo JWT/role thực tế và kiểm soát phạm vi hồ sơ.
+
+### 22.6. P1 — Migration chứa dữ liệu mẫu và thao tác backfill
+
+Các migration không chỉ tạo cấu trúc. Có các thao tác seed/backfill gắn với dữ liệu thử nghiệm, nổi bật:
+- `20261007103452`: tạo dữ liệu entity-resolution/audit mẫu;
+- `20261016041256`, `20261019023423`, `20261019023440`, `20261019023623`: tạo/cập nhật dữ liệu đánh giá bảo quản và các bản ghi rà soát cho kịch bản thử nghiệm Goldfruit;
+- `20261106074057`: chèn hồ sơ thử nghiệm `ATTP-2026-0001`, checklist mẫu và các bản ghi tài liệu lấy từ một đường dẫn Storage cố định.
+
+Catalog DEV hiện ghi nhận 1 hồ sơ ATTP, 7 checklist item và 7 tài liệu; phù hợp với dấu vết dữ liệu mẫu trong migration. Migration cuối sử dụng UUID người dùng và đường dẫn Storage cố định.
+
+**Rủi ro:** không được coi toàn bộ 47 tệp là gói migration có thể áp dụng nguyên trạng cho Production hoặc môi trường sạch. Dữ liệu mẫu/backfill phải được tách khỏi schema migration hoặc có điều kiện môi trường rõ ràng, manifest, kiểm soát đối tượng đích và tiêu chí dọn dữ liệu. Giữ nguyên 47 tệp lịch sử đã phục hồi; không sửa nội dung gốc. Khi chuẩn bị triển khai môi trường khác, phải lập gói migration triển khai riêng được review và phê duyệt.
+
+Hai migration `20261019024744` và `20261019090232` có DO smoke test. Các test chạy trong ngữ cảnh migration owner, không chứng minh quyền của JWT `authenticated`, RLS hay quyền ghi của người dùng thật. Do đó không dùng chúng làm bằng chứng kiểm thử tích hợp/phân quyền.
+
+### 22.7. P1 — Phân quyền hồ sơ và Storage cần thống nhất
+
+- Policy SELECT/UPDATE của `attp_dossiers` cho phép người tạo hồ sơ truy cập khi `app_users.is_active=true`; nhánh quyền của người tạo không kiểm tra họ còn vai trò nghiệp vụ trong `user_roles` hay không. Nếu quy tắc quản trị yêu cầu thu hồi vai trò đồng nghĩa thu hồi quyền hồ sơ, policy hiện tại chưa đáp ứng. Cần quyết định rõ cơ chế thu hồi vai trò, chuyển giao hồ sơ và quyền lưu trữ trước khi sửa.
+- Policy INSERT/UPDATE của bảng con dựa vào `created_by=auth.uid()` và khả năng nhìn thấy hồ sơ cha. Trong khi đó policy Storage upload cuối cùng yêu cầu hồ sơ cha có `created_by=auth.uid()`. Lãnh đạo có thể nhìn thấy hồ sơ người khác theo policy cha nhưng không thể tải tệp vào hồ sơ đó theo policy Storage. Cần xác định đây là chủ ý hay thiếu sót của quy trình phân công.
+- Bucket `attp-dossiers-private` hiện là private, giới hạn 25 MiB, allowlist PDF/DOCX/TXT/Markdown/CSV. Chưa có bằng chứng trong rà soát này rằng allowlist đã được đồng bộ với mọi loại MIME mà giao diện V2 chấp nhận; phải kiểm tra trước nghiệm thu upload.
+- Storage hiện có policy đọc và tải lên; không có policy UPDATE/DELETE. Nếu hồ sơ cần quản lý phiên bản hoặc gỡ bỏ tài liệu, phải dùng quy tắc phiên bản/soft-delete và audit rõ ràng, không tự mở quyền xóa vật lý.
+
+### 22.8. P1 — Audit trail chưa được chứng minh đầy đủ
+
+Bảng `audit_events` hiện có cấu trúc cơ bản `entity_type/entity_id/action/detail/created_at`; không có cột actor chuyên biệt trong cấu trúc được kiểm tra. Không có trigger tự động ghi audit cho thay đổi hồ sơ, tài liệu hoặc đánh giá trong schema `public`; trigger duy nhất là `on_auth_user_profile_created` trên `auth.users`.
+
+Do đó, audit trail nghiệp vụ phụ thuộc vào việc ứng dụng/backend chủ động ghi sự kiện. Chưa có bằng chứng migration bảo đảm mọi thao tác quan trọng đều được ghi với actor, vai trò tại thời điểm, đối tượng, thời gian, lý do và phiên bản/dữ liệu trước-sau. Cần đối chiếu mã V2 và thiết kế audit event trước khi nghiệm thu.
+
+### 22.9. Kết luận P1 và thứ tự xử lý
+
+**Đã hoàn thành:** khôi phục/đối chiếu toàn vẹn 47 SQL; đối chiếu hiện diện 64 bảng, tên cột, 6 view, 8 function, 1 trigger, RLS và tên index; xác định được các điểm mâu thuẫn quyền và function bằng catalog hiện tại.
+
+**Chưa hoàn thành:** schema diff sâu về kiểu dữ liệu/default/constraints/FK/index definition; review toàn bộ policy expression và ACL theo từng bảng; xác minh luồng Auth/API V2; quyết định mô hình hồ sơ gốc; thiết kế audit trail; kiểm thử theo JWT và nghiệm thu runtime.
+
+**Thứ tự tiếp theo:**
+1. Hoàn thiện schema diff sâu: kiểu dữ liệu, nullability, default, PK/FK/UNIQUE/CHECK, index definition, function definition, policy và GRANT/REVOKE.
+2. Chốt nguồn dữ liệu hồ sơ chuẩn và cầu nối `attp_dossiers` ↔ `cases/case_versions/assessment_runs`; không tạo thêm bảng trước khi chốt mô hình.
+3. Rà soát và hoàn thiện hai SQL review hiện có `attp-01-table-grants.review.sql` và `attp-02-helper-and-default-privileges.review.sql`; không thực thi khi chưa có phê duyệt và kế hoạch test/rollback.
+4. Phân loại function theo V1/ngoài V1; giữ RPC sai schema bị khóa; không mở quyền ghi cho các function SECURITY INVOKER khi chưa có policy và role design.
+5. Chốt chính sách thu hồi vai trò, phân công hồ sơ và quyền upload của lãnh đạo/người được giao.
+6. Đối chiếu audit trail với mã V2; bổ sung bằng chứng actor/action/reason/version trước khi nghiệm thu.
+7. Tách dữ liệu Goldfruit/ATTP test fixture khỏi gói migration triển khai Production.
+
+**Trạng thái:** P1 đã vượt qua điểm nghẽn nguồn SQL và kiểm tra hiện diện cấu trúc ban đầu; P1 chưa đóng. Không có thay đổi runtime hoặc database trong đợt rà soát này.
