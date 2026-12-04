@@ -1651,3 +1651,52 @@ Không tạo tài liệu trùng. Đã bổ sung thiết kế audit trail review-
 - Tránh mở quyền cho 59 policy legacy khi chưa có route/UI V1.
 - Không thay đổi database.
 - Draft vẫn review-only; không chạy trên DEV/Production.
+
+
+---
+
+## 22.23. Tổng hợp đối chiếu toàn diện và phương án khắc phục V1 — 04/12/2026
+
+Đã tổng hợp kết quả rà soát từ:
+- Mã nguồn V2: Auth, API, frontend, Storage, test suite.
+- Supabase DEV: GRANT, default ACL, RLS/policies, functions/ACL, sequences, triggers, audit_events, FK/index.
+- Tài liệu nghiệp vụ: scope-fit-gap, job description, task matrix/SOP, legal/authority lock.
+- GitHub Actions, Vercel Preview và Production deployment history.
+
+Đã cập nhật:
+- `ATTP-application-auth-integration-review.md`
+- `ATTP-rpc-rls-compatibility-matrix.md`
+- `ATTP-rls-role-design.md`
+- `ATTP-database-hardening-review.md`
+- `ATTP-V1-scope-fit-gap-review.md`
+- `ATTP-V1-project-wide-next-step-register.md`
+- Hai SQL review drafts 01/02.
+
+### Kết luận tổng thể
+- Auth, dossier CRUD và private Storage đã có trong V2.
+- RLS/API/Storage đang rộng hơn mục tiêu V1.
+- Audit trail nghiệp vụ chưa được triển khai.
+- Session refresh/logout chưa hoàn thiện.
+- GRANT/default ACL rộng; draft 01 đã thu hẹp theo code paths; draft 02 không còn cấp helper cho authenticated trong V1.
+- 59 policy helper thuộc nhóm assessment/legacy chưa được V2 sử dụng trực tiếp; không mở quyền chỉ để kích hoạt.
+- 24 FK thiếu index nhưng bảng DEV rất nhỏ; không thêm index ngay.
+- 50 unused non-unique và 37 unique idx_scan=0; không xóa.
+- Test unit có nhưng chưa có JWT/RLS/Storage integration.
+- V1 không có assignment nhiều cấp; owner-based là mô hình mục tiêu.
+
+### Phương án khắc phục đã được soạn
+Đã ghi thứ tự A–D trong `ATTP-database-hardening-review.md`: xác nhận scope/test environment → Auth/RLS/Storage → audit/least privilege → nghiệm thu/triển khai.
+
+### Ranh giới thực hiện
+Đợt này chỉ cập nhật tài liệu review trên nhánh `safety-review/attp-audit-hardening`. Không sửa code, database, GRANT/REVOKE, RLS, Storage, Auth settings, secrets, Vercel settings hoặc Production. Không merge review branch.
+
+### Cổng cần người dùng quyết định
+Chỉ còn hai quyết định nghiệp vụ ảnh hưởng trực tiếp tới expected results:
+1. Có cho LANH_DAO quyền xem hồ sơ V1 hay giữ mặc định không có quyền?
+2. QUAN_TRI có cần quyền xem nội dung hồ sơ hay chỉ quản trị kỹ thuật/tài khoản?
+
+Khuyến nghị least-privilege: cả hai mặc định không xem hồ sơ; chỉ mở ngoại lệ khi có nhiệm vụ được giao và audit tương ứng.
+
+### Bước tiếp theo
+- Hoàn tất CI/Preview hiện đang chạy trên commit review mới nhất.
+- Sau đó trình bản tổng kết và chờ HUMAN-GATE cho hai quyết định trên trước khi lập thay đổi runtime.
