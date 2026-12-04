@@ -105,3 +105,7 @@ React 19, TypeScript, Vite 6, Tailwind CSS v4; Node.js/Express; Supabase/Postgre
 ## 2026-12-04 — BB2.6 đáp án tham chiếu và adjudication
 Đã tạo `docs/governance/BB2.6-GOLD-STANDARD-ANNOTATION-AND-ADJUDICATION-DRAFT.md` cho 10 tình huống SIM-TEST-01..10. Tài liệu nêu dữ kiện được phép khẳng định, nội dung chưa được chứng minh, phát hiện mong đợi, bằng chứng cần yêu cầu, giới hạn AI và điều kiện đóng ca; đồng thời quy định hai người rà soát độc lập, người phân xử và phép thử mù AI–công chức. Blob SHA sau fetch xác minh: `681be448b5c75961503ea142e2b4c7bacccd127c`. Trạng thái chỉ là DRAFT_REFERENCE; chưa có chuyên gia adjudicate, chưa chạy test và chưa thay đổi runtime/DB/Production.
 
+
+## 2026-12-04 — SIM-BB2.6-002 bộ hồ sơ tài liệu giả lập
+Đã tạo 12 tệp fixture tại `docs/test-fixtures/SIM-BB2.6-002/`: manifest; thông tin cơ sở; nhãn 3 SKU; quy trình; công thức/tiêu chuẩn; nguyên liệu; hồ sơ lô/truy xuất; phiếu thử nghiệm mô phỏng; nước/vệ sinh; bao bì/thuê ngoài; và đáp án evaluator-only. Đã fetch xác minh 12/12 tệp đều có nhãn SIMULATED. Các mâu thuẫn có chủ đích tập trung vào định danh sản phẩm, phiên bản công thức, i-ốt, liên kết nguyên liệu/lô, phiếu thử nghiệm thiếu nhận diện mẫu, nước, thuê ngoài, bao bì và truy xuất. Đây mới là fixture văn bản; chưa có PDF scan/OCR benchmark, chưa chạy ứng dụng và đáp án chưa được chuyên gia adjudicate. Không sử dụng làm căn cứ pháp lý hoặc kết luận ATTP.
+
