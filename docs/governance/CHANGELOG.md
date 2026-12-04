@@ -30,3 +30,12 @@ Mỗi thay đổi thêm lên đầu, không xóa lịch sử. Hiệu chỉnh sai
 - Không tìm thấy mã BB26/SIM-TEST trong các tệp runtime đã kiểm tra; BB2.6 docs không có ở đường dẫn tương ứng trên V2/main. Kết luận giới hạn trong phạm vi tệp/nhánh được khảo sát, không khẳng định toàn repo.
 - 10 SIM-TEST vẫn NOT_RUN theo tài liệu; không chạy test, không kết nối Supabase, không sửa runtime/schema/RLS/secrets/Vercel/Production.
 - Cập nhật PROJECT-LEDGER L-031..L-035. Bước tiếp theo: kiểm kê toàn cây mã nguồn và lập ma trận 89 tiêu chí trước khi đề xuất thay đổi.
+
+## 2026-12-04 — Kiểm kê toàn cây mã nguồn V2 và đính chính báo cáo BB2.6
+
+- Kiểm kê cây Git tree V2 tại commit `c762693f30e7fccb3486a3741829aad0814c5373`: 55 tệp, không bị truncated. Đối chiếu thêm nhánh review (81 tệp), ATTP dossier v1 (44 tệp), OCR integration (44 tệp), main (24 tệp).
+- Phát hiện và đọc toàn bộ `src/components/AttpDossierReview.tsx`: đã có phân hệ tạo/quản lý hồ sơ, upload private bucket, trích xuất, OCR scan có xác nhận, checklist và gắn tài liệu thủ công.
+- Đính chính: lượt rà soát đầu chỉ kiểm tra DocumentAuditor nên chưa đầy đủ. AttpDossierReview không gọi audit-document/batch-audit hoặc rule engine; luồng chứng minh được hiện tại là quản lý hồ sơ/tài liệu, chưa phải thẩm định BB2.6 end-to-end.
+- Đọc kiến trúc 00–03, 05–08; phân biệt rõ tài liệu kiến trúc đích với runtime. Registry pháp lý JSON tự ghi DRAFT_NOT_LEGAL_AUTHORITY.
+- Bổ sung mục 10 vào báo cáo `BB2.6-RUNTIME-GAP-ASSESSMENT-2026-12-04.md`; commit đính chính báo cáo: `7617c81b6806fee297172f88993ef6208a3d4665`.
+- Cập nhật PROJECT-LEDGER L-036..L-041. Không chạy test, không kết nối Supabase, không thay đổi code/schema/RLS/secrets/Production.
