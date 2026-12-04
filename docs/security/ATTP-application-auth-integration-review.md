@@ -221,3 +221,16 @@ Nhánh V2 có `tests/auth.test.ts` với 6 nhóm kiểm thử unit middleware d�
 Chưa có test tích hợp dùng JWT Supabase thật, PostgREST/RLS, Storage, thu hồi role sau khi đăng nhập, route QUAN_TRI-only, audit trail hoặc session refresh/logout/recovery end-to-end. Các test unit hiện tại không chứng minh quyền truy cập dữ liệu thật.
 
 Bộ test tích hợp JWT và Storage đã được bổ sung vào `ATTP-rpc-rls-compatibility-matrix.md`; chỉ chạy trên Supabase test project cô lập với tài khoản/hồ sơ giả lập. Không dùng service_role để kết luận RLS đạt.
+
+
+## 14. Đối chiếu mã nguồn V2 với đối tượng Supabase thực tế
+
+Đã rà soát toàn bộ cây `src/`, `server/`, `api/` trên nhánh V2:
+- Frontend chỉ truy cập trực tiếp 4 bảng `attp_*` qua `AttpDossierReview.tsx`.
+- Middleware Auth đọc `app_users` và `user_roles` bằng JWT người dùng.
+- Admin route đọc `auth.users`, `app_users`, `user_roles` bằng service_role, chỉ sau `QUAN_TRI`.
+- Upload/read file hồ sơ qua bucket private bằng JWT.
+- `DocumentAuditor` gọi parse/audit API; chưa thấy ghi vào `cases/assessment_*` hoặc `audit_events`.
+- Không thấy V2 code path dùng trực tiếp các bảng assessment, finding, evidence, audit hoặc RPC bảo quản.
+
+Vì vậy, draft GRANT cũ cấp SELECT trên toàn bộ public schema là quá rộng so với code V2. Đã thu hẹp draft 01 theo đúng 6 bảng SELECT và các thao tác DML đang được gọi. Đây vẫn là draft, chưa thực thi và cần kiểm thử trên test project.
