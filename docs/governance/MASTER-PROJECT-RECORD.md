@@ -172,3 +172,14 @@ Mỗi lần cập nhật, thêm dòng mới nhất lên đầu bảng. Không x�
 
 ---
 **Quy tắc cập nhật:** Hồ sơ này là tài liệu sống. Mọi thay đổi trạng thái phải kèm nguồn kiểm chứng (đường dẫn file, commit, CI run, deployment, test report hoặc quyết định của người dùng).
+
+
+## 13. Bộ tài liệu bộ nhớ dự án
+
+- [DOCUGUARD-MASTER-MEMORY.md](DOCUGUARD-MASTER-MEMORY.md) — bộ nhớ tổng hợp.
+- [SOURCE-CHAT-ARCHIVE-INDEX.md](SOURCE-CHAT-ARCHIVE-INDEX.md) — chỉ mục và mức độ khôi phục ATTP.1–ATTP.9.
+- [PROJECT-LEDGER.md](PROJECT-LEDGER.md) — sổ cái trạng thái/bằng chứng.
+- [CHANGELOG.md](CHANGELOG.md) — lịch sử thay đổi.
+- [CHAT-SESSION-UPDATE-PROTOCOL.md](CHAT-SESSION-UPDATE-PROTOCOL.md) — quy trình bắt đầu/kết thúc phiên.
+
+**Lưu ý:** Chín transcript gốc chưa được khôi phục đầy đủ; xem SOURCE-CHAT-ARCHIVE-INDEX.md. Không được coi bản memory tổng hợp là bản lưu nguyên văn.
