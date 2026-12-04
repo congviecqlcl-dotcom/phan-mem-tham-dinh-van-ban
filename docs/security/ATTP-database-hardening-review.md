@@ -466,3 +466,15 @@ Như vậy helper ACL mismatch được phân loại **pre-integration blocker c
 - Không merge review branch vào feature/main.
 - Không promote Preview thành Production.
 
+
+
+## 14. Legacy RPC EXECUTE — bổ sung vào draft 02
+
+Catalog routine ACL xác nhận:
+- `propose_storage_factor_result(uuid,text,text,uuid[],uuid)`: authenticated EXECUTE.
+- `approve_storage_factor_transition(uuid)`: authenticated EXECUTE.
+- `apply_approved_storage_factor_transition(uuid)`: authenticated EXECUTE.
+- `refresh_lot_balance_assessment(uuid)`: anon + authenticated EXECUTE.
+- `refresh_traceability_chain_gate(uuid)`: anon + authenticated EXECUTE.
+
+Không tìm thấy route/UI V2 gọi các RPC này; các bảng đích không thuộc V1. Draft 02 đã bổ sung REVOKE EXECUTE khỏi anon/authenticated cho cả năm RPC, giữ service_role. Trước khi áp dụng phải kiểm tra external clients, scheduled jobs hoặc Edge Functions ngoài source tree; không giả định repository là toàn bộ caller universe.
