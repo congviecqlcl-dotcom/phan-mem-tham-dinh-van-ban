@@ -65,3 +65,14 @@ Mỗi dòng phải có ID, trạng thái, bằng chứng (file/commit/PR/test), 
 | L-033 | 10 ca SIM-TEST-01..10 | NOT_RUN theo hồ sơ hiện có | Integration spec và test execution pack; không có log thực thi trong phạm vi đã kiểm tra | Chờ DEC-01/02/06 và môi trường cô lập |
 | L-034 | Runtime audit model | ĐÃ KHẢO SÁT TĨNH MỘT PHẦN | V2 auditEngine 12 heuristic issue rules; server Gemini generic single-document prompt; AuditIssue thiếu provenance cấu trúc cho BB2.6 | Kiểm tra các module/service khác và thiết kế mapping trước mọi thay đổi |
 | L-035 | BB2.6 docs branch parity | CẦN XỬ LÝ | BB2.6 docs được thấy trên safety-review; không thấy tại đường dẫn tương ứng trên V2/main | Quyết định nhánh nguồn và quy trình đưa tài liệu vào nhánh mục tiêu; không tự merge |
+
+## Đính chính và kiểm kê toàn cây mã nguồn V2 — 04/12/2026
+
+| ID | Hạng mục | Trạng thái | Bằng chứng | Việc tiếp theo |
+|---|---|---|---|---|
+| L-036 | Phân hệ tiếp nhận hồ sơ ATTP | ĐÃ CÓ UI VÀ CRUD | `src/components/AttpDossierReview.tsx`, `src/App.tsx`; tạo hồ sơ, checklist nội bộ, upload bucket riêng tư, metadata, liên kết thủ công | Đánh giá tính toàn vẹn, provenance, quyền RLS và nối vào pipeline thẩm định sau phê duyệt |
+| L-037 | Luồng dossier → engine thẩm định | CHƯA CHỨNG MINH | Component AttpDossierReview gọi `/api/parse-document`, không thấy gọi `/api/audit-document`, batch audit hoặc rule engine | Thiết kế và kiểm chứng end-to-end; chưa sửa code |
+| L-038 | OCR và trích xuất | ĐÃ CÓ MỘT PHẦN | PDF text/DOCX qua parse-document; PDF scan fallback OCR browser, yêu cầu xác nhận | Lưu provenance trang/confidence và kiểm thử độ chính xác; không coi OCR là bằng chứng đã xác minh |
+| L-039 | Kho pháp lý | CÓ DỮ LIỆU TĨNH/DRAFT | `legalKnowledge.ts`; registry JSON tự ghi DRAFT_NOT_LEGAL_AUTHORITY | Xác minh nguồn chính thức, hiệu lực, phiên bản, điều khoản và quy trình duyệt |
+| L-040 | Kiểm kê cây nguồn V2 | ĐÃ KIỂM KÊ TĨNH 55 TỆP | Commit `c762693f30e7fccb3486a3741829aad0814c5373`; báo cáo mục 10 | Kiểm tra CI/Preview và các nhánh liên quan bằng bằng chứng riêng |
+| L-041 | Kiểm thử BB2.6 end-to-end | CHƯA THẤY TEST TRONG CÂY V2; CHƯA CHẠY | Có test auth/OCR guards/fallback; không thấy test BB26/dossier-to-assessment/SIM-TEST | Xây dựng test benchmark sau khi ma trận tiêu chí được chốt và DEC cho phép |
