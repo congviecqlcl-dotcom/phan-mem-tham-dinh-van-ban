@@ -20,6 +20,10 @@
 --
 -- This is a static source-to-catalog mapping, not an end-to-end test.
 -- Re-audit source paths and policies before applying.
+-- IMPORTANT: do not grant DELETE on document links or UPDATE for soft-remove
+-- until database audit triggers/events record those actions atomically.
+-- If audit is not ready, keep these UI actions disabled or change them to a
+-- non-destructive state transition before applying this grant set.
 
 BEGIN;
 
@@ -73,3 +77,5 @@ COMMIT;
 -- 9. Cases/assessment_*, audit_events and finding_support_links are not granted
 --    to authenticated until an actual V2 route/UI and test plan require them.
 -- 10. Verify auth middleware and every dossier UI operation using JWTs.
+-- 11. Verify audit event is written for document soft-remove and link DELETE;
+--     otherwise do not grant those write privileges.
