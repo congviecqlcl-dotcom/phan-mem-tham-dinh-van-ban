@@ -1517,3 +1517,27 @@ Không tạo tài liệu trùng. Đã bổ sung thiết kế audit trail review-
 3. Kiểm tra xem Vercel deployment có cùng commit/nhánh với source được đối chiếu; không lấy Preview READY thay cho test RLS.
 4. Chạy thử draft 01/02 trong test project, đo và kiểm tra các thao tác V2, rollback sau test.
 5. Chỉ sau khi test pass mới trình phương án thay đổi DEV.
+
+
+---
+
+## 22.18. Kiểm tra CI và Vercel sau cập nhật tài liệu — 04/12/2026
+
+### GitHub Actions
+- Commit review branch: `bc506f272326efd7ee0cf750b0999f79343b93f5`.
+- Workflow `Quality checks`, run #423: `completed / success`.
+- Combined status Vercel: `success`.
+- Đây là CI của commit tài liệu review, không phải test JWT/RLS hoặc nghiệm thu nghiệp vụ.
+
+### Vercel
+- Project: `phan-mem-tham-dinh-van-ban`, ID `prj_Hr9W88C9hproqcHfYwLS8plQQtRT`.
+- Project metadata hiện `live=false`.
+- Preview deployment mới nhất của nhánh `safety-review/attp-audit-hardening`: READY, commit `bc506f272326efd7ee0cf750b0999f79343b93f5`.
+- V2 branch `feature/docuguard-v2-hardening`: deployment READY trên commit `c762693f30e7fccb3486a3741829aad0814c5373`.
+- Các deployment Production gần nhất thuộc nhánh `main`, commit `695d3386b83cd7029ded4cadac193b56679ddb5f`; không có deployment Production mới cho V2 trong snapshot kiểm tra.
+- Các cập nhật review branch tự động tạo Preview qua Git integration; không có thao tác promote/deploy Production được thực hiện.
+
+### Kết luận
+- CI và Preview cho tài liệu review đã READY.
+- Điều này chỉ chứng minh build/deploy Preview thành công; không chứng minh quyền Auth/RLS/Storage, test nghiệp vụ hay audit trail đã đạt.
+- Không thay đổi domain, environment variables, project settings hoặc Production.
