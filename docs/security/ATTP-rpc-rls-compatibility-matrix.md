@@ -280,3 +280,10 @@ Catalog query ngày 04/12/2026 xác nhận các chữ ký:
 ACL hiện tại: ba function transition có EXECUTE authenticated; hai function refresh có EXECUTE anon và authenticated. Không thấy route/UI V2 gọi các RPC này; các bảng đích thuộc mô hình legacy ngoài V1.
 
 Draft 02 đã bổ sung đề xuất REVOKE EXECUTE cho anon/authenticated trên năm RPC này, giữ service_role nguyên trạng. Đây là least-privilege proposal; chưa thực thi. Trước khi áp dụng phải xác minh không có external client/cron/Edge Function ngoài cây source V2 đang sử dụng các RPC này.
+
+
+## 14. Phân biệt test RPC V1 và test legacy tương lai
+
+Các test gọi `has_app_role(text[])` để xác nhận kết quả boolean theo role chỉ chạy khi có workflow assessment được phê duyệt trong tương lai. Trong V1, expected result là client roles (anon/authenticated) **không có EXECUTE** helper và không truy cập các bảng assessment/legacy.
+
+Tương tự, các RPC storage-factor transition/refresh không thuộc V1. V1 chỉ kiểm tra rằng anon/authenticated bị từ chối gọi trực tiếp; không kiểm thử chức năng ghi/transition của chúng cho đến khi có đặc tả và quyền được phê duyệt riêng.
