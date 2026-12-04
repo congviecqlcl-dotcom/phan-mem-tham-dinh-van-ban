@@ -1421,3 +1421,40 @@ Không tạo tài liệu trùng. Đã bổ sung thiết kế audit trail review-
 3. Rà soát 24 FK và 50 unused indexes theo workload/EXPLAIN, không tự thêm/xóa.
 4. Hoàn thiện test plan cho SQL drafts 01/02 trên môi trường cô lập; không thực thi tại DEV/Production.
 5. Sau khi hoàn tất ma trận và test plan, lập phương án sửa code/database riêng có rollback và xin HUMAN-GATE.
+
+
+---
+
+## 22.15. Hoàn tất phân loại 73 policy và đánh giá workload 24 FK — 04/12/2026
+
+Đã đối chiếu đầy đủ 73 policy theo catalog, phân loại 59 policy phụ thuộc helper, 14 policy còn lại và phạm vi role/creator/parent. Đã cập nhật:
+- `ATTP-database-hardening-review.md`
+- `ATTP-rls-role-design.md`
+- `ATTP-rpc-rls-compatibility-matrix.md`
+
+### Kết quả RLS
+- 57 SELECT policy trên các bảng nghiệp vụ dùng helper ba role chung.
+- 1 SELECT policy audit chỉ cho lãnh đạo/quản trị.
+- 1 INSERT policy finding_support_links dùng helper và ràng buộc nguồn bằng chứng/cùng case_version.
+- 6 SELECT policy trực tiếp trên app_users, user_roles và 4 bảng attp_*.
+- 4 policy ghi còn lại cho CRUD attp_*; gồm 3 INSERT, 3 UPDATE, 1 DELETE trên các bảng tương ứng (5 INSERT tổng bao gồm finding_support_links).
+- 64/64 bảng bật RLS; không bảng nào FORCE RLS.
+- 57 bảng helper read chưa có assignment scope.
+
+### Kết quả FK/index theo workload
+- 98 FK public: 74 được index bao phủ, 24 chưa.
+- Stats reset ngày 02/10/2026; các bảng trong danh sách thiếu index hiện chỉ ước lượng 0–9 dòng, kích thước 16–80 kB.
+- Quyết định: không thêm index ở DEV lúc này; theo dõi khi có dữ liệu/workload thực tế.
+- 50 index non-unique và 37 index unique có idx_scan=0; không xóa index trong môi trường DEV ít tải.
+
+### Trạng thái
+- Phân loại tĩnh toàn bộ policy và đánh giá sơ bộ FK đã hoàn thành.
+- Chưa chạy JWT/RLS tests, chưa đo EXPLAIN trên workload đại diện, chưa có test assignment.
+- Chưa thay đổi runtime.
+
+### Nhiệm vụ tiếp theo
+1. Hoàn thiện ma trận object-level GRANT × route/API × policy × role; đặc biệt xác định rõ những view và bảng nào thực sự được V2 gọi.
+2. Thiết kế test harness JWT và dữ liệu giả lập để test creator, leader/admin, role revoked, inactive, no role, cross-dossier, Storage upload/read.
+3. Rà soát session refresh/logout/recovery và xác định có cần sửa code sau khi test.
+4. Chuẩn bị test plan cho audit trail và hai SQL review drafts trong môi trường cô lập.
+5. Sau khi test plan được kiểm chứng mới lập phương án can thiệp runtime.
