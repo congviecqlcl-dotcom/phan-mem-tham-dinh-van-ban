@@ -54,3 +54,14 @@ Mỗi dòng phải có ID, trạng thái, bằng chứng (file/commit/PR/test), 
 - CHANGELOG.md cập nhật: commit 7a69f968e33211b79af9113e937d7f39db851b8d.
 - MASTER-PROJECT-RECORD.md cập nhật liên kết: commit d664d8d497a9f27eb8fa1e76bd2649e19fed5c22.
 - Các tài liệu đã được fetch lại từ GitHub và đọc được. Chưa khôi phục transcript nguyên văn ATTP.1–.9.
+
+
+## Cập nhật rà soát BB2.6 ngày 04/12/2026
+
+| ID | Hạng mục | Trạng thái đã biết | Bằng chứng/ghi chú | Việc tiếp theo |
+|---|---|---|---|---|
+| L-031 | Đối chiếu đặc tả BB2.6 với runtime V2 | ĐÃ KHẢO SÁT TĨNH MỘT PHẦN; TÍCH HỢP 89 TIÊU CHÍ CHƯA CHỨNG MINH | Báo cáo `docs/governance/BB2.6-RUNTIME-GAP-ASSESSMENT-2026-12-04.md`; 89 mã tiêu chí đếm được trong đặc tả; không thấy BB26/SIM-TEST trong các tệp runtime V2 đã kiểm tra | Kiểm kê toàn cây mã nguồn; lập ma trận từng tiêu chí → nguồn/dữ liệu/bằng chứng/phương pháp/rule/test |
+| L-032 | 60 tình huống BB26-T01..T60 | ĐÃ ĐẶC TẢ; CHƯA CÓ BẰNG CHỨNG CHẠY | Tệp programmable-criteria; phân biệt với 10 ca SIM-TEST tích hợp | Chọn gold set và tổ chức adjudication |
+| L-033 | 10 ca SIM-TEST-01..10 | NOT_RUN theo hồ sơ hiện có | Integration spec và test execution pack; không có log thực thi trong phạm vi đã kiểm tra | Chờ DEC-01/02/06 và môi trường cô lập |
+| L-034 | Runtime audit model | ĐÃ KHẢO SÁT TĨNH MỘT PHẦN | V2 auditEngine 12 heuristic issue rules; server Gemini generic single-document prompt; AuditIssue thiếu provenance cấu trúc cho BB2.6 | Kiểm tra các module/service khác và thiết kế mapping trước mọi thay đổi |
+| L-035 | BB2.6 docs branch parity | CẦN XỬ LÝ | BB2.6 docs được thấy trên safety-review; không thấy tại đường dẫn tương ứng trên V2/main | Quyết định nhánh nguồn và quy trình đưa tài liệu vào nhánh mục tiêu; không tự merge |
