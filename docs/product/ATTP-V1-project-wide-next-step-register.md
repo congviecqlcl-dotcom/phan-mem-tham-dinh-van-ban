@@ -1437,7 +1437,7 @@ Không tạo tài liệu trùng. Đã bổ sung thiết kế audit trail review-
 - 1 SELECT policy audit chỉ cho lãnh đạo/quản trị.
 - 1 INSERT policy finding_support_links dùng helper và ràng buộc nguồn bằng chứng/cùng case_version.
 - 6 SELECT policy trực tiếp trên app_users, user_roles và 4 bảng attp_*.
-- 4 policy ghi còn lại cho CRUD attp_*; gồm 3 INSERT, 3 UPDATE, 1 DELETE trên các bảng tương ứng (5 INSERT tổng bao gồm finding_support_links).
+- 8 policy ghi cho CRUD attp_*; gồm 4 INSERT, 3 UPDATE, 1 DELETE trên các bảng tương ứng (5 INSERT tổng bao gồm finding_support_links).
 - 64/64 bảng bật RLS; không bảng nào FORCE RLS.
 - 57 bảng helper read chưa có assignment scope.
 
