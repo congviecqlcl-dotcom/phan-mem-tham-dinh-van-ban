@@ -60,3 +60,11 @@ Mỗi thay đổi thêm lên đầu, không xóa lịch sử. Hiệu chỉnh sai
 - Verified artifact: 10/10 cases; 22,181 characters; blob SHA `681be448b5c75961503ea142e2b4c7bacccd127c`.
 - Status remains DRAFT_REFERENCE: no expert sign-off, no test execution, no runtime/database/deployment changes.
 
+
+## 2026-12-04 — SIM-BB2.6-002 synthetic evidence pack
+- Added 12 files under `docs/test-fixtures/SIM-BB2.6-002/`: manifest, facility profile, labels, process, formulas/specifications, raw materials, production/traceability, simulated lab report, water/sanitation, packaging/outsourcing, and evaluator-only answer key.
+- All 12 files were fetched back and verified to contain the SIMULATED label.
+- Deliberate gaps/conflicts cover product identity, formula/version, iodine compound, raw-material linkage, lab sample identity, water applicability, outsourced processing, packaging evidence, and traceability.
+- Not a legal/technical benchmark; no legal limits invented; no real facility data; no app/runtime test, PDF OCR benchmark, or expert adjudication performed.
+- Keep evaluator-only answer key separate from blind test input.
+
