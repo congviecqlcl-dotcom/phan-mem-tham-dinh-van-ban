@@ -1458,3 +1458,30 @@ Không tạo tài liệu trùng. Đã bổ sung thiết kế audit trail review-
 3. Rà soát session refresh/logout/recovery và xác định có cần sửa code sau khi test.
 4. Chuẩn bị test plan cho audit trail và hai SQL review drafts trong môi trường cô lập.
 5. Sau khi test plan được kiểm chứng mới lập phương án can thiệp runtime.
+
+
+---
+
+## 22.16. Kiểm tra test harness V2 và chuẩn bị test JWT tích hợp — 04/12/2026
+
+Đã kiểm tra toàn bộ thư mục `tests/`, workflow CI và mã Auth:
+- Có 4 file test: auth middleware, audit fallback, browser OCR limits, chat fallback.
+- `tests/auth.test.ts` có 6 nhóm unit test middleware với mock fetch.
+- CI chạy lint/TypeScript, unit test và build.
+- Chưa có test Supabase JWT thật, PostgREST/RLS, Storage, audit trigger, role revocation, session refresh/logout/recovery end-to-end.
+
+Đã cập nhật:
+- `ATTP-rpc-rls-compatibility-matrix.md`: bổ sung bộ test tích hợp JWT/Storage/API/Audit, setup môi trường cô lập và cổng nghiệm thu.
+- `ATTP-application-auth-integration-review.md`: phân biệt unit tests hiện có với integration test chưa có.
+
+### Trạng thái
+- Test harness hiện có: đủ kiểm tra một phần middleware ở cấp unit; chưa đủ kiểm toán bảo mật.
+- Bộ test tích hợp đã được đặc tả; chưa có test project/tài khoản fixture và chưa chạy.
+- Không thêm test runtime vào mã nguồn vì cần test project và credentials cô lập; không dùng DEV hiện tại để thử quyền ghi hoặc thay đổi RLS.
+
+### Nhiệm vụ tiếp theo
+1. Đối chiếu object-level GRANT với toàn bộ API/REST paths và bảng thực sự được dùng; tách object runtime V1 khỏi schema nghiệp vụ cũ/ngoài V1.
+2. Chuẩn bị fixture schema/data cho test project riêng; không lấy dữ liệu thật.
+3. Chốt quyết định phân công hồ sơ và quyền lãnh đạo/quản trị trước khi viết RLS test expected results.
+4. Hoàn thiện ma trận Auth/session và test refresh/logout/recovery.
+5. Sau khi các điều kiện trên rõ ràng, trình phương án code/database; chưa thực thi thay đổi runtime.
