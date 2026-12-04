@@ -182,6 +182,41 @@ export const AttpDossierReview: React.FC = () => {
             text = await file.text();
             parseStatus = text.trim() ? 'extracted' : 'error';
             parseMessage = text.trim() ? 'Đã lưu tệp riêng tư và đọc văn bản thuần.' : 'Đã lưu tệp nhưng không có nội dung văn bản.';
+          } else if (isPdf) {
+            // Inspect every page: PDFs made from phone photos can be image-only or mixed.
+            parseStatus = 'needs_ocr';
+            parseMessage = 'Đã lưu PDF riêng tư; đang phân tích từng trang để kết hợp lớp văn bản và OCR tiếng Việt.';
+            try {
+              const hybrid = await recognizeScannedPdf(file);
+              if (!hybrid.text.trim()) {
+                parseMessage = 'Không trích xuất/OCR được nội dung. Cần kiểm tra bản PDF hoặc chụp lại tài liệu.';
+              } else {
+                const pageWarnings = hybrid.pages.filter(page => page.status !== 'dat').length;
+                const preview = hybrid.text.slice(0, 2600);
+                const accepted = window.confirm(
+                  'Đã xử lý PDF theo từng trang.\nTổng số trang: ' + hybrid.pages.length +
+                  '\nTrang lấy từ lớp văn bản: ' + hybrid.textLayerPageCount +
+                  '\nTrang cần OCR ảnh: ' + hybrid.ocrPageCount +
+                  '\nTrang cần kiểm tra thêm: ' + pageWarnings +
+                  '\n\n--- NỘI DUNG TRÍCH XUẤT/OCR ---\n' + preview +
+                  (hybrid.text.length > 2600 ? '\n… (còn nội dung)' : '') +
+                  '\n\nBạn đã đối chiếu với PDF gốc và xác nhận đưa nội dung này vào hồ sơ làm việc chưa?'
+                );
+                if (accepted) {
+                  text = hybrid.text;
+                  parseStatus = 'extracted';
+                  parseMessage = 'Đã xử lý ' + hybrid.pages.length + ' trang: ' + hybrid.textLayerPageCount +
+                    ' trang trích xuất lớp văn bản, ' + hybrid.ocrPageCount + ' trang OCR; ' + pageWarnings +
+                    ' trang có cảnh báo. Cần đối chiếu từng trang với PDF gốc trước khi thẩm định.';
+                } else {
+                  parseMessage = 'Đã trích xuất/OCR nhưng chưa được xác nhận; nội dung chưa được đưa vào hồ sơ thẩm định.';
+                }
+              }
+            } catch (ocrError) {
+              parseMessage = 'PDF đã lưu riêng tư nhưng chưa xử lý được đầy đủ: ' +
+                (ocrError instanceof Error ? ocrError.message : 'lỗi không xác định') +
+                ' Có thể thử lại với bản PDF rõ nét hơn hoặc chia nhỏ tệp.';
+            }
           } else {
             const response = await authenticatedFetch('/api/parse-document', {
               method: 'POST',
@@ -193,40 +228,9 @@ export const AttpDossierReview: React.FC = () => {
               text = payload.text;
               parseStatus = 'extracted';
               parseMessage = 'Đã lưu tệp riêng tư và trích xuất ' + Number(payload.charCount || text.length).toLocaleString('vi-VN') + ' ký tự.';
-            } else if (response.status === 422 && isPdf) {
-              parseStatus = 'needs_ocr';
-              parseMessage = 'Đã lưu tệp riêng tư. PDF không có lớp văn bản; đang chờ OCR và xác nhận nội dung.';
-              try {
-                const ocr = await recognizeScannedPdf(file);
-                if (!ocr.text.trim()) {
-                  parseMessage = 'OCR không nhận dạng được nội dung. Cần kiểm tra bản quét hoặc nhập lại tài liệu.';
-                } else {
-                  const pageWarnings = ocr.pages.filter(page => page.status !== 'dat').length;
-                  const preview = ocr.text.slice(0, 2600);
-                  const accepted = window.confirm(
-                    'Đã OCR PDF ngay trên trình duyệt.\nSố trang: ' + ocr.pages.length +
-                    '\nTrang cần kiểm tra thêm: ' + pageWarnings +
-                    '\n\n--- NỘI DUNG OCR (trích xem) ---\n' + preview +
-                    (ocr.text.length > 2600 ? '\n… (còn nội dung)' : '') +
-                    '\n\nBạn đã đối chiếu với bản PDF gốc và xác nhận đưa nội dung nhận dạng vào hồ sơ làm việc chưa?'
-                  );
-                  if (accepted) {
-                    text = ocr.text;
-                    parseStatus = 'extracted';
-                    parseMessage = 'Đã OCR ' + ocr.pages.length + ' trang tại trình duyệt; ' + pageWarnings +
-                      ' trang có cảnh báo chất lượng. Người dùng đã xác nhận đưa văn bản OCR vào hồ sơ; vẫn phải đối chiếu từng trang với bản gốc trước khi thẩm định.';
-                  } else {
-                    parseMessage = 'Đã OCR nhưng chưa được người dùng xác nhận; nội dung OCR không được đưa vào hồ sơ thẩm định.';
-                  }
-                }
-              } catch (ocrError) {
-                parseMessage = 'PDF đã lưu riêng tư nhưng OCR chưa thực hiện được: ' +
-                  (ocrError instanceof Error ? ocrError.message : 'lỗi không xác định') +
-                  ' Có thể thử lại bằng bản PDF rõ nét hơn.';
-              }
             } else {
               parseStatus = 'error';
-              parseMessage = typeof payload.error === 'string' ? payload.error : 'Đã lưu tệp nhưng chưa trích xuất được nội dung (HTTP ' + response.status + ').';
+              parseMessage = typeof payload.error === 'string' ? payload.error : 'Đã lưu tệp nhưng chưa trích xuất được nội dung.';
             }
           }
         }
