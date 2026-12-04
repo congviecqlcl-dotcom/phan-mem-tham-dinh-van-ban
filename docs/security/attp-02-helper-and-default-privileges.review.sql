@@ -21,6 +21,15 @@ BEGIN;
 -- Keep legacy helper inaccessible to all client roles in V1.
 REVOKE EXECUTE ON FUNCTION public.has_app_role(text[]) FROM PUBLIC, anon, authenticated;
 
+-- These legacy storage-factor RPCs have no V2 route/UI and their target tables
+-- are outside V1. Remove unnecessary client EXECUTE surface; keep service_role
+-- unchanged for any explicitly approved server-side maintenance path.
+REVOKE EXECUTE ON FUNCTION public.propose_storage_factor_result(uuid, text, text, uuid[], uuid) FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.approve_storage_factor_transition(uuid) FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.apply_approved_storage_factor_transition(uuid) FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.refresh_lot_balance_assessment(uuid) FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.refresh_traceability_chain_gate(uuid) FROM anon, authenticated;
+
 -- Harden the SECURITY DEFINER helper in case a privileged server-side
 -- maintenance path uses it. All referenced relations/functions must remain
 -- schema-qualified; re-review the function body before applying.
@@ -63,11 +72,12 @@ COMMIT;
 -- Post-application verification (run separately in an isolated test project):
 -- 1. anon and authenticated cannot execute public.has_app_role(text[]) in V1.
 -- 2. The helper search_path is empty; every referenced object is schema-qualified.
--- 3. Authenticated has no GRANT on cases/assessment_*, findings, evidence_items,
+-- 3. anon/authenticated cannot EXECUTE the five unused legacy storage-factor RPCs.
+-- 4. Authenticated has no GRANT on cases/assessment_*, findings, evidence_items,
 --    finding_support_links or audit_events in the V1 client model.
--- 4. anon has no USAGE/SELECT/UPDATE on audit_events_id_seq; authenticated
+-- 5. anon has no USAGE/SELECT/UPDATE on audit_events_id_seq; authenticated
 --    USAGE remains until its insert path is explicitly designed and tested.
--- 5. A newly created test table/view, function and sequence has no client
+-- 6. A newly created test table/view, function and sequence has no client
 --    privileges until explicitly granted.
--- 6. Existing Auth hooks and server-side service_role routes still function.
--- 7. Re-run Security Advisor and application regression tests.
+-- 7. Existing Auth hooks and server-side service_role routes still function.
+-- 8. Re-run Security Advisor and application regression tests.
