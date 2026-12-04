@@ -1114,3 +1114,26 @@ Không được suy đoán SQL từ tên migration, không tạo migration giả
 4. Nếu chỉ còn database backup: bản backup/export đầy đủ kèm thông tin công cụ, thời điểm, project/ref và phạm vi; lưu ý backup schema hiện tại không tự thay thế lịch sử SQL của từng migration.
 
 Khi nhận được nguồn, trước hết kiểm tra danh sách tệp, checksum và version; không chạy SQL. Nếu không có nguồn, P1 chuyển thành phương án quản trị phục hồi riêng: chụp schema hiện trạng, lập baseline mới có ngày hiệu lực và nguồn xác minh, đánh dấu rõ đây là baseline phục hồi chứ không phải lịch sử 47 migration; chỉ thực hiện sau phê duyệt riêng của chủ dự án và quản trị DB.
+
+
+## 21. Phục hồi nguyên bản 47 migration từ Supabase DEV — 04/12/2026
+
+- Đã truy xuất trực tiếp, chỉ đọc từ `supabase_migrations.schema_migrations` của project `nresxqsvdhzqoetsvhhr`.
+- Xác nhận bảng có các trường `version`, `statements`, `name`, `created_by`, `idempotency_key`, `rollback`; đây là nơi lưu phần thân SQL, không chỉ danh sách phiên bản.
+- Đã đọc đủ 47 hàng theo thứ tự `version`, lấy `statements` và `rollback`, đồng thời lấy dấu vân tay PostgreSQL `md5(statements::text)`.
+- Đã tạo lại 47 tệp SQL bằng cách nối các phần tử `statements` theo đúng thứ tự; không chỉnh sửa nội dung SQL, không thực thi migration.
+- Tạo nhánh lưu trữ riêng: `recovery/docuguard-original-migrations-20261204`, xuất phát từ commit V2 `c762693f30e7fccb3486a3741829aad0814c5373`.
+- Commit lưu trữ: `7f1415bd9bd997508cd405fce8b22df521d75da8`.
+- Đường dẫn: `supabase/migrations/` (47 tệp) và `docs/recovery/supabase-migrations/README.md`.
+- Kiểm tra Git tree sau commit: có đúng 47 tệp `.sql` và README; đã tải kiểm tra nội dung tệp đầu `20261007101514_attp_v1_world_model.sql` (2.882 ký tự) và tệp cuối `20261106074057_attp_storage_scope_and_preserve_test_dossier.sql` (3.072 ký tự).
+- README ghi rõ MD5 là `md5(statements::text)`, không phải checksum byte của tệp SQL sau nối; `rollback` là NULL ở các hàng đã trích xuất.
+- Trạng thái: **ĐÃ KHÔI PHỤC VÀ LƯU TRỮ 47 TỆP SQL TỪ NGUỒN SUPABASE DEV**. Chưa xác nhận hash byte-to-byte bằng cách đọc lại toàn bộ 47 blob; cần kiểm tra tiếp theo theo từng nhóm và so sánh với dữ liệu nguồn.
+- Không có DDL/DML, không chạy migration, không sửa schema/dữ liệu/RLS/Storage/Auth/Secrets; không thay đổi Vercel hoặc Production.
+- Không merge nhánh lưu trữ vào V2 hoặc `main`; nhánh được giữ riêng để bảo toàn lịch sử và chờ kiểm tra tĩnh.
+
+### Việc kế tiếp sau phục hồi
+
+1. Tải đọc lại 47 tệp trên nhánh lưu trữ, đối chiếu version/name, độ dài và MD5 nguồn `statements::text` (ghi rõ giới hạn do biểu diễn mảng PostgreSQL).
+2. Phân tích tĩnh từng migration theo thứ tự: DDL, DML/seed, function, trigger, RLS, grants, Storage, rollback.
+3. So sánh trạng thái migration với schema hiện tại; lập drift report, không chạy SQL.
+4. Chỉ sau khi hoàn tất kiểm tra và phê duyệt mới đề xuất bước tiếp theo.
