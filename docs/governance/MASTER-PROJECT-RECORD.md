@@ -183,3 +183,12 @@ Mỗi lần cập nhật, thêm dòng mới nhất lên đầu bảng. Không x�
 - [CHAT-SESSION-UPDATE-PROTOCOL.md](CHAT-SESSION-UPDATE-PROTOCOL.md) — quy trình bắt đầu/kết thúc phiên.
 
 **Lưu ý:** Chín transcript gốc chưa được khôi phục đầy đủ; xem SOURCE-CHAT-ARCHIVE-INDEX.md. Không được coi bản memory tổng hợp là bản lưu nguyên văn.
+
+
+## 14. Nhật ký rà soát BB2.6 ngày 04/12/2026
+
+Đã thực hiện khảo sát tĩnh một phần đặc tả BB2.6 và runtime trên các nhánh review/V2. Kết quả chi tiết tại [BB2.6-RUNTIME-GAP-ASSESSMENT-2026-12-04.md](BB2.6-RUNTIME-GAP-ASSESSMENT-2026-12-04.md).
+
+Kết luận giới hạn: đặc tả có 89 tiêu chí, 18 SOP, 60 tình huống; 10 SIM-TEST vẫn NOT_RUN theo hồ sơ. Các tệp runtime V2 đã kiểm tra hiện thể hiện bộ rà soát văn bản tổng quát, chưa có bằng chứng tích hợp 89 tiêu chí BB2.6. Chưa thể kết luận toàn repository không có module khác; cần kiểm kê toàn cây mã nguồn.
+
+Không chạy test, không kết nối Supabase, không nạp dataset, không sửa code/API/schema/RLS/secrets/Vercel/Production. Các cổng DEC-01..07 không được tự động coi là đã phê duyệt.
