@@ -1604,3 +1604,32 @@ Không tạo tài liệu trùng. Đã bổ sung thiết kế audit trail review-
 2. Kiểm tra latest CI/Preview của review branch sau các cập nhật tài liệu.
 3. Hoàn thiện bản đối chiếu tổng thể hiện trạng vs target V1, liệt kê các thay đổi code/database cần thiết nhưng chưa triển khai.
 4. Trình HUMAN-GATE cho các quyết định quyền lãnh đạo/quản trị nếu cần khác với mặc định least-privilege.
+
+
+---
+
+## 22.21. Hoàn tất rà soát session refresh/logout/recovery — 04/12/2026
+
+Đã đọc trực tiếp `src/utils/auth.ts`, `src/App.tsx`, `src/components/LoginScreen.tsx`.
+
+### Phát hiện
+- Session có refresh_token nhưng không có luồng `grant_type=refresh_token`.
+- `authenticatedFetch` không refresh khi 401.
+- `signOut()` chỉ xóa sessionStorage; không gọi Auth logout/revoke.
+- Form đổi mật khẩu yêu cầu mật khẩu hiện tại nhưng function không xác minh mật khẩu hiện tại với Supabase Auth.
+- Recovery có PKCE, token_hash và implicit token; cần kiểm thử end-to-end các nhánh.
+
+### Đã cập nhật
+- `ATTP-application-auth-integration-review.md`: ghi hiện trạng, rủi ro và phương án.
+- `ATTP-rpc-rls-compatibility-matrix.md`: bổ sung test session lifecycle.
+
+### Trạng thái
+- Rà soát tĩnh hoàn thành.
+- Chưa sửa code, chưa tạo JWT thật, chưa test refresh/logout/recovery.
+- Chưa thay đổi Auth settings.
+
+### Nhiệm vụ tiếp theo
+1. Kiểm tra CI/Preview của review branch ở commit mới nhất.
+2. Hoàn thiện bản đối chiếu tổng thể hiện trạng vs target V1, bao gồm quyền, API, Storage, audit, session.
+3. Lập phương án code/database theo thứ tự phụ thuộc, không thực thi.
+4. Trình các quyết định quyền lãnh đạo/quản trị còn mở để chốt trước khi thay đổi runtime.
