@@ -109,3 +109,16 @@ Mỗi dòng phải có ID, trạng thái, bằng chứng (file/commit/PR/test), 
 - Tệp evaluator-only phải giữ ngoài gói cung cấp cho AI/người được kiểm thử.
 - Trạng thái: tài liệu fixture văn bản; chưa có PDF scan/OCR benchmark, chưa chạy phần mềm, chưa adjudicate đáp án.
 
+
+### L-048 — PDF chụp ảnh và PDF hỗn hợp: OCR theo từng trang
+- Ngày: 04/12/2026.
+- Người dùng yêu cầu DocuGuard đọc PDF do người dân chụp ảnh giấy tờ rồi ghép thành PDF.
+- Kiểm tra code trước thay đổi: đã có Tesseract.js/PDF.js và OCR tiếng Việt chạy tại trình duyệt, nhưng chỉ kích hoạt khi toàn tệp không có text layer; PDF hỗn hợp có thể bị bỏ sót trang ảnh. Phân hệ tiếp nhận dossier chỉ OCR khi API trả HTTP 422.
+- Tạo nhánh `feature/pdf-photo-ocr-hybrid` từ `feature/docuguard-v2-hardening`; cập nhật pipeline phân tích từng trang: trích xuất text layer khi đủ nội dung, OCR ảnh tiếng Việt cho trang trống/thưa chữ; ghi nguồn từng trang và thống kê.
+- Cập nhật AttpDossierReview và DocumentAuditor; bổ sung unit tests cho phân luồng trang và tài liệu kỹ thuật.
+- Draft PR #9: https://github.com/congviecqlcl-dotcom/phan-mem-tham-dinh-van-ban/pull/9; base là `feature/docuguard-v2-hardening`, không phải main.
+- GitHub Actions run 47312015343: TypeScript check, unit tests và production build đều SUCCESS.
+- Vercel Preview bị giới hạn triển khai trong ngày (`api-deployments-free-per-day`); chưa có Preview để kiểm thử trình duyệt. Không thay đổi Production/Supabase schema/RLS/secrets.
+- Trạng thái: mã nguồn đã qua CI; chưa kiểm thử thực tế với ảnh chụp của người dân, chưa nghiệm thu OCR, chưa merge PR.
+- Giới hạn hiện tại: 25 MiB, 100 trang, mỗi trang tối đa 20 triệu pixel/chiều 10.000 px; OCR tiếng Việt; chưa có tiền xử lý chuyên sâu nghiêng/lóa/bóng đổ/chữ viết tay.
+
