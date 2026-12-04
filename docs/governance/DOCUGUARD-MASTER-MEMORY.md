@@ -89,3 +89,12 @@ React 19, TypeScript, Vite 6, Tailwind CSS v4; Node.js/Express; Supabase/Postgre
 - Kiểm thử hiện có trong cây V2 gồm auth middleware, giới hạn OCR browser và fallback audit/chat; không thấy test BB2.6/dossier-to-assessment/10 SIM-TEST trong cây V2 được kiểm kê.
 - Kết luận hiệu chỉnh: đã có phân hệ quản lý hồ sơ và một số năng lực tiếp nhận/trích xuất; chưa chứng minh pipeline thẩm định thực chất từ dossier tới kết quả theo tiêu chí, căn cứ, bằng chứng, phương pháp và human review.
 - Không chạy test, không truy cập Supabase, không sửa code/schema/RLS/secrets/Vercel/Production.
+
+## 15. Ma trận 89 tiêu chí BB2.6 — 04/12/2026
+
+- Đã tạo `BB2.6-89-CRITERIA-RUNTIME-CROSSWALK-DRAFT.md` trên nhánh quản trị.
+- Kiểm chứng file sau tạo: 89 dòng tiêu chí, 89 mã duy nhất; phân bổ nhóm 01–06 lần lượt 18/13/13/17/15/13.
+- Mỗi dòng nối tiêu chí với dấu vết mẫu/hướng dẫn, phân loại yêu cầu gốc/phân rã hỗ trợ, điều khoản tham chiếu ghi trên mẫu, phương pháp/bằng chứng sơ bộ và trạng thái runtime/test.
+- Đây là ma trận vòng 1, chưa được chuyên gia phê duyệt; phương pháp theo nhóm là phân loại sơ bộ, không thay thế SOP cụ thể từng tiêu chí. Các căn cứ kỹ thuật theo sản phẩm muối còn điểm chưa khóa; không tự cấu hình ngưỡng.
+- Runtime status: chưa thấy tích hợp mã BB26 trong cây V2 đã kiểm kê; test status: chưa có bằng chứng chạy BB2.6/10 SIM-TEST.
+- Bước tiếp theo: rà soát từng dòng về điều kiện áp dụng, phân biệt hồ sơ và hiện trường, bổ sung dữ liệu/bằng chứng/rule/test oracle và người xác nhận; giữ DEC gate.
