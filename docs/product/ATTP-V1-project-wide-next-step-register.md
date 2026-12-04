@@ -1,9 +1,9 @@
 # SỔ ĐIỀU PHỐI BƯỚC TIẾP THEO TOÀN DỰ ÁN DOCUGUARD AI — V1.0
 
-- Ngày rà soát: 02/12/2026
+- Ngày lập ban đầu: 02/12/2026; cập nhật gần nhất: 04/12/2026
 - Repository: `congviecqlcl-dotcom/phan-mem-tham-dinh-van-ban`
 - Nhánh rà soát: `safety-review/attp-audit-hardening`
-- HEAD trước khi bổ sung mục 15: `aacc5acf8de5d75fe214c5f49a256b9431197c72`
+- HEAD lịch sử trước đợt bổ sung mục 15: `aacc5acf8de5d75fe214c5f49a256b9431197c72`; HEAD snapshot trước lần cập nhật này: `9cee6b8241f71fd7de247db6c4b8ae4f610707bc`
 - Phạm vi: toàn bộ cây repository (80 tệp tại thời điểm rà soát), nhóm tài liệu sản phẩm, 14 mẫu BB, SOP, hồ sơ pháp lý/TTHC, hồ sơ bảo mật, thiết kế dữ liệu/quyền và hồ sơ BB2.6.
 - Trạng thái: **SỔ ĐIỀU PHỐI TỔNG HỢP — DỰ THẢO QUẢN TRỊ; KHÔNG PHẢI PHÊ DUYỆT TRIỂN KHAI**.
 
@@ -1691,11 +1691,11 @@ Không tạo tài liệu trùng. Đã bổ sung thiết kế audit trail review-
 Đợt này chỉ cập nhật tài liệu review trên nhánh `safety-review/attp-audit-hardening`. Không sửa code, database, GRANT/REVOKE, RLS, Storage, Auth settings, secrets, Vercel settings hoặc Production. Không merge review branch.
 
 ### Cổng cần người dùng quyết định
-Chỉ còn hai quyết định nghiệp vụ ảnh hưởng trực tiếp tới expected results:
+Hai quyết định nghiệp vụ trực tiếp ảnh hưởng expected results của ma trận role:
 1. Có cho LANH_DAO quyền xem hồ sơ V1 hay giữ mặc định không có quyền?
 2. QUAN_TRI có cần quyền xem nội dung hồ sơ hay chỉ quản trị kỹ thuật/tài khoản?
 
-Khuyến nghị least-privilege: cả hai mặc định không xem hồ sơ; chỉ mở ngoại lệ khi có nhiệm vụ được giao và audit tương ứng.
+Khuyến nghị least-privilege: cả hai mặc định không xem hồ sơ; chỉ mở ngoại lệ khi có nhiệm vụ được giao và audit tương ứng. Các quyết định kỹ thuật còn lại về danh mục audit event, retention, đọc/tải/xuất và session policy đã được liệt kê trong tài liệu thiết kế; sẽ được hoàn thiện thành đặc tả trước khi lập migration/code change.
 
 ### Bước tiếp theo
 - Hoàn tất CI/Preview hiện đang chạy trên commit review mới nhất.
