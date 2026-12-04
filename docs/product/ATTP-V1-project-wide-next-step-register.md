@@ -1700,3 +1700,18 @@ Khuyến nghị least-privilege: cả hai mặc định không xem hồ sơ; ch�
 ### Bước tiếp theo
 - Hoàn tất CI/Preview hiện đang chạy trên commit review mới nhất.
 - Sau đó trình bản tổng kết và chờ HUMAN-GATE cho hai quyết định trên trước khi lập thay đổi runtime.
+
+
+---
+
+## 22.24. Xác nhận CI/Preview cuối đợt rà soát — 04/12/2026
+
+Snapshot commit review ngay trước lần ghi nhận này:
+- Commit: `06780269d16bf5221fbd54dc06c36d45eaee0159`.
+- GitHub Actions Quality checks run #469: `completed / success`; TypeScript check, unit tests và production build đều success.
+- Vercel Preview deployment: READY; target=null (Preview), commit đúng `06780269d16bf5221fbd54dc06c36d45eaee0159`.
+- V2 branch Preview `feature/docuguard-v2-hardening` vẫn là deployment READY tại commit `c762693f30e7fccb3486a3741829aad0814c5373`.
+- Project metadata `live=false`; các deployment Production gần nhất vẫn thuộc `main` với commit `695d3386b83cd7029ded4cadac193b56679ddb5f`. Không có V2 Production release trong snapshot.
+- Không có thao tác promote, merge main, thay đổi environment variables hoặc Production.
+
+**Ý nghĩa:** CI và Preview cho nhánh review đạt về build/test tự động. Chưa có JWT/RLS/Storage integration test; không coi trạng thái READY là nghiệm thu bảo mật/nghiệp vụ.
