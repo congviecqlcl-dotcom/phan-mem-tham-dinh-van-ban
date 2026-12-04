@@ -1,0 +1,46 @@
+# DOCUGUARD AI — SỔ CÁI TRẠNG THÁI
+
+> Khởi tạo 04/12/2026. Mọi trạng thái lịch sử chưa xác minh trực tiếp đều là CẦN XÁC MINH.
+
+## Quy ước
+ĐỀ XUẤT; ĐÃ CHẤP THUẬN; ĐÃ ĐẶC TẢ; ĐÃ LẬP TRÌNH; ĐÃ KIỂM THỬ; ĐÃ NGHIỆM CHỨNG; ĐÃ PHÊ DUYỆT; CẦN XÁC MINH. Một mức không tự động chứng minh mức tiếp theo.
+
+| ID | Hạng mục | Trạng thái đã biết | Bằng chứng/ghi chú | Việc tiếp theo |
+|---|---|---|---|---|
+| L-001 | Mục tiêu hỗ trợ công chức, giải phóng thời gian; công chức chịu trách nhiệm | ĐÃ CHẤP THUẬN | User xác nhận nhiều phiên và 04/12 | Bảo toàn |
+| L-002 | V1 chỉ thẩm định hồ sơ, không tự kết luận thực địa | ĐÃ CHẤP THUẬN | Bản ghi user 07/10, tổng hợp 30/11 | Rà soát prompt/UI/report |
+| L-003 | Năm lớp đối chiếu | ĐÃ ĐẶC TẢ một phần | Có nhắc 5 lớp nhưng thiếu định nghĩa nguyên bản | Khôi phục transcript |
+| L-004 | Evidence traceability | ĐÃ CHẤP THUẬN; code CẦN XÁC MINH | Bản ghi 06/11 | Kiểm tra runtime anchors |
+| L-005 | Pháp luật versioning/effective date | ĐÃ CHẤP THUẬN; code CẦN XÁC MINH | Bản ghi dự án | Kiểm tra legal registry |
+| L-006 | Khoa học, logic, tính khả thi | ĐÃ CHẤP THUẬN ở cấp định hướng | User 04/12 | Xây dựng method/source/benchmark |
+| L-007 | Taxonomy thiếu chứng cứ/mâu thuẫn/cần xác minh/không phù hợp | ĐÃ CHẤP THUẬN | Bản ghi nhiều phiên | Kiểm tra runtime |
+| L-008 | BB2.6 89 tiêu chí | ĐÃ ĐẶC TẢ theo bàn giao | File được nhắc, commit d51df1b… | Đọc file, map runtime |
+| L-009 | Crosswalk | ĐÃ ĐẶC TẢ vòng 1; chưa khóa | Bản ghi ATTP.8/9 | Kiểm tra file, hoàn thiện |
+| L-010 | 10 SIM-TEST | ĐÃ ĐẶC TẢ; CHƯA THỰC THI theo báo cáo 02/12 | Dataset/test report | Xác minh lại, chạy có kiểm soát |
+| L-011 | Dataset 1 cơ sở, 3 SKU, 14 nhóm evidence | ĐÃ TẠO dữ liệu giả lập | Không chứng minh runtime | Kiểm tra isolation SIMULATED |
+| L-012 | DEC-01..DEC-07 | ĐÃ TẠO/ĐỀ XUẤT; chưa phê duyệt hết | Decision register theo bàn giao | Đọc từng quyết định |
+| L-013 | Benchmark AI–công chức | ĐÃ CHẤP THUẬN mục tiêu; spec cần hoàn thiện | User 04/12 | Gold set, rubric, blind test, adjudication |
+| L-014 | OCR PDF/scan | Có triển khai một phần theo lịch sử; hiện CẦN XÁC MINH | V1 commits, 7 PDF/6 NEEDS_OCR | Kiểm tra pipeline/tests |
+| L-015 | Gemini thật | Có status endpoint theo lịch sử; Vercel success CẦN XÁC MINH | /api/ai-status, key chưa xác minh ở mốc cũ | Kiểm tra runtime, không lộ secret |
+| L-016 | Local fallback | Có commit lịch sử 695d3386…; ancestry cần xác minh | Commit search | Xác định fallback và nhãn kết quả |
+| L-017 | Lưu dossier/7 PDF | Có hồ sơ thử/bucket theo lịch sử; đầy đủ CẦN XÁC MINH | ATTP-2026-0001, bucket attp-dossiers-private | Kiểm tra metadata/storage |
+| L-018 | Persist audit vào assessment/audit log | CẦN XÁC MINH | Rà soát trước ghi nhận chưa persist đầy đủ | Kiểm tra DocumentAuditor và schema |
+| L-019 | Nối attp_* với cases/assessment | Chưa thấy liên kết ở snapshot 18/11 | Bản ghi rà soát schema | Xác minh schema mới |
+| L-020 | 47 migrations | ĐÃ PHỤC HỒI archive 47/47; không đồng nghĩa chạy | Commit bcd456638… | Đối chiếu DB; không chạy nếu chưa duyệt |
+| L-021 | Schema/RLS/RPC review | Đã rà soát tĩnh theo snapshot; hiện CẦN XÁC MINH | Security review | Đọc lại và cập nhật |
+| L-022 | Auth/session/role | Có code V2 theo lịch sử; còn issue cần xác minh | Application auth review | Chỉ ưu tiên nếu cản pilot/an toàn |
+| L-023 | PR #6 | Đã ghi nhận Draft ở nhánh V1 | Bản ghi 30/11 | Lấy PR metadata |
+| L-024 | PR #7 | Đã merge nhánh V2; chưa main/Production theo bàn giao | c762693f… | Xác minh PR/HEAD/CI |
+| L-025 | Vercel Preview | READY ở các mốc lịch sử | Bản ghi phiên | Xác minh deployment hiện tại |
+| L-026 | Production | Không tự ý triển khai | HUMAN-GATE | Chỉ làm khi user chấp thuận rõ |
+| L-027 | Master Project Record | ĐÃ TẠO, đã fetch xác minh | Commit 8481a2e… | Liên kết các tài liệu |
+| L-028 | Master Memory | ĐÃ TẠO | Commit hiện tại sẽ ghi trong changelog | Đối chiếu nguồn đầy đủ |
+| L-029 | Transcript ATTP.1–.9 | CHƯA ĐỦ NGUỒN | Source archive index | Khôi phục nguyên bản |
+| L-030 | Session update protocol | ĐÃ TẠO trong cùng đợt khởi tạo | File protocol | Áp dụng mọi phiên |
+
+## Ưu tiên
+**P0:** Khôi phục transcript, xác minh tài liệu/commit, cập nhật memory và ledger.
+**P1:** Kiểm kê 89 tiêu chí, crosswalk, DEC-01..07, SIM-TEST; đối chiếu runtime; benchmark AI–công chức.
+**P2:** Bảo mật/auth/RLS ở mức cần thiết cho dữ liệu thật và pilot; không chạy SQL/Production khi chưa duyệt.
+
+Mỗi dòng phải có ID, trạng thái, bằng chứng (file/commit/PR/test), thời điểm, quyết định người dùng và bước tiếp theo. Không có bằng chứng thì giữ CẦN XÁC MINH.
