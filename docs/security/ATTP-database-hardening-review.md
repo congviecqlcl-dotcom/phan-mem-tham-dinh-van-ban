@@ -390,3 +390,17 @@ Do đó, các nội dung cũ trong tài liệu bảo mật về `attp_dossier_as
 
 Không sửa policy/API trong lần rà soát này. Mọi điều chỉnh phải qua test JWT trên môi trường cô lập.
 
+
+
+## 12. Điều chỉnh SQL helper draft theo phạm vi V1
+
+Sau khi đối chiếu phạm vi sản phẩm, không nên cấp EXECUTE `has_app_role(text[])` cho authenticated chỉ để làm hoạt động 59 policy trên các bảng assessment/legacy mà V2 chưa sử dụng.
+
+Đã cập nhật `attp-02-helper-and-default-privileges.review.sql`:
+- Giữ helper không thể EXECUTE bởi PUBLIC, anon và authenticated trong V1.
+- Giữ hướng hardening `search_path=''` cho SECURITY DEFINER sau khi xác minh mọi tham chiếu đã schema-qualify.
+- Giữ đề xuất thu hồi anon sequence access và siết default ACL cho object mới do postgres tạo trong public.
+- Không sửa default ACL của supabase_admin.
+- Không cấp EXECUTE helper cho authenticated trong V1; nếu tích hợp assessment sau này phải có proposal/test JWT riêng.
+
+Như vậy helper ACL mismatch được phân loại **pre-integration blocker cho nhóm assessment/legacy**, không phải blocker của CRUD `attp_*` hiện tại. Không áp dụng SQL.
