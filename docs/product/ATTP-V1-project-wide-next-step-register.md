@@ -1310,3 +1310,37 @@ Kết luận:
 5. Cần giữ riêng checklist tiếp nhận, tiêu chí thẩm định đã duyệt và assessment question của từng lượt đánh giá.
 
 **Bước kế tiếp:** hoàn thiện bản mapping logic-vật lý trên tài liệu hiện có, đối chiếu quy trình nội bộ và các trường hợp nhiều sản phẩm/địa điểm/công đoạn; xin xác nhận cardinality trước khi viết migration. Không thay đổi schema hoặc dữ liệu trong bước này.
+
+
+---
+
+## 22.12. Cập nhật rà soát Auth/API, GRANT, RPC, RLS và index — 04/12/2026
+
+Đã đọc lại tài liệu Auth cũ, mã V2 và catalog Supabase DEV. Đã cập nhật hai tài liệu hiện có:
+- `docs/security/ATTP-application-auth-integration-review.md`: thay kết luận Auth cũ bằng trạng thái V2; bổ sung ma trận phần đã có/chưa có và kết quả catalog.
+- `docs/security/ATTP-rpc-rls-compatibility-matrix.md`: cập nhật 58 SELECT + 1 INSERT = 59 policy gọi helper; cập nhật ACL function, GRANT bảng, index/FK và giới hạn bằng chứng.
+
+### Kết quả xác minh mới
+- Supabase DEV `nresxqsvdhzqoetsvhhr` đang `ACTIVE_HEALTHY`, PostgreSQL 17.11.
+- V2 đã có Supabase Auth middleware `requireAppRole`; CRUD hồ sơ `attp_*` và upload Storage bằng JWT người dùng.
+- Chưa có luồng API bền vững nối hồ sơ tiếp nhận với `cases/assessment_*`; kết quả DocumentAuditor chưa thấy được persist vào mô hình đánh giá.
+- 64 SELECT policies; 5 INSERT; 3 UPDATE; 1 DELETE. 59 policy gọi `has_app_role` (58 SELECT + 1 INSERT).
+- `has_app_role` hiện không cấp EXECUTE cho authenticated; 3 RPC transition có EXECUTE authenticated nhưng thiếu policy ghi tương ứng; 2 RPC refresh còn EXECUTE cho anon/authenticated trong khi bảng đích không có policy ghi phù hợp.
+- GRANT trên public schema đang rộng: anon có 7 nhóm quyền trên 57 đối tượng; authenticated có các quyền DML/TRUNCATE trên phần lớn đối tượng; phải phân tích least privilege theo object. Chưa thay đổi quyền.
+- 163 index public đều valid/ready; 50 non-unique và 37 unique có idx_scan=0 tại snapshot. Advisor báo 50 unused indexes, 24 unindexed FKs. Không xóa index tự động.
+- Advisor cảnh báo leaked-password protection đang tắt. Chưa đổi cấu hình Auth.
+
+### Trạng thái
+- Hoàn thành cập nhật tài liệu Auth stale và ma trận RPC/RLS hiện có.
+- Chưa hoàn tất đối chiếu từng biểu thức policy, từng bảng/sequence/function privilege, index theo workload và toàn bộ API × role × hồ sơ.
+- Chưa kiểm thử JWT thật, Storage end-to-end hoặc audit trail.
+- Không sửa code, database, grants, RLS, Storage, Auth settings hoặc Vercel.
+
+### Nhiệm vụ tiếp theo — không tạo tài liệu trùng
+1. Rà soát toàn bộ `role_table_grants`, column grants, sequence privileges, routine privileges và default ACL; lập danh sách dư quyền theo object, không chỉ tổng số.
+2. Đối chiếu toàn bộ 73 policy: bảng, command, role, `USING`, `WITH CHECK`, quan hệ cha/con, creator/assignment và API gọi tương ứng.
+3. Lọc 24 cảnh báo FK của Advisor theo schema public; xác minh index hiện có bao phủ đúng thứ tự cột FK, đánh giá các index chưa dùng theo workload và constraint.
+4. Hoàn thiện ma trận API × role × account state × dossier scope × action; đánh dấu rõ hiện trạng code và policy.
+5. Kiểm tra audit trail và Storage theo từng thao tác, xác định lỗ hổng bằng chứng.
+6. Chỉ sau khi các đối chiếu trên hoàn tất mới lập phương án code/database có test, migration riêng, rollback và HUMAN-GATE. Không thực thi thay đổi runtime trong giai đoạn rà soát.
+
