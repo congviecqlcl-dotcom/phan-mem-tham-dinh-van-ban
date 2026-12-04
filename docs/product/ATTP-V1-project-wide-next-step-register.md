@@ -1183,9 +1183,11 @@ Bản lưu trữ 47/47 đã được xác minh nội dung ở mục 21.1. Trong 
 | Index khai báo tường minh | 68 tên | Đều có trong catalog | Không phát hiện thiếu tên index |
 
 Lưu ý:
-- Catalog có 163 index tổng cộng; số lớn hơn 68 do có index tự sinh từ PRIMARY KEY và UNIQUE constraints.
+- Catalog có 163 index tổng cộng; số lớn hơn 68 do có index tự sinh từ PRIMARY KEY và UNIQUE constraints. Cả 68 tên index khai báo tường minh trong migration đều có mặt trong catalog.
 - 6 view hiện tại đều có `security_invoker=true`.
-- Kết quả trên là kiểm tra hiện diện/tên đối tượng và tên cột; **chưa phải schema diff đầy đủ**. Chưa đối chiếu hết kiểu dữ liệu, nullability, default, mọi CHECK/UNIQUE/FOREIGN KEY, định nghĩa index, nội dung từng policy và mọi function body theo từng phiên bản. Không kết luận schema hoàn toàn tương đương chỉ từ kết quả này.
+- Đã tiếp tục đối chiếu **556/556 cột**: kiểu dữ liệu và nullability khớp; **167/167 default** khớp sau khi chuẩn hóa các cast PostgreSQL như `::text` và `::uuid[]`.
+- Số lượng ràng buộc trong DDL và catalog cũng khớp: 64 PRIMARY KEY, 98 FOREIGN KEY, 31 UNIQUE và 32 CHECK.
+- Đây là kết quả đối chiếu cấu trúc sâu hơn nhưng chưa phải chứng nhận tương đương tuyệt đối: chưa so sánh từng biểu thức định nghĩa của mọi constraint/FK, định nghĩa index, toàn bộ policy expression/ACL và toàn bộ function body theo từng phiên bản. Không suy ra tính đúng nghiệp vụ hoặc quyền runtime từ việc cấu trúc khớp.
 - Không có khóa ngoại trực tiếp nối cụm `attp_dossiers/attp_dossier_documents` với cụm `cases/case_versions/assessment_runs/evidence_items`. Đây là khoảng trống mô hình liên kết nghiệp vụ, không phải thiếu bảng hoặc cột trong migration.
 
 ### 22.3. P0 — Quyền EXECUTE của helper RLS bị thu hồi
@@ -1252,7 +1254,7 @@ Do đó, audit trail nghiệp vụ phụ thuộc vào việc ứng dụng/backen
 
 **Đã hoàn thành:** khôi phục/đối chiếu toàn vẹn 47 SQL; đối chiếu hiện diện 64 bảng, tên cột, 6 view, 8 function, 1 trigger, RLS và tên index; xác định được các điểm mâu thuẫn quyền và function bằng catalog hiện tại.
 
-**Chưa hoàn thành:** schema diff sâu về kiểu dữ liệu/default/constraints/FK/index definition; review toàn bộ policy expression và ACL theo từng bảng; xác minh luồng Auth/API V2; quyết định mô hình hồ sơ gốc; thiết kế audit trail; kiểm thử theo JWT và nghiệm thu runtime.
+**Chưa hoàn thành:** so sánh từng biểu thức constraint/FK/index definition và toàn bộ policy expression/ACL; xác minh luồng Auth/API V2; quyết định mô hình hồ sơ gốc; thiết kế audit trail; kiểm thử theo JWT và nghiệm thu runtime.
 
 **Thứ tự tiếp theo:**
 1. Hoàn thiện schema diff sâu: kiểu dữ liệu, nullability, default, PK/FK/UNIQUE/CHECK, index definition, function definition, policy và GRANT/REVOKE.
