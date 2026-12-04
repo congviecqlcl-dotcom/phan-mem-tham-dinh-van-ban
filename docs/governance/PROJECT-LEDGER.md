@@ -76,3 +76,11 @@ Mỗi dòng phải có ID, trạng thái, bằng chứng (file/commit/PR/test), 
 | L-039 | Kho pháp lý | CÓ DỮ LIỆU TĨNH/DRAFT | `legalKnowledge.ts`; registry JSON tự ghi DRAFT_NOT_LEGAL_AUTHORITY | Xác minh nguồn chính thức, hiệu lực, phiên bản, điều khoản và quy trình duyệt |
 | L-040 | Kiểm kê cây nguồn V2 | ĐÃ KIỂM KÊ TĨNH 55 TỆP | Commit `c762693f30e7fccb3486a3741829aad0814c5373`; báo cáo mục 10 | Kiểm tra CI/Preview và các nhánh liên quan bằng bằng chứng riêng |
 | L-041 | Kiểm thử BB2.6 end-to-end | CHƯA THẤY TEST TRONG CÂY V2; CHƯA CHẠY | Có test auth/OCR guards/fallback; không thấy test BB26/dossier-to-assessment/SIM-TEST | Xây dựng test benchmark sau khi ma trận tiêu chí được chốt và DEC cho phép |
+
+## Ma trận 89 tiêu chí BB2.6 — 04/12/2026
+
+| ID | Hạng mục | Trạng thái | Bằng chứng | Việc tiếp theo |
+|---|---|---|---|---|
+| L-042 | Ma trận 89 tiêu chí → mẫu/hướng dẫn → căn cứ tham chiếu → phương pháp → runtime | ĐÃ TẠO BẢN ĐỐI CHIẾU VÒNG 1; DỰ THẢO | `BB2.6-89-CRITERIA-RUNTIME-CROSSWALK-DRAFT.md`, 89/89 mã duy nhất; phân bổ 18/13/13/17/15/13 | Rà soát từng dòng với chuyên gia; bổ sung mapping dữ liệu, rule, test oracle, người duyệt |
+| L-043 | Khóa căn cứ kỹ thuật theo SKU muối | CHƯA KHÓA | Ma trận căn cứ muối nêu điểm mở về QCVN muối thực phẩm/muối tinh/i-ốt, kim loại nặng, nước, phụ gia, bao bì, nhãn | Xác minh văn bản gốc/hiệu lực/phạm vi theo ngày; không bật rule |
+| L-044 | Phân loại tiêu chí hồ sơ vs hiện trường | ĐÃ ĐỀ XUẤT PHÂN NHÓM; CHƯA DUYỆT | Ma trận phân nhóm 01–03 cần hiện trường; 04–06 hỗn hợp hồ sơ/kỹ thuật; tiêu chí cụ thể vẫn phải đánh giá điều kiện | Chuyên gia/công chức xác nhận V1 dossier-only xử lý phần nào và chuyển phần nào sang checklist hiện trường |
