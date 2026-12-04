@@ -47,3 +47,9 @@ Mỗi thay đổi thêm lên đầu, không xóa lịch sử. Hiệu chỉnh sai
 - Mỗi dòng ghi mã, tiêu chí, dấu vết mẫu/hướng dẫn, phân loại yêu cầu gốc/phân rã, điều khoản tham chiếu theo nhóm mẫu, phương pháp/bằng chứng sơ bộ và trạng thái runtime/test.
 - Ma trận ghi rõ căn cứ mẫu chưa thay thế xác minh hiệu lực; các ngưỡng muối/i-ốt/kim loại nặng/nước/phụ gia/bao bì/nhãn chưa khóa thì không cấu hình.
 - Cập nhật PROJECT-LEDGER L-042..L-044. Chưa cấu hình rule, chưa chạy test, chưa sửa runtime/schema.
+## 2026-12-04 — BB2.6 applicability and verification matrix
+- Added `docs/governance/BB2.6-APPLICABILITY-AND-VERIFICATION-METHOD-MATRIX-DRAFT.md` (89 unique criteria; 6 groups: 18/13/13/17/15/13).
+- Source snapshots: programmable criteria SHA `01246c7f379b61daca68997c2159f38249261979`; line-by-line crosswalk SHA `8701c0ee19a408d7b0b201b9040a7f528e96dd4c`.
+- Verified fetched artifact: 49,351 characters; 89 unique criterion IDs; blob SHA `2a5f9b963d75245daf11ab8a2675337e8f9c334a`.
+- Draft only: applicability/method suggestions require expert and competent-officer validation; no legal lock, runtime configuration, database, deployment, or Production changes.
+
