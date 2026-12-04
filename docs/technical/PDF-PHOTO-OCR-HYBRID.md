@@ -1,7 +1,7 @@
 # Xử lý PDF chụp ảnh và PDF hỗn hợp — DocuGuard AI
 
 - Nhánh triển khai: `feature/pdf-photo-ocr-hybrid`
-- Trạng thái: triển khai mã nguồn bước đầu; chưa được CI/runtime xác nhận.
+- Trạng thái: mã nguồn đã qua GitHub Actions TypeScript check, unit tests và production build; chưa xác minh runtime/Vercel Preview.
 - Mục tiêu: đọc được PDF có các trang là ảnh chụp, PDF scan và PDF trộn trang có lớp văn bản với trang ảnh.
 
 ## 1. Phân loại theo từng trang
@@ -72,4 +72,4 @@ Không phân loại toàn bộ tệp chỉ theo việc PDF có/không có text l
 
 ## 7. Trạng thái xác minh
 
-Mã nguồn và unit test đã được cập nhật trên nhánh feature. Chưa khẳng định test đã chạy, chưa xác minh GitHub Actions, chưa deploy Vercel Preview, chưa thử bằng trình duyệt thực tế và chưa thay đổi Production/Supabase schema.
+Mã nguồn và unit test đã được cập nhật trên nhánh feature. GitHub Actions run 47312015343 đã hoàn tất thành công cả TypeScript check, unit tests và production build. Vercel Preview không được tạo do tài khoản chạm giới hạn triển khai trong ngày (api-deployments-free-per-day; thông báo yêu cầu thử lại sau 24 giờ). Chưa thử bằng trình duyệt thực tế, chưa kiểm thử OCR với bộ ảnh thực tế, chưa thay đổi Production hoặc Supabase schema.
