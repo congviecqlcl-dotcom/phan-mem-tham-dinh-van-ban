@@ -1715,3 +1715,17 @@ Snapshot commit review ngay trước lần ghi nhận này:
 - Không có thao tác promote, merge main, thay đổi environment variables hoặc Production.
 
 **Ý nghĩa:** CI và Preview cho nhánh review đạt về build/test tự động. Chưa có JWT/RLS/Storage integration test; không coi trạng thái READY là nghiệm thu bảo mật/nghiệp vụ.
+
+
+---
+
+## 22.25. Bổ sung kiểm kê EXECUTE cho RPC legacy — 04/12/2026
+
+Truy vấn catalog routine ACL theo đúng identity arguments xác nhận năm RPC không có V2 route/UI:
+- `propose_storage_factor_result(uuid,text,text,uuid[],uuid)`
+- `approve_storage_factor_transition(uuid)`
+- `apply_approved_storage_factor_transition(uuid)`
+- `refresh_lot_balance_assessment(uuid)`
+- `refresh_traceability_chain_gate(uuid)`
+
+Hiện ba RPC transition có EXECUTE authenticated; hai RPC refresh có EXECUTE anon/authenticated. Đã bổ sung đề xuất REVOKE EXECUTE client cho năm RPC này vào draft 02 và cập nhật ma trận RPC. Không thực thi; trước khi áp dụng phải xác minh external clients/cron/Edge Functions ngoài repository.
