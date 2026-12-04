@@ -145,3 +145,18 @@ Current DEV Advisor result includes:
 - Info: 50 unused indexes.
 
 No Auth setting or index has been changed. Any password-protection change requires a compatibility review, user communication and test plan; index changes require query-plan/workload evidence.
+
+
+## 7. Review of existing SQL drafts after catalog refresh
+
+The existing drafts were reviewed against the current catalog and refined without execution:
+- `attp-01-table-grants.review.sql`: clarified that it changes table/view privileges only and does not claim to remove sequence access.
+- `attp-02-helper-and-default-privileges.review.sql`: added a proposed revoke of the unnecessary `anon` access to `public.audit_events_id_seq`, preserves authenticated USAGE pending an audit-insert test, and tightens default privileges for future sequences created by `postgres` in `public`.
+
+Remaining blockers before any application:
+1. The `has_app_role` EXECUTE grant must be tested with real JWT contexts and the 59 dependent policies; do not apply based solely on a SQL-editor role test.
+2. Test every current write path after table-grant reset, including all `attp_*` operations and finding_support_links; confirm views remain readable through security-invoker semantics.
+3. Confirm whether the `audit_events` identity sequence is used by a future or hidden insert path; authenticated sequence USAGE is intentionally preserved in the draft until then.
+4. Test default ACL behavior for newly created table, view, function and sequence in an isolated database branch; verify explicit grants required by Auth hooks and application RPC.
+5. Reconcile function-level EXECUTE with the global default revoke from PUBLIC. Every future RPC/RLS helper/trigger function must receive explicit, reviewed grants.
+6. The drafts remain review-only and must not be executed against DEV or Production without a separate test environment, rollback plan and explicit approval.
