@@ -234,3 +234,17 @@ Bộ test tích hợp JWT và Storage đã được bổ sung vào `ATTP-rpc-rls
 - Không thấy V2 code path dùng trực tiếp các bảng assessment, finding, evidence, audit hoặc RPC bảo quản.
 
 Vì vậy, draft GRANT cũ cấp SELECT trên toàn bộ public schema là quá rộng so với code V2. Đã thu hẹp draft 01 theo đúng 6 bảng SELECT và các thao tác DML đang được gọi. Đây vẫn là draft, chưa thực thi và cần kiểm thử trên test project.
+
+
+## 15. Khóa phạm vi role V1 theo tài liệu nghiệp vụ
+
+Tài liệu phạm vi V1 xác định quản lý phân công nhiều cấp/phòng ban là ngoài phạm vi; SOP chỉ giao công chức chuyên môn kiểm tra/xác nhận sản phẩm hỗ trợ. Do đó, không triển khai assignment table hoặc workflow lãnh đạo duyệt nhiều cấp trong V1.
+
+Mô hình least-privilege đề xuất:
+- `CONG_CHUC` active: xử lý hồ sơ do chính mình tạo.
+- `LANH_DAO`: không mặc nhiên xem/sửa hồ sơ V1; chỉ mở read-only/review nếu có quyết định nghiệp vụ riêng.
+- `QUAN_TRI`: quản trị tài khoản/kỹ thuật; không mặc nhiên xem nội dung hồ sơ.
+- `created_by` là chủ hồ sơ; phải còn active và role CONG_CHUC tại mỗi lần truy cập.
+- Các route parse/audit/batch xử lý nội dung hồ sơ nên giới hạn CONG_CHUC; route quản trị tài khoản vẫn QUAN_TRI.
+
+Mã hiện tại đang cho phép LANH_DAO/QUAN_TRI truy cập rộng qua policy hồ sơ và middleware API. Đây là sai khác so với phạm vi V1 cần xử lý trong phương án bảo mật, không phải lý do mở rộng sản phẩm.
