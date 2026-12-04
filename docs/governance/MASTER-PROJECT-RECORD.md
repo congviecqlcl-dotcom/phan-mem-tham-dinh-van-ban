@@ -200,3 +200,9 @@ Sau khi kiểm kê toàn bộ cây V2 (55 tệp), xác nhận có phân hệ `At
 Phân hệ hồ sơ chưa gọi engine rà soát tài liệu hoặc rule engine trong component đã đọc. Do đó, dự án đã có **quản lý hồ sơ điện tử**, nhưng chưa có bằng chứng luồng **hồ sơ → phân loại sản phẩm/hoạt động → áp dụng tiêu chí → phân tích chứng cứ → kiểm tra logic/khoa học → phát hiện có căn cứ → công chức xác nhận**.
 
 Xem [báo cáo rà soát BB2.6 đã đính chính](BB2.6-RUNTIME-GAP-ASSESSMENT-2026-12-04.md). Không có thay đổi runtime hoặc kiểm thử tích hợp trong đợt này.
+
+## 16. Ma trận 89 tiêu chí BB2.6
+
+Đã tạo bản đối chiếu vòng 1 [BB2.6-89-CRITERIA-RUNTIME-CROSSWALK-DRAFT.md](BB2.6-89-CRITERIA-RUNTIME-CROSSWALK-DRAFT.md). File đã được fetch kiểm tra: 89 mã duy nhất, phân bổ 18/13/13/17/15/13 theo sáu nhóm.
+
+Ma trận chưa phải bản được duyệt và chưa phải cấu hình runtime. Cần tiếp tục khóa điều kiện áp dụng, căn cứ kỹ thuật theo SKU, bằng chứng, phương pháp, dữ liệu, test oracle và human gate từng tiêu chí.
