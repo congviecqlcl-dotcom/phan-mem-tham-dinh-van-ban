@@ -137,3 +137,19 @@ Supabase Advisor trả 50 unused indexes và 24 unindexed foreign keys. Không �
 3. Giữ RPC ghi/refresh ở trạng thái chưa tương thích; không tự mở quyền.
 4. Index chưa được phân loại để xóa; 0 invalid/not-ready là thông tin tốt nhưng không chứng minh thiết kế index tối ưu.
 5. Các kết quả trên là snapshot DEV ngày 04/12/2026, không phải Production và chưa có kiểm thử JWT end-to-end.
+
+
+---
+
+## 9. Xác nhận policy dependency và function grants — 04/12/2026
+
+Đối chiếu lại `pg_policies` xác nhận chính xác:
+- 57 SELECT policy có biểu thức `has_app_role(['CONG_CHUC','LANH_DAO','QUAN_TRI'])`.
+- 1 SELECT policy trên `audit_events` có biểu thức `has_app_role(['LANH_DAO','QUAN_TRI'])`.
+- 1 INSERT policy trên `finding_support_links` gọi helper trong `WITH CHECK` và thêm kiểm tra trạng thái, nội dung scope/limitation, ít nhất một nguồn và cùng case_version.
+- Tổng cộng 59 policy phụ thuộc helper.
+
+Trong khi đó routine ACL không cấp EXECUTE cho authenticated. Đây là mismatch catalog rõ ràng. Chưa chạy test JWT thật trong lần cập nhật này.
+
+Các RPC `propose_storage_factor_result`, `approve_storage_factor_transition`, `apply_approved_storage_factor_transition` có EXECUTE cho authenticated nhưng các bảng đích chưa có policy ghi. Hai RPC `refresh_*` có EXECUTE cho anon/authenticated trong khi bảng đích chỉ có SELECT policy; không mở quyền ghi trước khi chốt scope.
+
