@@ -276,3 +276,129 @@ Không dùng checklist tiếp nhận thay cho tiêu chí thẩm định; không 
 **Điều kiện xác nhận cardinality:** phải đối chiếu TTHC 2.001827, quy trình nội bộ và tình huống hồ sơ có nhiều sản phẩm/địa điểm/công đoạn. Nếu một hồ sơ có thể chứa nhiều thủ tục độc lập hoặc cần nhiều case đánh giá độc lập, thay quan hệ 1:1 bằng mô hình liên kết 1:N; không sửa schema trước khi có quyết định nghiệp vụ.
 
 **Khuyến nghị:** dùng `attp_dossiers` làm đầu mối tiếp nhận đang có trong V2; dùng `cases/case_versions/assessment_runs` làm mô hình đánh giá nếu chứng minh được liên kết. Không xóa hoặc hợp nhất hai cụm trong bước đầu. Đây là phương án tương thích ngược ít rủi ro hơn so với viết lại toàn bộ ứng dụng, nhưng vẫn cần phê duyệt mapping và test dữ liệu trước khi lập migration.
+
+
+### 7.9. Bản đồ logic–vật lý chi tiết — trạng thái hiện có và đích cần đạt
+
+Phần này là mapping thiết kế, không phải lệnh tạo schema. Tên bảng/cột chỉ được ghi khi đã có bằng chứng trong khảo sát. Những khóa chưa được xác minh được ghi rõ là **CHƯA XÁC MINH**, không suy diễn từ quy ước đặt tên.
+
+| Lớp nghiệp vụ | Đối tượng vật lý đang có | Khóa/quan hệ đã xác minh | Quan hệ logic đích | Khoảng trống và nguyên tắc |
+|---|---|---|---|---|
+| Tài khoản xác thực | Supabase Auth; `app_users`; `user_roles` | V2 xác minh Bearer token với Supabase Auth; truy vấn `app_users` và `user_roles` theo JWT. Đã xác minh `app_users.user_id` là trường hiện có dùng trong liên kết vai trò | Một Auth user có hồ sơ ứng dụng và một hoặc nhiều role theo thiết kế phân quyền | Không đồng nhất Auth user ID, app user ID và role ID. Cần xác minh chính xác PK/UNIQUE/FK và tính duy nhất của `app_users.user_id` trước khi viết join/migration |
+| Hồ sơ tiếp nhận | `attp_dossiers` | Có bảng; V2 CRUD trực tiếp bằng JWT. Chưa ghi nhận FK sang `cases` | Một dossier là đầu mối tiếp nhận; có lịch sử trạng thái và phân công | Chưa chốt cột PK, creator, status, facility/business subject và cardinality dossier–case trong quy trình. Phải đọc DDL/catalog từng cột trước SQL review |
+| Phiên bản hồ sơ | `cases`, `case_versions` | Có hai bảng; hiện không có FK được xác minh nối `attp_dossiers` với `cases` | Case thuộc dossier; case có nhiều phiên bản nộp; mỗi phiên bản là snapshot không ghi đè | Không coi việc hai bảng cùng tồn tại là bằng chứng đã có quan hệ. Cần quyết định 1:1 hay 1:N dossier–case và định nghĩa phiên bản nộp/bổ sung |
+| Tài liệu | `attp_dossier_documents` | V2 lưu metadata, `extracted_text`, trạng thái parse và file path; bucket private `attp-dossiers-private` | Tài liệu gốc thuộc dossier và được đưa vào một hoặc nhiều phiên bản nộp qua quan hệ rõ ràng | Chưa có FK được xác minh tới `case_versions` hoặc `evidence_items`. Cần giữ hash, MIME thực tế, kích thước, tên gốc, storage key, uploader, thời điểm và trạng thái kiểm tra |
+| Checklist tiếp nhận | `attp_dossier_checklist_items`, `attp_dossier_document_links` | Hai bảng tồn tại; snapshot có 7 checklist item và 0 document link | Mỗi checklist item có thể được hỗ trợ bởi nhiều tài liệu; tài liệu có thể hỗ trợ nhiều mục | Liên kết đang rỗng trong snapshot DEV. Không suy ra dữ liệu thực tế có liên kết; cần kiểm tra cardinality, khóa và thao tác UI/API |
+| OCR/trích xuất | `extracted_text` trong luồng hồ sơ; API parse | Có kết quả trích xuất được ghi trong luồng dossier; chưa xác minh bảng lưu lịch sử OCR theo trang | Một file gốc có nhiều OCR/parse run; mỗi run có nhiều page result và span | Không ghi đè kết quả cũ. Cần lưu parser/model version, ngôn ngữ, page number, bounding box nếu có, confidence, lỗi, thời điểm, người xác nhận |
+| Bộ tiêu chí | `rules`, `rule_versions`, `assessment_questions` | Snapshot có 2 rules, 2 rule_versions, 8 assessment_questions | Danh mục tiêu chí BB2.6 được duyệt có version; mỗi assessment run khóa vào một phiên bản; question là instance thực thi của criterion | Chưa có bằng chứng 89 tiêu chí đã nạp. Cần kiểm tra PK/FK/unique và khả năng biểu diễn mã tiêu chí, version, căn cứ, hiệu lực, điều kiện áp dụng, trạng thái |
+| Lượt thẩm định | `assessment_runs` | Có bảng và 2 dòng snapshot; chưa được V2 UI/API dossier sử dụng theo rà soát code | Một case_version có nhiều assessment_run; mỗi run dùng đúng phiên bản tiêu chí | Cần snapshot tiêu chí, actor, thời gian, trạng thái, phiên bản engine và dữ liệu đầu vào để tái lập kết quả |
+| Bằng chứng | `evidence_items`, `claims`, `supported_facts`, `claim_evidence_links` | Có mô hình tổng quát; snapshot 2 evidence_items; chưa có FK trực tiếp tới `attp_dossier_documents` được xác minh | Evidence source phải truy ngược được file, trang, đoạn trích, OCR run và phiên bản hồ sơ | Cần phân biệt tài liệu, đoạn trích, bằng chứng, nhận định và kết luận. Không coi một tệp là một bằng chứng duy nhất |
+| Phát hiện | `findings`, `finding_support_links` và review events | Có bảng; snapshot 10 findings; RPC review hiện khóa và function body không tương thích schema | Một criterion/question có thể phát sinh nhiều finding; finding có một hoặc nhiều support link | Không mở RPC cũ. Thiết kế lại actor/context và liên kết bằng chứng sau khi mapping được duyệt |
+| Audit | `audit_events` | Có bảng; snapshot 10 dòng; chưa có actor column chuyên biệt và chưa thấy trigger tự động audit thao tác hồ sơ | Mọi thay đổi quan trọng tạo event append-only có actor, role snapshot, object, action, time, reason, request ID và before/after reference | Cần xác định cơ chế ghi audit ở server-side; không dựa vào client tự gửi actor hoặc before/after |
+| Phân công | Chưa xác minh được bảng phân công chuyên biệt trong mapping hiện tại | Không có bằng chứng đủ để kết luận bảng hoặc FK phân công đã tồn tại | Hồ sơ có lịch sử giao/nhận/thu hồi/chuyển người xử lý | Không suy ra phân công từ creator hoặc role. Phải có lịch sử, người giao, người nhận, lý do, thời điểm, trạng thái và phạm vi |
+| Dữ liệu sản phẩm/công đoạn | `products`, `batches`, `subjects`, `locations`, `activity_contexts`, `supply_relationships`, `commercial_transactions`, `traceability_links` | Các bảng tổng quát tồn tại theo catalog đã khảo sát | Cơ sở → địa điểm → sản phẩm/SKU và phiên bản → công đoạn → lô → bằng chứng | Chưa đủ căn cứ để khẳng định mô hình hiện có bao phủ SKU có version công thức/nhãn và công đoạn sản xuất chế biến muối. Không tái sử dụng bảng chỉ vì tên gần nghĩa |
+| Ranh giới dữ liệu | Chưa xác minh cột/bảng hoặc chính sách cưỡng chế SIMULATED/REAL xuyên suốt | Không có bằng chứng cờ bất biến được kiểm tra ở server và Storage | Dữ liệu giả lập và dữ liệu thật phải tách biệt theo môi trường và quyền truy cập | Nhãn client không phải biện pháp cách ly. Cần kiểm soát tại project, bucket, API, database policy, export và báo cáo |
+
+#### 7.9.1. Quy tắc khóa và liên kết phải giữ
+
+1. Mỗi quan hệ liên hồ sơ phải được kiểm tra bằng khóa cha và phạm vi quyền; không cho phép người dùng tự truyền ID của hồ sơ khác rồi tạo liên kết.
+2. Liên kết tài liệu với phiên bản nộp phải có hiệu lực lịch sử. Khi hồ sơ bổ sung, không sửa ngược danh sách tài liệu của phiên bản đã chốt.
+3. Tệp gốc là đối tượng bất biến sau khi tiếp nhận. Thay thế tài liệu phải tạo bản ghi/phiên bản mới, lưu quan hệ thay thế và lý do; không ghi đè object storage âm thầm.
+4. Mỗi OCR/parse run phải gắn với đúng file hash và phiên bản công cụ. Kết quả OCR không được coi là bản gốc hoặc bằng chứng đã được con người xác nhận.
+5. Evidence source phải trỏ được về tài liệu gốc và vị trí cụ thể (trang/đoạn/vùng), đồng thời chỉ ra phiên bản OCR đã sinh ra trích đoạn.
+6. Finding phải chỉ ra tiêu chí và phạm vi kết luận. Một finding không có support link không được tự động chuyển thành kết luận có căn cứ.
+7. Mọi thao tác xác nhận, bác bỏ, thay đổi trạng thái, giao/nhận hồ sơ và phát hành báo cáo phải có audit event. Không cho phép cập nhật/xóa audit event qua chức năng người dùng thông thường.
+8. Các khóa ngoại và ràng buộc UNIQUE phải được thiết kế để ngăn liên kết chéo dossier/case/version, không chỉ kiểm tra ở giao diện.
+
+### 7.10. Vòng đời dữ liệu và provenance
+
+#### 7.10.1. Vòng đời đề xuất
+
+| Đối tượng | Các trạng thái/vòng đời tối thiểu | Quy tắc chuyển trạng thái |
+|---|---|---|
+| Hồ sơ tiếp nhận | Nháp → Đã tiếp nhận → Đang xử lý → Chờ bổ sung / Đã bổ sung → Đã kết thúc | Chỉ người có thẩm quyền theo quy trình được chuyển trạng thái nghiệp vụ; AI không tự tiếp nhận hoặc kết thúc |
+| Phiên bản nộp | Đang lập → Đã nộp → Đã khóa | Sau khi khóa, không sửa nội dung; bổ sung tạo phiên bản tiếp theo |
+| Tài liệu | Đã tải lên → Đã kiểm tra tệp → Đã trích xuất / Lỗi trích xuất → Đã xác nhận / Chưa xác nhận | Giữ file gốc; lỗi OCR không đồng nghĩa tài liệu không hợp lệ |
+| OCR run | Đang xử lý → Hoàn thành / Hoàn thành một phần / Thất bại → Được xác nhận / Bị thay thế | Không xóa run cũ; run mới không tự động thay run đã được người dùng xác nhận |
+| Bằng chứng | Trích xuất tự động → Chờ xác nhận → Đã xác nhận / Bị bác bỏ / Cần bổ sung | Người xác nhận phải có danh tính, vai trò, thời điểm và lý do; lưu nguồn và phạm vi |
+| Tiêu chí trong lượt đánh giá | Chưa đánh giá → Có bằng chứng / Thiếu bằng chứng / Mâu thuẫn / Không áp dụng chờ xác nhận / Đã xác minh | Không dùng “không áp dụng” để né tiêu chí; phải có lý do và người xác nhận |
+| Lượt thẩm định | Khởi tạo → Đang đánh giá → Chờ rà soát → Đã khóa | Khóa run phải cố định version tiêu chí, tài liệu, evidence và kết quả tại thời điểm đó |
+| Báo cáo | Bản dự thảo → Đã rà soát → Đã xuất | Báo cáo phải ghi phiên bản hồ sơ, run, tiêu chí và thời điểm tạo; việc xuất báo cáo không phải quyết định hành chính |
+
+Các trạng thái trên là đề xuất nghiệp vụ để thảo luận, không phải danh mục trạng thái đã tồn tại trong database và không được dùng làm enum/migration khi chưa phê duyệt.
+
+#### 7.10.2. Cấu trúc provenance tối thiểu cho một kết luận
+
+Một kết luận/nhận định phải truy ngược được theo chuỗi:
+
+`Kết luận → Finding → Criterion + version → Evidence link → Evidence item → OCR/parse run → File gốc + hash → Dossier + Case version`
+
+Mỗi mắt xích cần tối thiểu:
+- Định danh ổn định của đối tượng.
+- Quan hệ tới đối tượng cha và kiểm soát không vượt phạm vi hồ sơ.
+- Phiên bản/hiệu lực nếu đối tượng có thể thay đổi.
+- Người tạo hoặc hệ thống tạo; người xác nhận nếu cần xác nhận con người.
+- Thời điểm tạo và thời điểm xác nhận.
+- Nguồn dữ liệu, vị trí trích dẫn và lý do sử dụng.
+- Trạng thái và lịch sử thay đổi.
+
+Không được chấp nhận một kết luận chỉ có câu chữ do AI sinh mà không truy được tiêu chí, bằng chứng và tài liệu nguồn.
+
+### 7.11. Ma trận phân quyền và phân công — yêu cầu thiết kế, chưa phải policy
+
+| Chủ thể | Xem hồ sơ | Tạo/sửa hồ sơ nháp | Thẩm định | Giao/nhận hồ sơ | Xác nhận bằng chứng | Khóa lượt đánh giá |
+|---|---|---|---|---|---|---|
+| Công chức được giao | Hồ sơ được giao và phạm vi được phép | Theo trạng thái và quy trình | Thực hiện đánh giá, ghi nhận phát hiện | Nhận/chuyển theo quyền được giao | Xác nhận nội dung do mình kiểm tra theo quy trình | Chỉ khi quy trình/ủy quyền cho phép |
+| Công chức không được giao | Không mặc định được xem; chỉ khi có quyền phối hợp rõ ràng | Không | Không | Không | Không | Không |
+| Lãnh đạo | Xem hồ sơ thuộc phạm vi quản lý | Không mặc định sửa nội dung nghiệp vụ | Rà soát/cho ý kiến theo thẩm quyền | Phân công/điều chỉnh phân công | Không tự xác nhận thay người kiểm tra nguồn nếu không có căn cứ | Theo quy trình và thẩm quyền |
+| Quản trị hệ thống | Quyền kỹ thuật tối thiểu cần thiết; không mặc định quyền quyết định nghiệp vụ | Không mặc định | Không | Không mặc định | Không | Không |
+| AI/dịch vụ tự động | Chỉ dữ liệu được cấp trong tác vụ | Không tự tạo hồ sơ chính thức | Đề xuất trích xuất/đối chiếu/phát hiện | Không | Không | Không |
+
+**Điểm kiểm soát bắt buộc:**
+- Role trả lời người dùng thuộc nhóm chức năng nào; assignment trả lời người đó được xử lý hồ sơ cụ thể nào. Hai khái niệm không thay thế nhau.
+- Khi thu hồi vai trò hoặc phân công, quyền truy cập phải mất hiệu lực theo chính sách đã chốt; không giữ quyền chỉ vì user từng là creator.
+- Lãnh đạo có quyền xem/điều phối không đồng nghĩa có quyền sửa bằng chứng gốc hoặc xác nhận thay công chức.
+- Quản trị kỹ thuật không đồng nghĩa thẩm quyền chuyên môn.
+- Không để người lập và người duyệt cùng một thao tác nếu quy trình nội bộ yêu cầu tách nhiệm vụ.
+- Các quyền trên là ma trận mục tiêu. Trước khi cấu hình RLS/API phải đối chiếu quy chế làm việc, quyết định phân công và thẩm quyền hiện hành.
+
+### 7.12. Ranh giới SIMULATED/REAL và chống nhiễm dữ liệu
+
+**Mục tiêu:** dữ liệu giả lập phục vụ phát triển/kiểm thử không được đọc nhầm thành hồ sơ thật; dữ liệu thật không bị ghi bởi test, seed hoặc tài khoản tự động.
+
+| Lớp | Kiểm soát bắt buộc | Bằng chứng nghiệm thu |
+|---|---|---|
+| Supabase project | Ưu tiên project DEV/SIMULATED tách biệt project REAL/PRODUCTION; không dùng cùng project rồi chỉ gắn nhãn | Project ref, environment mapping và danh sách secrets đã kiểm tra mà không lộ giá trị |
+| Storage | Bucket/path và quyền tách riêng; file test không nằm trong bucket hồ sơ thật | Kiểm thử JWT ở cả hai môi trường; chứng minh không đọc/ghi chéo |
+| API | Server xác định môi trường từ cấu hình tin cậy; không nhận `data_class` do client tự khai làm căn cứ duy nhất | Test request giả mạo cờ SIMULATED/REAL và thử truy cập chéo |
+| Database | Nếu có dùng chung project trong trường hợp đặc biệt, phải có tenant/environment boundary cưỡng chế ở mọi bảng liên quan và mọi FK | RLS test theo JWT và kiểm tra truy vấn chéo; phương án này rủi ro cao hơn tách project |
+| Seed/fixture | Tách riêng fixture; có manifest, namespace và cleanup an toàn; cấm seed tự chạy trên REAL | CI kiểm tra biến môi trường và project ref; test xác nhận không chạy fixture trên REAL |
+| UI/export | Gắn nhãn rõ dữ liệu giả lập; báo cáo giả lập có watermark; không cho phát hành như kết quả hồ sơ thật | Kiểm thử màn hình, file Word/PDF và API export |
+| Audit/monitoring | Ghi nhận môi trường, request ID, actor và nguồn tác vụ | Truy vết được mọi thao tác thử nghiệm và chứng minh không lẫn audit thật |
+
+**Quy tắc cấm:** không dựa vào hidden field, local storage, tên hồ sơ, tiền tố mã hồ sơ hoặc checkbox trên giao diện để bảo vệ dữ liệu thật. Đây chỉ là nhãn hiển thị, không phải ranh giới bảo mật.
+
+### 7.13. Danh mục quyết định còn mở và điều kiện đóng
+
+| Mã | Vấn đề phải quyết định/xác minh | Bằng chứng cần có | Điều kiện đóng |
+|---|---|---|---|
+| MAP-01 | Một dossier tương ứng một case hay nhiều case | Quy trình TTHC, quy trình nội bộ, ví dụ hồ sơ nhiều sản phẩm/địa điểm/công đoạn | Chủ nghiệp vụ phê duyệt cardinality và tình huống ngoại lệ |
+| MAP-02 | PK/FK thực tế của các bảng dossier/case/version/document/evidence | DDL/catalog đầy đủ gồm constraint definition, không chỉ số lượng | Bảng mapping từng cột có nguồn và xác minh |
+| MAP-03 | Tài liệu thuộc phiên bản nộp nào | Quy trình tiếp nhận/bổ sung và cách xử lý tệp thay thế | Chốt quy tắc versioning và liên kết tài liệu |
+| MAP-04 | Bộ tiêu chí BB2.6 89 tiêu chí | Danh mục có mã, nội dung, căn cứ, điều kiện áp dụng, phiên bản, trạng thái phê duyệt | 89/89 tiêu chí được đối chiếu và có người có thẩm quyền duyệt; cấu hình runtime được test |
+| MAP-05 | Bảng rules/rule_versions có đủ biểu diễn tiêu chí hay cần criterion catalog | DDL, dữ liệu hiện tại, quan hệ FK và khả năng versioning | Chứng minh bằng mapping một số tiêu chí đại diện và kiểm thử version |
+| MAP-06 | Phân công và thu hồi quyền hồ sơ | Quy chế/quyết định phân công; schema assignment; RLS/API | Có test truy cập theo creator, assignee, non-assignee, leader, role revoked |
+| MAP-07 | Audit trail | Thiết kế event, actor context, before/after, request ID | Chứng minh event phát sinh server-side và không thể sửa/xóa bởi người dùng thường |
+| MAP-08 | SIMULATED/REAL | Sơ đồ môi trường, project ref, bucket, secrets, CI và export | Có test chống đọc/ghi chéo và cấm seed trên REAL |
+| MAP-09 | Helper/RPC/ACL | DDL/function body, grants, policy expressions, test bằng JWT thật | Có security review và test pass theo từng role; không cấp quyền chỉ để hết lỗi |
+| MAP-10 | Báo cáo thẩm định và human-gate | Quy trình ký/duyệt/phát hành và mẫu báo cáo được duyệt | AI chỉ đề xuất; người có thẩm quyền xác nhận; báo cáo truy ngược được bằng chứng |
+
+### 7.14. Kết luận thiết kế sau vòng mapping này
+
+1. **Chưa đủ cơ sở viết migration.** Tên bảng đã biết nhưng PK/FK và biểu thức ràng buộc của từng quan hệ chưa được lập thành bản đồ cột–cột hoàn chỉnh.
+2. **Không hợp nhất hai cụm bằng suy đoán.** Giữ `attp_dossiers` làm đầu mối tiếp nhận hiện có; `cases/case_versions/assessment_runs` là ứng viên mô hình đánh giá, nhưng chỉ nối sau khi quyết định MAP-01 và MAP-02 được đóng.
+3. **Không dùng 8 assessment_questions làm đại diện 89 tiêu chí.** Phải hoàn thiện danh mục tiêu chí có mã/version/căn cứ và kiểm tra cấu hình runtime.
+4. **Không mở quyền RLS/RPC để khắc phục lỗi trước khi thiết kế lại.** Đặc biệt helper `has_app_role`, RPC review bằng chứng và các hàm ghi trạng thái phải qua test JWT/role.
+5. **Không coi audit_events hiện có là audit trail hoàn chỉnh.** Cần thiết kế event server-side và kiểm tra tính toàn vẹn.
+6. **Không cho dữ liệu giả lập đi chung luồng hồ sơ thật.** Phải chứng minh ranh giới môi trường/API/Storage/seed/export trước khi chạy test tích hợp có ghi.
+7. **Bước kế tiếp hợp lý:** thực hiện một lượt đọc-only chuyên sâu trên DDL/catalog để lập ma trận PK–FK–UNIQUE–CHECK–index–RLS theo từng bảng, sau đó trình chủ nghiệp vụ chốt MAP-01, MAP-04, MAP-06 và MAP-08. Chỉ lập SQL review sau khi các quyết định này được chốt; không chạy SQL thay đổi dữ liệu/schema.
