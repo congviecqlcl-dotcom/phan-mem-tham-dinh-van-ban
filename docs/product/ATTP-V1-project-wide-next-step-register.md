@@ -1729,3 +1729,12 @@ Truy vấn catalog routine ACL theo đúng identity arguments xác nhận năm R
 - `refresh_traceability_chain_gate(uuid)`
 
 Hiện ba RPC transition có EXECUTE authenticated; hai RPC refresh có EXECUTE anon/authenticated. Đã bổ sung đề xuất REVOKE EXECUTE client cho năm RPC này vào draft 02 và cập nhật ma trận RPC. Không thực thi; trước khi áp dụng phải xác minh external clients/cron/Edge Functions ngoài repository.
+
+
+---
+
+## 22.26. Xác minh phạm vi chức năng quản trị tài khoản — 04/12/2026
+
+Rà soát `server.ts` và `AdminUsers.tsx` xác nhận chỉ có `GET /api/admin/users` cho QUAN_TRI, đọc Auth users/profile/roles bằng service_role. Không có API tạo/khóa tài khoản hoặc cấp/thu hồi role; bảng `user_roles` không có policy ghi client.
+
+Đã ghi rõ trong Auth integration review: V2 hiện chỉ đọc danh sách tài khoản, chưa phải phân hệ quản trị vòng đời tài khoản đầy đủ. Nếu cần mở rộng, phải có API và audit riêng; không cấp INSERT/UPDATE trực tiếp cho authenticated.
