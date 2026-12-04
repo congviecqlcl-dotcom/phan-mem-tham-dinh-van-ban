@@ -119,3 +119,91 @@ Bảng trên là từ vựng nghiệp vụ để mapping; không chỉ định t
 - DEC-01 vẫn cần kết quả phê duyệt chính thức; báo cáo này không thay thế DEC-01 và không tự mở cổng DEC-02..05.
 
 **Kiến nghị:** trình báo cáo này để xem xét phạm vi khảo sát chỉ đọc; nếu được chấp thuận tiếp, xin quyết định riêng cho việc xác minh project Supabase và catalog ở chế độ chỉ đọc. Chỉ sau đó mới hoàn thiện mapping vật lý và đề xuất kiến trúc cuối cùng.
+
+
+---
+
+## 7. Bổ sung kiểm chứng hiện trạng ngày 04/12/2026
+
+Phần này cập nhật kết quả sau khi đã có quyền đọc catalog Supabase DEV và đọc mã V2 tại nhánh `feature/docuguard-v2-hardening`, HEAD `c762693f30e7fccb3486a3741829aad0814c5373`. Không xóa các nhận định lịch sử ở mục 1–6; khi có khác biệt, áp dụng trạng thái cập nhật tại mục 7 cho nhánh V2 hiện tại.
+
+### 7.1. Hiện trạng dữ liệu đã xác minh trực tiếp
+
+Đã đọc trực tiếp project Supabase DEV `cong-chuc-tham-dinh-attp-dev` / ref `nresxqsvdhzqoetsvhhr`:
+- 47 migration records; 47 tệp SQL đã được khôi phục và xác minh nội dung ở nhánh recovery.
+- 64 bảng public, 556 cột; cả 64 bảng bật RLS.
+- 6 view, 8 function, 1 trigger trên `auth.users`.
+- Đối chiếu tên bảng/cột: không phát hiện bảng/cột thiếu hoặc thừa so với CREATE/ALTER trong 47 migration.
+- Đối chiếu kiểu dữ liệu và nullability: 556/556 cột khớp.
+- Đối chiếu default: 167/167 default khớp sau khi chuẩn hóa cast PostgreSQL.
+- Số lượng constraint khớp DDL: 64 PRIMARY KEY, 98 FOREIGN KEY, 31 UNIQUE, 32 CHECK.
+- 68 tên index khai báo tường minh đều có trong catalog.
+
+Đây là đối chiếu cấu trúc theo tên, kiểu, nullability, default và số lượng constraint; chưa chứng minh mọi biểu thức FK/CHECK/UNIQUE, index definition, policy expression, ACL và function body hoàn toàn tương đương. Không coi kết quả này là nghiệm thu bảo mật hoặc nghiệp vụ.
+
+### 7.2. Hiệu chỉnh nhận định về Auth/API trong mã V2
+
+Nhận định ở mục 2.2 về việc repository chưa tích hợp Supabase Auth/Database phản ánh snapshot mã nguồn cũ được khảo sát ngày 02/12/2026. Tại V2 HEAD `c762693`, đã có tích hợp:
+- `src/utils/auth.ts`: đăng nhập, session, access token, đổi mật khẩu và luồng PKCE.
+- `server/auth.ts`: xác minh Bearer token với Supabase Auth; truy vấn `app_users` và `user_roles` bằng JWT của người dùng; kiểm tra tài khoản hoạt động và vai trò được phép.
+- `AttpDossierReview.tsx`: CRUD trực tiếp các bảng `attp_*` qua Supabase REST bằng JWT người dùng; tải tệp lên Storage bằng JWT người dùng.
+- `server.ts`: các route parse, audit, batch audit, chat, AI status, session và danh sách tài khoản đều được gắn middleware theo vai trò tương ứng.
+- `/api/parse-document` đọc object Storage bằng Authorization Bearer của người dùng; không dùng service_role cho thao tác đọc tệp hồ sơ.
+- Trong mã V2 đã kiểm tra, `SUPABASE_SERVICE_ROLE_KEY` chỉ được dùng tại route quản trị đọc danh sách tài khoản Auth và hồ sơ/vai trò, có middleware giới hạn `QUAN_TRI`.
+
+Vì vậy, kết luận “V2 chưa có Auth” không còn đúng với V2 HEAD nêu trên. Tuy nhiên, chưa có bằng chứng xác nhận Vercel Preview hiện đang trỏ đúng Supabase project ref này; không đọc/giải mã secrets để suy đoán kết nối.
+
+### 7.3. Luồng hồ sơ và thẩm định hiện tại chưa hợp nhất
+
+**Luồng hồ sơ đã có lưu trữ bền vững:**
+- `AttpDossierReview.tsx` ghi vào `attp_dossiers`, `attp_dossier_documents`, `attp_dossier_checklist_items`, `attp_dossier_document_links`.
+- Tệp được lưu trong bucket private `attp-dossiers-private`; phân hệ hồ sơ hiện chấp nhận PDF, DOCX, TXT, Markdown và CSV, phù hợp với allowlist bucket.
+- `/api/parse-document` lấy tệp theo JWT người dùng; kết quả trích xuất được lưu ở trường `extracted_text` và trạng thái/phản hồi parse của tài liệu.
+
+**Luồng thẩm định tài liệu còn tách biệt:**
+- `DocumentAuditor.tsx` gọi `/api/parse-document` và `/api/audit-document`, quản lý tệp/kết quả trong state giao diện.
+- Trong `DocumentAuditor.tsx`, `AttpDossierReview.tsx` và `server.ts` đã kiểm tra, không thấy truy vấn hoặc ghi vào `cases`, `case_versions`, `assessment_runs`, `assessment_questions`, `findings`, `evidence_items`, `finding_support_links` hoặc `audit_events`.
+- Chưa thấy API nghiệp vụ nối kết quả thẩm định của DocumentAuditor với hồ sơ đã tạo trong AttpDossierReview.
+
+**Kết luận:** V2 đã có Auth và tiếp nhận/lưu hồ sơ, nhưng chưa chứng minh một quy trình bền vững từ hồ sơ → tài liệu → OCR → tiêu chí → bằng chứng → phát hiện → kết quả đánh giá → báo cáo. Không được coi hai phân hệ riêng lẻ là một hệ thống thẩm định hồ sơ hoàn chỉnh.
+
+### 7.4. Mapping dữ liệu hiện có và khoảng trống BB2.6
+
+| Nghiệp vụ | Đối tượng hiện có | Đánh giá |
+|---|---|---|
+| Hồ sơ tiếp nhận | `attp_dossiers` | Đã có; chưa nối với `cases` |
+| Tài liệu hồ sơ | `attp_dossier_documents` | Đã có file path, metadata, extracted_text; chưa có FK tới case_version/evidence_item |
+| Checklist hồ sơ | `attp_dossier_checklist_items` | Đã có; chưa có mã tiêu chí/quan hệ với `assessment_questions` |
+| Liên kết tài liệu–checklist | `attp_dossier_document_links` | Đã có; không thay thế liên kết tài liệu–bằng chứng–phát hiện |
+| Hồ sơ đánh giá | `cases`, `case_versions` | Đã có; không có FK tới `attp_dossiers` |
+| Lượt đánh giá | `assessment_runs`, `assessment_questions` | Đã có; chưa được V2 UI/API hiện tại sử dụng trong luồng hồ sơ |
+| Bằng chứng | `evidence_items`, `claims`, `supported_facts`, `claim_evidence_links` | Đã có mô hình tổng quát; chưa có FK trực tiếp tới tài liệu gốc trong `attp_dossier_documents` |
+| Phát hiện và truy nguyên | `findings`, `finding_support_links`, review events | Đã có cấu trúc; RPC review bị khóa và function body không tương thích schema |
+| Sản phẩm/lô/chuỗi hoạt động | `products`, `batches`, `subjects`, `locations`, `activity_contexts`, `supply_relationships`, `commercial_transactions`, `traceability_links` | Có mô hình tổng quát; chưa đủ bằng chứng về SKU có phiên bản công thức/nhãn và công đoạn chế biến muối |
+| Đánh giá bảo quản | `storage_design_assessments`, `storage_factor_assessments`, `storage_factor_evidence_reviews`, `storage_factor_review_decisions` | Có cấu trúc; seed/backfill liên quan kịch bản Goldfruit, không mặc định là mô hình BB2.6 muối |
+| Audit | `audit_events` | Có bảng cơ bản; chưa thấy actor chuyên biệt hoặc trigger tự động ghi các thao tác hồ sơ trong schema public |
+
+Các khoảng trống quan trọng:
+1. Chưa có quan hệ vật lý giữa `attp_dossiers` và `cases/case_versions`.
+2. Tài liệu hồ sơ chưa gắn với phiên bản nộp hồ sơ; không thể xác định chắc chắn một tài liệu thuộc vòng nộp/bổ sung nào.
+3. `evidence_items` chưa có FK tới `attp_dossier_documents`; provenance tới file gốc/trang/vị trí chưa được bảo đảm bằng khóa dữ liệu.
+4. Checklist tiếp nhận chưa nối với mã tiêu chí/phiên bản tiêu chí của lượt đánh giá.
+5. Có `products` và `batches` tổng quát, nhưng chưa thấy thực thể ProductSKU/ProductVersion/ProcessStep chuyên biệt đủ để biểu diễn đầy đủ công đoạn sản xuất chế biến muối.
+6. Chưa thấy cờ dữ liệu `SIMULATED/REAL` được bảo vệ xuyên suốt ở schema và API.
+7. Audit trail chưa được chứng minh ghi đầy đủ actor, role, action, reason, thời điểm và tham chiếu trước/sau.
+
+### 7.5. Tác động của lỗi RLS helper đối với mapping
+
+- 59 policy public trong cụm dữ liệu đánh giá gọi `public.has_app_role(text[])`, nhưng catalog hiện tại không cấp EXECUTE cho `authenticated`. Các truy vấn authenticated vào những bảng này có thể bị chặn khi policy được đánh giá.
+- Các policy của cụm `attp_*` đang kiểm tra `auth.uid()`, `app_users`, `user_roles` và quan hệ hồ sơ cha; không phụ thuộc helper này. Vì vậy không suy ra luồng tiếp nhận hồ sơ hiện tại bị lỗi chỉ từ phát hiện helper.
+- Khi nối cụm `attp_*` với cụm `cases/assessment_*`, phải xử lý helper, quyền ghi, RPC, phân công hồ sơ và kiểm thử bằng JWT/role thật trước khi đưa vào sử dụng.
+
+### 7.6. Kết luận cập nhật và bước tiếp theo
+
+- Báo cáo mapping hiện tại đã có cả khảo sát logic và bằng chứng catalog; không tạo báo cáo mapping thứ hai.
+- Auth và lưu hồ sơ đã được tích hợp trong mã V2, nhưng kết quả thẩm định chưa được lưu/liên kết với mô hình đánh giá.
+- Chưa có mapping vật lý được phê duyệt cho quan hệ dossier–case–document–evidence–criterion.
+- Chưa xác minh Vercel Preview trỏ đúng Supabase project; chưa kiểm thử runtime theo JWT/role; chưa xác nhận môi trường SIMULATED cô lập.
+- Không thực hiện migration, sửa policy, sửa function, nạp dữ liệu hoặc thay đổi Storage.
+
+**Kiến nghị tiếp theo:** hoàn thiện ngay trên báo cáo hiện có một bản mapping logic-vật lý có cardinality, khóa chính/ngoại, vòng đời phiên bản, provenance bằng chứng, phân công và ranh giới SIMULATED/REAL. Chỉ lập SQL review sau khi chủ nghiệp vụ xác nhận quy tắc một hồ sơ–một case hay một hồ sơ–nhiều case; không tự chọn cardinality và không thay đổi schema trong bước mapping.
