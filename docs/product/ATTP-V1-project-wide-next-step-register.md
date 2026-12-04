@@ -1266,3 +1266,28 @@ Do đó, audit trail nghiệp vụ phụ thuộc vào việc ứng dụng/backen
 7. Tách dữ liệu Goldfruit/ATTP test fixture khỏi gói migration triển khai Production.
 
 **Trạng thái:** P1 đã vượt qua điểm nghẽn nguồn SQL và kiểm tra hiện diện cấu trúc ban đầu; P1 chưa đóng. Không có thay đổi runtime hoặc database trong đợt rà soát này.
+
+
+### 22.10. Đối chiếu mã V2 với mô hình dữ liệu — 04/12/2026
+
+Đã đọc mã nguồn nhánh `feature/docuguard-v2-hardening` tại HEAD `c762693f30e7fccb3486a3741829aad0814c5373`, tập trung `server/auth.ts`, `server.ts`, `src/utils/auth.ts`, `src/components/AttpDossierReview.tsx` và `src/components/DocumentAuditor.tsx`.
+
+**Luồng xác thực hiện có**
+- `requireAppRole` xác minh Bearer token với Supabase Auth; sau đó truy vấn `app_users` và `user_roles` bằng chính JWT của người dùng.
+- Hai bảng này có policy đọc hồ sơ/vai trò của chính người dùng, không gọi `has_app_role`. Do đó middleware này không phụ thuộc quyền EXECUTE đang thiếu của helper.
+- Các route xử lý tài liệu, thẩm định, chat, AI status và session đều gắn `requireAppRole`; route danh sách tài khoản chỉ cho `QUAN_TRI`.
+- `/api/parse-document` đọc tệp trong Storage bằng chính Authorization Bearer của người dùng, không dùng service_role.
+- Trong mã V2 đã kiểm tra, `SUPABASE_SERVICE_ROLE_KEY` chỉ được dùng trong route quản trị đọc danh sách tài khoản Auth và ghép hồ sơ/vai trò; route này có kiểm soát `QUAN_TRI`. Chưa thấy service_role được dùng cho CRUD hồ sơ ATTP.
+
+**Luồng hồ sơ ATTP hiện có**
+- `AttpDossierReview.tsx` gọi trực tiếp Supabase REST bằng JWT người dùng để đọc/ghi `attp_dossiers`, `attp_dossier_documents`, `attp_dossier_checklist_items`, `attp_dossier_document_links`; tải tệp trực tiếp lên bucket riêng tư bằng JWT người dùng.
+- Phân hệ hồ sơ hiện chấp nhận PDF, DOCX, TXT, Markdown và CSV. Danh sách loại tệp này phù hợp với allowlist hiện tại của bucket. Ảnh có xử lý OCR cục bộ trong `DocumentAuditor`, nhưng không thuộc luồng tải tài liệu bền vững của `AttpDossierReview`.
+- Các policy của cụm `attp_*` dựa trên `auth.uid()`, `app_users`, `user_roles` và quyền nhìn thấy hồ sơ cha; không gọi `has_app_role`. Vì vậy lỗi helper 59 policy không tự động làm hỏng luồng CRUD hồ sơ `attp_*` hiện tại. Vẫn phải kiểm thử runtime riêng quyền của chủ hồ sơ, lãnh đạo, tài khoản bị khóa và tài khoản bị thu hồi vai trò.
+
+**Khoảng trống tích hợp V1**
+- Các route backend hiện có gồm parse-document, audit-document, batch-audit-documents, ai-status, chat, session và admin/users. Chưa thấy route CRUD/điều phối cho `cases`, `case_versions`, `assessment_runs`, `assessment_questions`, `findings`, `evidence_items` hoặc `finding_support_links`.
+- `DocumentAuditor.tsx` gọi API parse/audit và quản lý kết quả trong trạng thái giao diện; trong phần mã đã kiểm tra không thấy lưu kết quả thẩm định vào cụm `cases/assessment_*` hoặc liên kết kết quả với hồ sơ ATTP đã chọn.
+- Chưa thấy cầu nối từ `attp_dossier_documents.extracted_text` sang dữ kiện/bằng chứng/tiêu chí/phát hiện của mô hình đánh giá. Không có luồng đầu-cuối đã được chứng minh từ hồ sơ tiếp nhận → tài liệu → OCR → tiêu chí → bằng chứng → phát hiện → báo cáo.
+- Vì vậy, lỗi `has_app_role` là blocker đối với việc sử dụng trực tiếp cụm `cases/assessment_*` qua JWT authenticated; nhưng vấn đề lớn hơn ở V1 hiện tại là **hai phân hệ tiếp nhận hồ sơ và thẩm định tài liệu chưa được nối thành một quy trình nghiệp vụ có lưu vết**. Không giải quyết bằng cách chỉ cấp lại EXECUTE cho helper.
+
+**Kết luận điều phối:** giữ nguyên hai cụm dữ liệu hiện tại trong giai đoạn review. Trước khi tạo migration hoặc sửa RLS, phải thiết kế một nguồn hồ sơ chuẩn và bản đồ liên kết hồ sơ–tài liệu–phiên bản–dữ kiện–tiêu chí–bằng chứng–đánh giá–báo cáo. Sau đó mới quyết định tiếp tục dùng `attp_dossiers` làm hồ sơ gốc, dùng `cases` làm phiên đánh giá liên kết, hay phương án khác. Mọi quyết định phải kèm migration plan, kiểm thử theo JWT/role và rollback; không thực hiện thay đổi schema trong bước này.
