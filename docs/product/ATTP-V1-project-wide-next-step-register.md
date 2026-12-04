@@ -1039,3 +1039,58 @@ Rà soát mã V2 cho thấy:
 - Chưa sửa mã nguồn V2, chưa chạy kiểm thử runtime, chưa truy cập/bypass Preview SSO, chưa truy vấn hoặc thay đổi Supabase, chưa thay đổi secrets, chưa merge PR và chưa tác động Production.
 
 **Kết luận:** tiếp tục dùng sổ điều phối này làm nguồn quản trị duy nhất. Bước tiếp theo không phải viết thêm đề án; phải chốt trạng thái PR #7/commit V2, rồi triển khai theo P1–P6 với các cổng phê duyệt đã nêu. Không coi bất kỳ nội dung tài liệu hoặc trạng thái deployment READY nào là nghiệm thu nếu thiếu bằng chứng tương ứng.
+
+
+---
+
+## 20. Kết quả P0 và kiểm tra nguồn gốc migration sau merge PR #7 (04/12/2026)
+
+### 20.1. P0 — đã đóng
+
+- PR #7 đã được chuyển từ Draft sang Ready for review và squash merge thành công vào đúng nhánh `feature/docuguard-v2-hardening`.
+- Merge commit: `c762693f30e7fccb3486a3741829aad0814c5373`; parent là V2 baseline `dffd46d1082a4bbdc9fd9fadbc7fadca88f63d55`.
+- GitHub Actions run #357 / ID `47265268624` trên merge commit kết thúc `success`: locked dependency install, TypeScript check, unit tests và production build đều thành công.
+- Vercel Preview deployment `dpl_rofQUwSDuoxQtY13iw4ppb4ozU27` đạt `READY`, đúng nhánh V2 và commit merge. URL: https://phan-mem-tham-dinh-van-5p0oxc8nm-tuan-s-projects19.vercel.app
+- Chỉ merge vào nhánh phát triển V2. Không merge vào `main`, không promote Production, không thay đổi Supabase hoặc secrets.
+- Kết luận P0: đủ điều kiện đóng về mặt tích hợp mã nguồn và CI. Chưa phải nghiệm thu runtime hay nghiệp vụ.
+
+### 20.2. Đối chiếu migration registry Supabase DEV
+
+Đã truy vấn chỉ đọc trực tiếp project `cong-chuc-tham-dinh-attp-dev` (`nresxqsvdhzqoetsvhhr`):
+
+- Migration history có **47 bản ghi**, từ version `20261007101514` / `attp_v1_world_model` đến `20261106074057` / `attp_storage_scope_and_preserve_test_dossier`.
+- Schema `public` hiện liệt kê **64 bảng**.
+- Không có migration SQL nào được áp dụng trong đợt kiểm tra này; không chạy DDL/DML.
+
+### 20.3. Truy vết repository và phân loại tệp SQL
+
+Đã kiểm tra cây repository ở commit V2 sau merge và các nhánh `main`, `safety-review/attp-audit-hardening`, `security/supabase-auth-implementation`, `docs/project-consolidation-20261118`, `feature/attp-dossier-review-v1`:
+
+- Cây V2 sau merge có 73 mục; không có thư mục `supabase/migrations`, không có tệp `.sql` và không có thư mục schema/migration.
+- Các nhánh main, Auth, consolidation và dossier V1 được kiểm tra cũng không có migration SQL.
+- Nhánh `safety-review/attp-audit-hardening` có đúng hai tệp mang hậu tố `.review.sql`: `docs/security/attp-01-table-grants.review.sql` và `docs/security/attp-02-helper-and-default-privileges.review.sql`. Tài liệu `ATTP-database-hardening-review.md` xác định rõ đây là bản rà soát, **không phải Supabase migration và chưa được thực thi**. Không được đưa hai tệp này vào bộ migration lịch sử hoặc chạy chúng như migration.
+- Tài liệu DB hardening cũng ghi nhận 47 migration records và yêu cầu đối chiếu nguồn migration trước khi áp dụng bất kỳ remediation nào.
+
+### 20.4. Kết luận P1 — chưa đóng, có điều kiện chặn
+
+Hiện đã xác nhận được danh mục metadata của 47 migration và trạng thái schema 64 bảng, nhưng **chưa truy xuất được 47 tệp SQL gốc**. Vì vậy chưa thể xác nhận:
+- Nội dung DDL/DML chính xác của từng migration;
+- Thứ tự phụ thuộc, trigger, function, policy, grant và default privilege tại từng thời điểm;
+- Khả năng dựng lại schema DEV từ repository sạch;
+- Tính toàn vẹn giữa migration history và schema hiện tại, hoặc migration nào có thay đổi ngoài lịch sử đã ghi.
+
+Không được suy đoán SQL từ tên migration, không tạo migration giả để khớp version history, không dùng schema hiện tại để viết ngược thành lịch sử, và không reset/rebase/restore Supabase DEV trong giai đoạn này.
+
+### 20.5. Hành động P1 tiếp theo
+
+1. Tìm nguồn lưu trữ có thẩm quyền của migration SQL: bản sao repo/local archive, backup/export có kiểm soát, lịch sử triển khai hoặc hồ sơ kỹ thuật của người tạo migration.
+2. Thu thập từng tệp cùng checksum, version, tên, thời điểm, nguồn commit/người tạo; giữ nguyên bản gốc, không chỉnh sửa.
+3. Lập bảng đối chiếu 47 dòng: migration registry ↔ tệp SQL ↔ commit/nguồn ↔ đối tượng DB được tạo/sửa ↔ kết quả xác minh.
+4. Nếu không tìm được một hoặc nhiều tệp, đánh dấu `MISSING_SOURCE`; không tự tái tạo. Chỉ lập kế hoạch phục hồi riêng sau khi chủ dự án và người quản trị DB chấp thuận.
+5. Sau khi có nguồn, mới thực hiện static review, dependency ordering, schema diff, pre-check, rollback design và test trên môi trường cô lập. Mọi thao tác DDL/privilege vẫn cần phê duyệt riêng.
+
+### 20.6. Giới hạn và bảo toàn
+
+- Chỉ thực hiện GitHub read và Supabase read-only metadata/schema inventory.
+- Không chạy SQL sửa đổi, không áp dụng migration, không sửa RLS/GRANT/function, không tạo user, không sửa dữ liệu, không thay đổi bucket, secret hoặc cấu hình Auth.
+- P1 vẫn mở cho đến khi có nguồn gốc SQL đủ tin cậy và bảng đối chiếu được kiểm tra.
