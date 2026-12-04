@@ -67,3 +67,14 @@ React 19, TypeScript, Vite 6, Tailwind CSS v4; Node.js/Express; Supabase/Postgre
 - PROJECT-LEDGER.md: trạng thái/bằng chứng.
 - CHANGELOG.md: nhật ký cập nhật.
 - CHAT-SESSION-UPDATE-PROTOCOL.md: quy trình mỗi phiên.
+
+
+## 13. Kết quả rà soát BB2.6 đặc tả–runtime ngày 04/12/2026
+
+- Báo cáo chi tiết: `BB2.6-RUNTIME-GAP-ASSESSMENT-2026-12-04.md`.
+- Đặc tả BB2.6 trên nhánh `safety-review/attp-audit-hardening` có 89 mã tiêu chí duy nhất, phân bổ 6 nhóm: 18/13/13/17/15/13; 18 SOP; 60 tình huống BB26-T01..T60. Đây là dự thảo nghiệp vụ, chưa phải cấu hình chạy thật đã phê duyệt.
+- Phân biệt 60 tình huống chấp nhận trong đặc tả với 10 ca SIM-TEST tích hợp. Theo tài liệu test pack, 10 ca vẫn NOT_RUN.
+- Các tệp runtime V2 đã kiểm tra: `auditEngine.ts` có 12 quy tắc heuristic tổng quát; `server.ts` có prompt Gemini rà soát một văn bản, không có schema criterion BB26/SKU/process/lot; `DocumentAuditor.tsx` gọi API theo từng tài liệu; `types.ts` chưa có cấu trúc provenance BB2.6 đầy đủ.
+- Không thấy mã BB26/SIM-TEST trong các tệp runtime V2 đã kiểm tra; tài liệu BB2.6 không có ở các đường dẫn tương ứng trên V2/main. Chỉ kết luận trong phạm vi tệp đã khảo sát; cần kiểm kê các module còn lại.
+- Không chạy test, không kết nối Supabase, không nạp dataset, không sửa code/schema/RLS/secrets/Vercel/Production. DEC-01..07 vẫn là cổng phê duyệt riêng.
+- Ưu tiên tiếp theo: kiểm kê toàn cây mã nguồn; lập ma trận từng tiêu chí → nguồn pháp lý/điều kiện → dữ liệu/bằng chứng → phương pháp → runtime rule → test → human review; sau đó mới thiết kế benchmark AI–công chức.
