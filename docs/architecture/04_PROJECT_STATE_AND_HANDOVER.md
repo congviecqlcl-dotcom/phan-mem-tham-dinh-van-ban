@@ -589,3 +589,18 @@ Tổng thời gian ghi tại quy trình: 15 ngày, chia thành:
 5. Chỉ sau các bước trên mới hoàn thiện bảng quy trình thao tác công chức và đề xuất cấu hình phần mềm.
 
 **Giới hạn thay đổi:** Chỉ cập nhật sổ bàn giao nghiên cứu; không sửa mã nguồn, registry pháp lý, Supabase, Vercel hoặc Production; không chạy build/test/CI.
+
+
+## Bàn giao cập nhật – Giai đoạn D1 (07/12/2026)
+
+- Kiểm kê xác định `public.audit_events` cũ có 10 bản ghi thử nghiệm, không có actor_user_id và không được nối với các thao tác hồ sơ ATTP. Các bảng review chuyên biệt hiện có không thay thế được dòng thời gian toàn hồ sơ.
+- Đã tạo nhánh `feature/attp-audit-trail-v1` từ `feature/pdf-photo-ocr-hybrid`.
+- PR Draft #11: https://github.com/congviecqlcl-dotcom/phan-mem-tham-dinh-van-ban/pull/11 – [D1] Add append-only ATTP audit trail.
+- Supabase DEV ref `nresxqsvdhzqoetsvhhr`: migration `attp_audit_trail_v1` version `20261207100701`; corrective migration `attp_audit_trail_service_role_read_only` version `20261207100725`.
+- Bảng mới `public.attp_audit_events`, RLS bật, không cấp quyền bảng cho anon/authenticated; service_role chỉ SELECT; 13 trigger đã gắn vào các bảng hồ sơ, tài liệu, checklist, đánh giá, chứng cứ và review hiện có.
+- Trigger ghi actor từ auth.uid(), role snapshot, bảng/đối tượng, thao tác, tên trường thay đổi; không lưu giá trị trước/sau hoặc nội dung hồ sơ/OCR.
+- Kiểm thử rollback trong DEV: xác nhận INSERT checklist tạo event; trigger từ chối UPDATE event; không lưu dữ liệu thử. Audit table hiện có 0 event nghiệp vụ tồn lưu sau kiểm thử.
+- Supabase Security Advisor: INFO RLS enabled/no policy cho bảng nhật ký (cố ý không cấp quyền client); WARN leaked password protection disabled (cấu hình Auth hiện hữu, ngoài phạm vi D1).
+- Chưa có API đọc timeline; chưa có sự kiện phân công vì bảng phân công chưa triển khai; chưa có lịch sử OCR theo trang; chưa liên kết case/assessment với dossier nên một số sự kiện assessment có dossier_id NULL.
+- Vercel check của PR đang pending tại lần kiểm tra; GitHub Actions chưa có workflow run cho commit PR tại thời điểm bàn giao.
+- Không merge PR, không deploy Vercel, không thay đổi Production. Nhánh OCR vẫn thiếu toàn bộ 47 migration gốc; phải đối chiếu với nhánh archive trước khi chọn nhánh schema chuẩn.
