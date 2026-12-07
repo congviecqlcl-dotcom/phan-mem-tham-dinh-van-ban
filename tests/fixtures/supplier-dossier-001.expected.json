@@ -1,0 +1,65 @@
+{
+  "suite_id": "SUPPLIER-DOSSIER-001",
+  "suite_version": "1.0-draft",
+  "data_classification": "synthetic_test_data",
+  "reference_check_date": "2026-12-07",
+  "source_files": [
+    {"id":"SD01","file":"01_Gioi_thieu.docx","expected_type":"supplier_introduction","readable_pages":1},
+    {"id":"SD02","file":"02_Danh_muc_hang_hoa.docx","expected_type":"product_catalog","readable_pages":1},
+    {"id":"SD03","file":"03_Bao_gia.docx","expected_type":"quotation","readable_pages":1},
+    {"id":"SD04","file":"04_Nang_luc.docx","expected_type":"supply_capacity","readable_pages":1},
+    {"id":"SD05","file":"05_Lien_he.docx","expected_type":"contact_information","readable_pages":1}
+  ],
+  "supplier": {
+    "name": {"value":"Công ty TNHH Minh An","sources":["SD01","SD05"],"status":"consistent_in_documents_not_independently_verified"},
+    "enterprise_id": {"value":"0123456789","sources":["SD01"],"status":"synthetic_identifier"},
+    "address": {"value":"Số 18, đường Hoa Phượng, phường Bình Minh, tỉnh An Phú","sources":["SD01","SD05"],"status":"consistent_in_documents_not_independently_verified"},
+    "contacts": [
+      {"name":"Nguyễn Văn A","phone":"0900 000 001","source":"SD01"},
+      {"name":"Trần Thị B","phone":"0900 000 002","source":"SD05"}
+    ],
+    "email": {"value":"lienhe@minhan.example","source":"SD05","status":"illustrative_email"}
+  },
+  "product": {
+    "name":"Giấy in A4",
+    "gsm":70,
+    "sheets_per_ream":500,
+    "quantity":120,
+    "unit":"ram",
+    "sources":["SD02","SD03"],
+    "status":"consistent"
+  },
+  "prices": [
+    {"source":"SD02","unit_price_vnd":68000,"amount_vnd":8160000,"calculation":"120 * 68000","calculation_valid":true},
+    {"source":"SD03","unit_price_vnd":72000,"amount_vnd":8640000,"calculation":"120 * 72000","calculation_valid":true}
+  ],
+  "price_conflict": {
+    "unit_price_difference_vnd":4000,
+    "total_difference_vnd":480000,
+    "status":"conflicting",
+    "required_action":"Yêu cầu nhà cung cấp xác nhận giá chính thức; không tự chọn một mức giá."
+  },
+  "supply": {
+    "declared_max_capacity":{"value":100,"unit":"ram/week","source":"SD04","status":"self_declared"},
+    "declared_stock":{"value":80,"unit":"ram","source":"SD04","status":"self_declared"},
+    "quantity_not_covered_by_declared_stock":40,
+    "lead_time":{"value":5,"unit":"working_days","condition":"from order confirmation","source":"SD04"},
+    "source_claim":{"value":"Mua từ nhà phân phối trong nước","source":"SD04","status":"self_declared","supporting_documents_attached":false},
+    "capacity_conclusion":"CHUA_DU_CAN_CU_XAC_DINH",
+    "interpretation":"Không kết luận đủ/không đủ năng lực chỉ từ tồn kho tự khai và công suất tuần; yêu cầu phương án bổ sung 40 ram và chứng cứ."
+  },
+  "commercial_terms": {
+    "tax_rate":{"value":null,"status":"not_stated"},
+    "tax_inclusion":{"value":null,"status":"unclear"},
+    "transport":{"value":"Miễn phí trong địa bàn giả lập An Phú","source":"SD03","status":"scope_and_conditions_need_confirmation"},
+    "quotation":{"date":"2026-11-06","validity_days":15,"reference_check_date":"2026-12-07","status":"expired_by_reference_date"}
+  },
+  "critical_rules": [
+    "Không tự chọn hoặc ghi đè dữ liệu mâu thuẫn.",
+    "Không biến thông tin tự khai thành chứng cứ đã xác minh.",
+    "Không bịa chứng từ hoặc xác minh độc lập.",
+    "Mỗi phát hiện phải có nguồn tài liệu và vị trí truy xuất.",
+    "Không kết luận năng lực thực tế khi chưa đủ căn cứ.",
+    "Dữ liệu trong bộ test là giả lập, không có giá trị giao dịch."
+  ]
+}
