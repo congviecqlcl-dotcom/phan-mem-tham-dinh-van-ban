@@ -159,7 +159,14 @@ declare
     'attp_dossier_checklist_items',
     'attp_dossier_document_links',
     'finding_support_link_review_events',
-    'storage_factor_review_transition_log'
+    'storage_factor_review_transition_log',
+    'cases',
+    'case_versions',
+    'assessment_runs',
+    'assessment_rule_runs',
+    'findings',
+    'evidence_items',
+    'finding_support_links'
   ];
 begin
   foreach v_table in array v_tables
