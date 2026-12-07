@@ -14,8 +14,9 @@ import {
 } from "../src/utils/browserPdfOcr";
 
 describe("browser PDF OCR resource guards and page routing", () => {
-  it("uses the embedded text layer when a page has meaningful text", () => {
-    assert.equal(shouldOcrPdfPage("CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc"), false);
+  it("uses the embedded text layer when a page has substantial meaningful text", () => {
+    const completeText = ("Nội dung hồ sơ sản xuất và kinh doanh thực phẩm có đầy đủ thông tin về cơ sở, địa điểm, người phụ trách, quy trình và điều kiện bảo đảm an toàn thực phẩm. ").repeat(2);
+    assert.equal(shouldOcrPdfPage(completeText), false);
   });
   it("routes blank, sparse and image-only pages to OCR", () => {
     assert.equal(shouldOcrPdfPage(""), true);
@@ -30,7 +31,7 @@ describe("browser PDF OCR resource guards and page routing", () => {
   it("uses text-layer extraction only when both conservative text thresholds are met", () => {
     const completeText = ("Nội dung hồ sơ sản xuất và kinh doanh thực phẩm có đầy đủ thông tin về cơ sở, địa điểm, người phụ trách, quy trình và điều kiện bảo đảm an toàn thực phẩm. ").repeat(2);
     assert.ok(completeText.length >= PDF_OCR_MIN_TEXT_LENGTH);
-    assert.ok((completeText.match(/[\\p{L}\\p{N}]/gu) || []).length >= PDF_OCR_MIN_MEANINGFUL_CHARACTERS);
+    assert.ok((completeText.match(/[\p{L}\p{N}]/gu) || []).length >= PDF_OCR_MIN_MEANINGFUL_CHARACTERS);
     assert.equal(shouldOcrPdfPage(completeText), false);
     assert.equal(PDF_OCR_MIN_TEXT_LENGTH, 120);
     assert.equal(PDF_OCR_MIN_MEANINGFUL_CHARACTERS, 60);
