@@ -41,7 +41,7 @@ create index if not exists attp_audit_events_entity_idx
   on public.attp_audit_events (entity_table, entity_id, occurred_at desc);
 
 alter table public.attp_audit_events enable row level security;
-revoke all on table public.attp_audit_events from public, anon, authenticated;
+revoke all on table public.attp_audit_events from public, anon, authenticated, service_role;
 grant select on table public.attp_audit_events to service_role;
 
 create or replace function private.capture_attp_audit_event()
