@@ -5,6 +5,8 @@ import {
   PDF_OCR_MAX_FILE_BYTES,
   PDF_OCR_MAX_PAGES,
   PDF_OCR_MAX_PIXELS,
+  PDF_OCR_MIN_TEXT_LENGTH,
+  PDF_OCR_MIN_MEANINGFUL_CHARACTERS,
   validatePdfOcrFileSize,
   validatePdfOcrPageCount,
   validatePdfOcrPageDimensions,
@@ -19,6 +21,19 @@ describe("browser PDF OCR resource guards and page routing", () => {
     assert.equal(shouldOcrPdfPage(""), true);
     assert.equal(shouldOcrPdfPage("Ký tên"), true);
     assert.equal(shouldOcrPdfPage("Ảnh chụp"), true);
+  });
+  it("does not let a short hidden text layer suppress OCR on a scanned page", () => {
+    const sparseHiddenLayer = "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM Độc lập - Tự do - Hạnh phúc Số: 12/BB";
+    assert.ok(sparseHiddenLayer.length > 30, "fixture must exceed the former length threshold");
+    assert.equal(shouldOcrPdfPage(sparseHiddenLayer), true);
+  });
+  it("uses text-layer extraction only when both conservative text thresholds are met", () => {
+    const completeText = ("Nội dung hồ sơ sản xuất và kinh doanh thực phẩm có đầy đủ thông tin về cơ sở, địa điểm, người phụ trách, quy trình và điều kiện bảo đảm an toàn thực phẩm. ").repeat(2);
+    assert.ok(completeText.length >= PDF_OCR_MIN_TEXT_LENGTH);
+    assert.ok((completeText.match(/[\\p{L}\\p{N}]/gu) || []).length >= PDF_OCR_MIN_MEANINGFUL_CHARACTERS);
+    assert.equal(shouldOcrPdfPage(completeText), false);
+    assert.equal(PDF_OCR_MIN_TEXT_LENGTH, 120);
+    assert.equal(PDF_OCR_MIN_MEANINGFUL_CHARACTERS, 60);
   });
   it("accepts a PDF at the configured file-size boundary", () => {
     assert.doesNotThrow(() => validatePdfOcrFileSize(PDF_OCR_MAX_FILE_BYTES));
