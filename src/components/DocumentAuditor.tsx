@@ -198,7 +198,7 @@ export const DocumentAuditor: React.FC = () => {
 
     // PDF scan fallback: if the PDF text layer is absent or only contains signature metadata,
     // render and recognize every page locally in the browser.
-    if (lowerName.endsWith('.pdf') && text.trim().length < 200) {
+    if (lowerName.endsWith('.pdf')) {
       try {
         const ocr = await recognizeScannedPdf(file);
         const failedPages = ocr.pages.filter((page) => page.status !== 'dat');
@@ -207,18 +207,20 @@ export const DocumentAuditor: React.FC = () => {
           text = '';
         } else {
           const pageSummary = ocr.pages.map((page) =>
-            `Trang ${page.page}: ${page.status === 'dat' ? 'nhận dạng được' : page.status === 'can_kiem_tra' ? 'cần kiểm tra' : 'không đọc được'} (độ tin cậy ${Math.round(page.confidence)}%)`
+            page.source === 'lop_van_ban'
+              ? `Trang ${page.page}: trích xuất lớp văn bản có sẵn`
+              : `Trang ${page.page}: OCR ảnh — ${page.status === 'dat' ? 'nhận dạng được' : page.status === 'can_kiem_tra' ? 'cần kiểm tra' : 'không đọc được'} (độ tin cậy ${Math.round(page.confidence)}%)`
           ).join('\n');
           const preview = ocr.text.slice(0, 1800);
           const accepted = window.confirm(
-            `Đã OCR ${ocr.pages.length} trang ngay trên trình duyệt. Tệp không được tải lên dịch vụ OCR.\n\n${pageSummary}\n\n--- XEM TRƯỚC NỘI DUNG ---\n${preview}${ocr.text.length > 1800 ? '\n… (còn nội dung)' : ''}\n\nBạn có xác nhận đã xem trước và muốn đưa nội dung OCR vào bước thẩm định không? Nội dung OCR vẫn phải được đối chiếu với ảnh gốc.`
+            `Đã phân tích ${ocr.pages.length} trang ngay trên trình duyệt; không gửi tài liệu tới dịch vụ OCR bên ngoài.\nTrang có lớp văn bản: ${ocr.textLayerPageCount}; trang phải OCR ảnh: ${ocr.ocrPageCount}.\n\n${pageSummary}\n\n--- XEM TRƯỚC NỘI DUNG ---\n${preview}${ocr.text.length > 1800 ? '\n… (còn nội dung)' : ''}\n\nBạn có xác nhận đã xem trước và muốn đưa nội dung trích xuất/OCR vào bước thẩm định không? Nội dung vẫn phải được đối chiếu với ảnh gốc.`
           );
           if (accepted) {
             text = ocr.text;
             ocrPages = ocr.pages;
             extractionError = failedPages.length
               ? `Đã OCR nhưng có ${failedPages.length} trang cần kiểm tra thủ công: ${failedPages.map((p) => p.page).join(', ')}.`
-              : 'Đã OCR tại trình duyệt. Công chức vẫn phải đối chiếu nội dung với ảnh gốc trước khi sử dụng.';
+              : `Đã phân tích toàn bộ PDF: ${ocr.textLayerPageCount} trang trích xuất lớp văn bản, ${ocr.ocrPageCount} trang OCR ảnh. Công chức vẫn phải đối chiếu nội dung với ảnh gốc trước khi sử dụng.`;
           } else {
             text = '';
             extractionError = 'Đã OCR nhưng người dùng chưa xác nhận nội dung; tệp chưa được đưa vào thẩm định.';
@@ -1321,9 +1323,7 @@ export const DocumentAuditor: React.FC = () => {
                     {activeFile.ocrPages.map((page) => (
                       <details key={page.page} className="rounded-lg border border-amber-200 bg-white/80 p-2">
                         <summary className="cursor-pointer text-xs font-medium text-neutral-800">
-                          Trang {page.page} • Độ tin cậy {Math.round(page.confidence)}% • {
-                            page.status === 'dat' ? 'Nhận dạng được' : page.status === 'can_kiem_tra' ? 'Cần kiểm tra' : 'Không đọc được'
-                          }
+                          Trang {page.page} • {page.source === 'lop_van_ban' ? 'Trích xuất lớp văn bản' : `OCR ${Math.round(page.confidence)}% • ${page.status === 'dat' ? 'Nhận dạng được' : page.status === 'can_kiem_tra' ? 'Cần kiểm tra' : 'Không đọc được'}`}
                         </summary>
                         <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words text-[11px] leading-relaxed text-neutral-700">{page.text || 'Không có nội dung nhận dạng.'}</pre>
                       </details>

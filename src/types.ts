@@ -99,6 +99,7 @@ export interface OcrPageEvidence {
   text: string;
   confidence: number;
   status: 'dat' | 'can_kiem_tra' | 'khong_doc_duoc';
+  source?: 'lop_van_ban' | 'ocr';
 }
 
 export interface CompositeDocumentSegment {
