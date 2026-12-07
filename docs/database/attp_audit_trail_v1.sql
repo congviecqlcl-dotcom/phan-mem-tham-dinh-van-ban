@@ -1,5 +1,5 @@
 -- DocuGuard AI - ATTP audit trail V1
--- Review artifact only. Do not apply until migration history is reconciled with the canonical DEV branch.
+-- Applied to Supabase DEV as migration version 20261207100701. Do not reapply manually; reconcile with the canonical migration archive before Production.
 -- Captures metadata/field names only; never stores document text, OCR content, tokens, or before/after values.
 
 begin;
