@@ -3,7 +3,7 @@
 **Phiên bản:** D1 – bản triển khai thử nghiệm trên nhánh riêng  
 **Ngày:** 07/12/2026  
 **Nhánh:** `feature/attp-audit-trail-v1`  
-**Trạng thái:** Có migration đề xuất và thiết kế kiểm thử; chưa áp dụng vào Supabase DEV/Production.
+**Trạng thái:** D1 đã áp dụng trên Supabase DEV và đã kiểm tra cấu hình tĩnh; chưa nghiệm thu runtime đầy đủ/Production.
 
 ## 1. Kết luận kiểm kê
 
@@ -15,7 +15,7 @@ Vì vậy, bảng `audit_events` hiện hữu được giữ nguyên, không đ�
 
 ## 2. Phần đã triển khai trong nhánh D1
 
-Migration `supabase/migrations/20261207170400_attp_audit_trail_v1.sql` tạo bảng `public.attp_audit_events` và trigger ghi sự kiện cho các bảng hiện có:
+Migration `supabase/migrations/20261207100701_attp_audit_trail_v1.sql` tạo bảng `public.attp_audit_events` và trigger ghi sự kiện cho các bảng hiện có:
 
 - Hồ sơ: `attp_dossiers`.
 - Tài liệu: `attp_dossier_documents`.
@@ -78,10 +78,13 @@ Cơ chế này là **append-only đối với các vai trò ứng dụng**, khô
 
 ## 7. Trạng thái triển khai
 
-- Đã tạo nhánh riêng và migration SQL để review.
-- Chưa áp dụng migration lên Supabase DEV.
-- Chưa merge PR.
-- Chưa deploy Vercel.
-- Chưa thay đổi Production.
-- Chỉ sau khi kiểm tra migration history, chạy kiểm thử trên bản sao/DEV và nghiệm thu bảo mật mới đề xuất áp dụng.
+- Đã tạo nhánh riêng `feature/attp-audit-trail-v1` từ `feature/pdf-photo-ocr-hybrid`.
+- Đã áp dụng migration `attp_audit_trail_v1` (version `20261207100701`) lên Supabase DEV.
+- Sau khi kiểm tra quyền mặc định, phát hiện `service_role` vẫn có quyền ghi do default privileges; đã khắc phục bằng migration `attp_audit_trail_service_role_read_only` (version `20261207100725`).
+- Đã xác minh bảng bật RLS, chỉ `service_role` có SELECT trong các vai trò ứng dụng được kiểm tra; không cấp quyền trực tiếp cho `anon`/`authenticated`.
+- Đã xác minh trigger được gắn vào 13 bảng hiện hữu trong phạm vi migration.
+- Đã chạy phép thử giao dịch có rollback: INSERT checklist tạo được audit event với tên trường thay đổi; UPDATE audit event bị trigger từ chối; dữ liệu thử không được giữ lại.
+- Chưa có kiểm thử runtime bằng JWT của công chức/lãnh đạo; chưa có API đọc timeline; chưa có actor attribution cho các tác vụ service-role không truyền danh tính tin cậy.
+- Chưa merge PR; chưa deploy Vercel; chưa thay đổi Production.
+- Nhánh OCR hiện chưa mang toàn bộ 47 migration gốc; cần đối chiếu với nhánh archive và hợp nhất lịch sử migration trước khi xem đây là nhánh triển khai schema chuẩn.
 
