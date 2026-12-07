@@ -31,10 +31,17 @@ export function validatePdfOcrPageDimensions(width: number, height: number): voi
 
 // A page with a meaningful embedded text layer is extracted directly. Sparse/image-only
 // pages are rendered and OCR'd. This hybrid decision is deliberately page-by-page.
+// Conservative threshold: a short hidden text layer (for example, only a heading,
+// page number or form label over a scanned image) must not suppress OCR of the page.
+// This may OCR genuinely short text-only pages; the reviewer can inspect the preview.
+export const PDF_OCR_MIN_TEXT_LENGTH = 120;
+export const PDF_OCR_MIN_MEANINGFUL_CHARACTERS = 60;
+
 export function shouldOcrPdfPage(text: string): boolean {
   const normalized = text.replace(/\s+/g, " ").trim();
   const meaningfulCharacters = (normalized.match(/[\p{L}\p{N}]/gu) || []).length;
-  return normalized.length < 30 || meaningfulCharacters < 12;
+  return normalized.length < PDF_OCR_MIN_TEXT_LENGTH ||
+    meaningfulCharacters < PDF_OCR_MIN_MEANINGFUL_CHARACTERS;
 }
 
 export type PdfOcrResult = {
