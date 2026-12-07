@@ -83,7 +83,8 @@ Cơ chế này là **append-only đối với các vai trò ứng dụng**, khô
 - Sau khi kiểm tra quyền mặc định, phát hiện `service_role` vẫn có quyền ghi do default privileges; đã khắc phục bằng migration `attp_audit_trail_service_role_read_only` (version `20261207100725`).
 - Đã xác minh bảng bật RLS, chỉ `service_role` có SELECT trong các vai trò ứng dụng được kiểm tra; không cấp quyền trực tiếp cho `anon`/`authenticated`.
 - Đã xác minh trigger được gắn vào 13 bảng hiện hữu trong phạm vi migration.
-- Đã chạy phép thử giao dịch có rollback: INSERT checklist tạo được audit event với tên trường thay đổi; UPDATE audit event bị trigger từ chối; dữ liệu thử không được giữ lại.
+- Đã chạy phép thử giao dịch có rollback: INSERT checklist tạo event với actor_user_id/role lấy từ JWT context; UPDATE audit event bị trigger từ chối; dữ liệu thử không được giữ lại.
+- Có script kiểm thử lặp lại tại `docs/database/attp_audit_trail_v1_verify.sql`.
 - Chưa có kiểm thử runtime bằng JWT của công chức/lãnh đạo; chưa có API đọc timeline; chưa có actor attribution cho các tác vụ service-role không truyền danh tính tin cậy.
 - Chưa merge PR; chưa deploy Vercel; chưa thay đổi Production.
 - Nhánh OCR hiện chưa mang toàn bộ 47 migration gốc; cần đối chiếu với nhánh archive và hợp nhất lịch sử migration trước khi xem đây là nhánh triển khai schema chuẩn.
