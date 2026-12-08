@@ -155,6 +155,10 @@ begin
       update public.attp_dossier_assignments
       set assignment_status = 'REVOKED', revoked_at = clock_timestamp(), updated_at = clock_timestamp()
       where id = v_previous.id;
+      insert into public.attp_dossier_assignment_events
+        (dossier_id, assignment_id, actor_user_id, action_code, assignment_type, from_user_id, to_user_id, due_at, reason)
+      values (p_dossier_id, v_previous.id, v_actor, 'TRANSFER', 'CHU_TRI',
+              v_previous.assignee_user_id, p_assignee_user_id, p_due_at, nullif(trim(p_note), ''));
       v_action := 'TRANSFER';
     end if;
   end if;
