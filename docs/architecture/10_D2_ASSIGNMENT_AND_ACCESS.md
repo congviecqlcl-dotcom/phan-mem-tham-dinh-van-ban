@@ -4,7 +4,7 @@
 **Nhánh:** `feature/attp-audit-trail-v2`  
 **Nền:** `feature/attp-audit-trail-v1`, commit D1 `2cdb52fb5b809d64f6094aa4cef8f9535e95c565`  
 **Supabase DEV:** `nresxqsvdhzqoetsvhhr`  
-**Trạng thái:** Đã áp dụng 06 migration lên DEV; đã kiểm tra cấu hình và chạy thử giao dịch rollback; đã có các RPC đọc phân công/nhật ký với kiểm tra quyền phía CSDL; chưa nghiệm thu JWT thực tế hai tài khoản; chưa có giao diện.
+**Trạng thái:** Đã áp dụng 05 migration lên DEV; đã kiểm tra cấu hình và chạy thử giao dịch rollback; đã có các RPC đọc phân công/nhật ký với kiểm tra quyền phía CSDL; chưa nghiệm thu JWT thực tế hai tài khoản; chưa có giao diện.
 
 ## 1. Kết luận kiểm kê
 
