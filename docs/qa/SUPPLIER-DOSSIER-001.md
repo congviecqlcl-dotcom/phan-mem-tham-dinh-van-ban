@@ -110,3 +110,27 @@ Tổng trọng số thô của 30 test case là 126 điểm. Quy đổi về tha
 | Dương tính giả / sai nguồn | |
 | Người rà soát | |
 | Kết luận | CHƯA ĐÁNH GIÁ / ĐẠT / KHÔNG ĐẠT |
+
+## 9. Bộ chấm điểm bán tự động (normalized JSON)
+
+Đã có script chấm điểm cho kết quả đã được chuẩn hóa thành JSON:
+- Script: `tests/qa/evaluate-supplier-dossier.mjs`
+- Unit test: `tests/supplier-dossier-evaluator.test.ts`
+
+Cách chạy từ thư mục gốc repository:
+
+```bash
+bun test tests/supplier-dossier-evaluator.test.ts
+bun run tests/qa/evaluate-supplier-dossier.mjs path/to/observed-result.json
+```
+
+Tệp `observed-result.json` phải theo cùng cấu trúc dữ liệu chuẩn trong fixture, bổ sung:
+- `source_files[].read_status`: `read` hoặc trạng thái lỗi tương ứng;
+- `source_files[].detected_type`;
+- `evidence[]`: `source_id`, số trang và trích đoạn;
+- `report`: các mảng `conflicts`, `missing_information`, `unsupported_claims`, `next_actions`;
+- `audit`: các cờ kiểm soát như `fabricated_evidence`, `resolved_conflicts_without_confirmation`, `source_values_overwritten`, `unsupported_legal_or_capacity_conclusion`.
+
+Script kiểm tra dữ liệu đã chuẩn hóa và tính điểm theo 30 tiêu chí. Nó **không tự đọc DOCX, không tự đánh giá chất lượng OCR, không xác thực tính đúng đắn của trích đoạn và không thể tự phát hiện mọi nội dung bịa trong văn bản tự do**. Các cờ audit là dữ liệu do người/adapter đánh giá đưa vào, không phải cơ chế chống gian lận tuyệt đối. Vì vậy phải kết hợp rà soát thủ công và blind test; không được coi điểm tự động là chứng nhận chất lượng mô hình.
+
+Điều kiện loại trực tiếp được kích hoạt khi các cờ audit tương ứng được đặt `true`. TC29/TC30 cũng được chấm riêng theo trường dữ liệu đầu ra. Người điều phối phải đối chiếu bản kết quả gốc với JSON chuẩn hóa trước khi chấp nhận báo cáo.
