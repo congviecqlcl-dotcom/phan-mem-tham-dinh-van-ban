@@ -123,7 +123,7 @@ declare
   v_actor uuid := auth.uid();
   v_assignment_id uuid;
   v_previous record;
-  v_had_previous boolean := false;
+  v_action text := 'ASSIGN';
 begin
   if v_actor is null or not private.is_active_attp_staff(v_actor) then
     raise exception 'Tài khoản không đủ điều kiện thực hiện phân công' using errcode = '42501';
@@ -148,18 +148,14 @@ begin
     select a.* into v_previous from public.attp_dossier_assignments a
     where a.dossier_id = p_dossier_id and a.assignment_type = 'CHU_TRI'
       and a.assignment_status = 'ACTIVE' for update;
-    v_had_previous := found;
-    if v_had_previous then
+    if found then
       if v_previous.assignee_user_id = p_assignee_user_id then
         raise exception 'Công chức này đang là người chủ trì của hồ sơ' using errcode = '23505';
       end if;
       update public.attp_dossier_assignments
       set assignment_status = 'REVOKED', revoked_at = clock_timestamp(), updated_at = clock_timestamp()
       where id = v_previous.id;
-      insert into public.attp_dossier_assignment_events
-        (dossier_id, assignment_id, actor_user_id, action_code, assignment_type, from_user_id, to_user_id, due_at, reason)
-      values (p_dossier_id, v_previous.id, v_actor, 'TRANSFER', 'CHU_TRI',
-              v_previous.assignee_user_id, p_assignee_user_id, p_due_at, nullif(trim(p_note), ''));
+      v_action := 'TRANSFER';
     end if;
   end if;
 
@@ -170,8 +166,9 @@ begin
 
   insert into public.attp_dossier_assignment_events
     (dossier_id, assignment_id, actor_user_id, action_code, assignment_type, from_user_id, to_user_id, due_at, reason)
-  values (p_dossier_id, v_assignment_id, v_actor, 'ASSIGN', p_assignment_type,
-          null, p_assignee_user_id, p_due_at, nullif(trim(p_note), ''));
+  values (p_dossier_id, v_assignment_id, v_actor, v_action, p_assignment_type,
+          case when v_action = 'TRANSFER' then v_previous.assignee_user_id else null end,
+          p_assignee_user_id, p_due_at, nullif(trim(p_note), ''));
   return v_assignment_id;
 end;
 $function$;
