@@ -1,7 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { evaluateSupplierDossier } from "./qa/evaluate-supplier-dossier.mjs";
-import expected from "./fixtures/supplier-dossier-001.expected.json";
+import { readFile } from "node:fs/promises";
+
+const expected = JSON.parse(await readFile(new URL("./fixtures/supplier-dossier-001.expected.json", import.meta.url), "utf8"));
 
 function passingObserved() {
   return {
