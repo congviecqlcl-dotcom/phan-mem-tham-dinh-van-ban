@@ -607,3 +607,16 @@ Bộ test có 30 tiêu chí, tổng trọng số thô 126 điểm; điểm đư�
 Lưu ý nghiệp vụ: không kết luận nhà cung cấp không đủ năng lực chỉ từ phép so sánh 100 ram/tuần với đơn hàng 120 ram; phải làm rõ kỳ đo, định nghĩa năng lực, nguồn bổ sung và thời hạn giao hàng. Tồn kho 80 ram chỉ là thông tin tự khai; phần chênh 40 ram là phép tính từ dữ liệu tự khai, không chứng minh khả năng thực tế.
 
 **Trạng thái:** Tài liệu đặc tả và đáp án chuẩn đã được commit lên nhánh QA riêng và kiểm tra đọc lại; JSON đáp án chuẩn đã kiểm tra cú pháp. Chưa chạy ứng dụng với bộ test, chưa có kết quả blind test, chưa xác minh CI/build/Preview cho nhánh QA. Chưa tích hợp giao diện hoặc chức năng chạy test trong ứng dụng. Không merge vào nhánh phát triển hoặc deploy.
+
+### 18.1. Bổ sung bộ chấm điểm bán tự động
+
+Đã bổ sung trên nhánh QA:
+- `tests/qa/evaluate-supplier-dossier.mjs`: chấm điểm 30 tiêu chí trên kết quả JSON đã chuẩn hóa; quy đổi 126 điểm trọng số thô về thang 100; kiểm tra một số điều kiện loại trực tiếp.
+- `tests/supplier-dossier-evaluator.test.ts`: kiểm thử bộ chấm điểm, gồm trường hợp đạt 100 điểm, tự giải quyết mâu thuẫn, thiếu truy xuất trang và ghi đè dữ liệu nguồn.
+- `docs/qa/SUPPLIER-DOSSIER-001.md`: bổ sung cách chạy và giới hạn.
+
+Lệnh dự kiến:
+`bun test tests/supplier-dossier-evaluator.test.ts`
+`bun run tests/qa/evaluate-supplier-dossier.mjs path/to/observed-result.json`
+
+Giới hạn quan trọng: bộ chấm điểm chỉ kiểm tra JSON đã chuẩn hóa, không trực tiếp đọc DOCX hoặc đánh giá đầy đủ nội dung văn bản tự do. Các cờ audit có đầu vào do người/adapter cung cấp; không phải cơ chế chống gian lận tuyệt đối. Chưa có kết quả chạy CI mới cho các thay đổi này tại thời điểm ghi mục này.
