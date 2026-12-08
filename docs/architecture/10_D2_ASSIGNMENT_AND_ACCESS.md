@@ -4,7 +4,7 @@
 **Nhánh:** `feature/attp-audit-trail-v2`  
 **Nền:** `feature/attp-audit-trail-v1`, commit D1 `2cdb52fb5b809d64f6094aa4cef8f9535e95c565`  
 **Supabase DEV:** `nresxqsvdhzqoetsvhhr`  
-**Trạng thái:** Đã áp dụng 03 migration lên DEV; đã kiểm tra cấu hình và chạy thử giao dịch rollback; đã có các RPC đọc phân công/nhật ký với kiểm tra quyền phía CSDL; chưa nghiệm thu JWT thực tế hai tài khoản; chưa có giao diện.
+**Trạng thái:** Đã áp dụng 04 migration lên DEV; đã kiểm tra cấu hình và chạy thử giao dịch rollback; đã có các RPC đọc phân công/nhật ký với kiểm tra quyền phía CSDL; chưa nghiệm thu JWT thực tế hai tài khoản; chưa có giao diện.
 
 ## 1. Kết luận kiểm kê
 
@@ -100,10 +100,11 @@ Các hàm SECURITY DEFINER đặt `search_path` rỗng, kiểm tra `auth.uid()` 
 | `20261208030032` | `attp_assignment_and_dossier_access_v1` | Tạo bảng phân công/sự kiện, hàm quyền, RPC, thay policy hồ sơ/tài liệu/Storage, trigger audit và append-only |
 | `20261208030101` | `attp_assignment_history_corrections_v1` | Giữ quyền đọc tra cứu cho người đã hoàn thành phân công; chuẩn hóa sự kiện chuyển giao; bổ sung RPC đổi hạn có lý do |
 | `20261208030245` | `attp_audit_timeline_read_api_v1` | RPC đọc dòng thời gian audit, trạng thái phân công và lịch sử phân công có kiểm tra quyền dossier |
+| `20261208030345` | `attp_assignment_policy_performance_v1` | Bổ sung chỉ mục FK assignment event và tối ưu auth.uid() trong policy INSERT tài liệu |
 
 Hai file migration được lưu cùng version trong `supabase/migrations/`. Không chạy lại thủ công trên DEV hoặc Production.
 
-## 8. Kiểm thử đã thực hiện
+## 8. Kiểm thử và Advisor đã thực hiện
 
 - Xác minh hai bảng phân công bật RLS.
 - Xác minh anon/authenticated/service_role không có quyền SELECT trực tiếp vào hai bảng phân công; bảng audit D1 vẫn chỉ service_role có SELECT.
