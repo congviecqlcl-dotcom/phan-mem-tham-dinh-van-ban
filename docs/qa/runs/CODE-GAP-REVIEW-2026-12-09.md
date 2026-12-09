@@ -171,19 +171,28 @@ Tại thời điểm kiểm tra:
 
 Đây chỉ là số lượng bản ghi tại thời điểm đọc, không khẳng định dữ liệu demo hay dữ liệu nghiệp vụ thật; không đọc nội dung hồ sơ để tránh truy cập dữ liệu không cần thiết. Số audit events bằng 0 cần được điều tra bằng kiểm thử tạo/cập nhật hồ sơ ở môi trường thử nghiệm; không tự kết luận trigger hỏng vì có thể các bản ghi đã tồn tại trước khi cài trigger hoặc được nạp bằng cơ chế khác.
 
-## C. Rủi ro bảo mật RLS cần ưu tiên xử lý
+## C. Rà soát RLS và toàn vẹn quan hệ — phát hiện cần xử lý có trọng tâm
 
-Kiểm tra trực tiếp `pg_policies` cho thấy chính sách của `attp_dossiers` và `attp_dossier_documents` dùng `private.can_access_attp_dossier` / `private.can_edit_attp_dossier`, giới hạn theo nhân sự đang hoạt động, người tạo, lãnh đạo/quản trị hoặc người được phân công.
+Chính sách của `attp_dossiers` và `attp_dossier_documents` gọi `private.can_access_attp_dossier` / `private.can_edit_attp_dossier`. Hai hàm phân biệt quyền xem và quyền sửa: người được phân công ở trạng thái `COMPLETED` có thể xem nhưng không còn quyền sửa; người được phân công ở trạng thái `ACTIVE` có quyền sửa; người tạo, lãnh đạo và quản trị được xử lý theo vai trò tương ứng.
 
-Tuy nhiên, các policy hiện tại trên hai bảng phụ có điều kiện yếu hơn:
-- `attp_dossier_checklist_items`: SELECT chỉ kiểm tra dossier tồn tại; INSERT/UPDATE kiểm tra `created_by = auth.uid()` và dossier tồn tại, không gọi `can_access_attp_dossier` hoặc `can_edit_attp_dossier`.
-- `attp_dossier_document_links`: SELECT chỉ kiểm tra dossier tồn tại; INSERT/DELETE kiểm tra người tạo và dossier tồn tại, không kiểm tra quyền truy cập/sửa hồ sơ, cũng không kiểm tra checklist item và document thuộc cùng dossier.
+Đối với `attp_dossier_checklist_items` và `attp_dossier_document_links`, policy đang dùng truy vấn `EXISTS` tới `attp_dossiers` thay vì gọi trực tiếp hai hàm quyền. Cần diễn giải thận trọng: truy vấn tới bảng cha trong policy của người dùng authenticated thông thường cũng chịu RLS của bảng cha, nên chưa đủ căn cứ kết luận mọi người dùng đều đọc được mọi checklist/liên kết. Tuy nhiên, policy ghi hiện không kiểm tra rõ quyền sửa bằng `private.can_edit_attp_dossier`. Với người có quyền xem nhưng không còn quyền sửa (ví dụ assignment `COMPLETED`), điều kiện `EXISTS` có thể vẫn đúng theo quyền SELECT của bảng cha, trong khi người đó vẫn có thể:
+- INSERT checklist item nếu tự đặt `created_by = auth.uid()`;
+- UPDATE checklist item do chính mình tạo;
+- INSERT hoặc DELETE các document links do chính mình tạo.
 
-Hệ quả có thể xảy ra: người dùng đã đăng nhập có thể đọc metadata checklist/liên kết ngoài hồ sơ mình được phép truy cập; có thể tạo liên kết hoặc đầu mục vào dossier khác nếu biết ID; và có thể gây sai lệch liên kết tài liệu. Đây là **phát hiện rủi ro RLS mức cao cần xác minh và sửa**, dù công cụ Supabase Security Advisor hiện chỉ trả cảnh báo leaked-password protection, không cảnh báo các policy nghiệp vụ này.
+Đây là nguy cơ **vượt quyền từ xem sang thực hiện một số thao tác ghi ở bảng phụ**, cần kiểm thử bằng hai tài khoản và sửa policy theo nguyên tắc quyền sửa hồ sơ. Không kết luận có lộ toàn bộ dữ liệu chỉ từ biểu thức policy hiện tại.
+
+Về toàn vẹn liên kết, đã kiểm tra khóa ngoại ghép:
+- `(checklist_item_id, dossier_id)` tham chiếu `attp_dossier_checklist_items(id, dossier_id)`;
+- `(document_id, dossier_id)` tham chiếu `attp_dossier_documents(id, dossier_id)`.
+
+Do đó cơ sở dữ liệu đã có kiểm soát để ngăn liên kết tài liệu và checklist khác hồ sơ. Nhận định trước đó rằng có thể tạo liên kết chéo hồ sơ không được các khóa ngoại hiện tại ủng hộ và được rút lại.
 
 Các bảng `attp_document_processing_runs`, `attp_document_processing_pages`, `attp_document_page_review_events`, `attp_audit_events` đang bật RLS nhưng truy vấn policy hiện tại không trả policy authenticated tương ứng. Điều này có thể là chủ ý chỉ cho backend/service-role hoặc RPC truy cập; cần kiểm tra toàn bộ RPC/grants trước khi kết luận là lỗi. Không mở quyền trực tiếp chỉ để làm cho frontend gọi được.
 
 Storage bucket `attp-dossiers-private` là private, giới hạn kích thước 25 MiB, cho phép PDF/DOCX/TXT/MD/CSV. Policy SELECT/INSERT kiểm tra bucket, cấu trúc đường dẫn có dossier UUID và gọi hàm quyền truy cập/sửa hồ sơ. Đây là nền tảng tốt hơn việc dùng bucket public.
+
+Supabase Security Advisor tại thời điểm rà soát chỉ trả cảnh báo `auth_leaked_password_protection`; kết quả này không thay thế rà soát thủ công policy theo nghiệp vụ.
 
 ## D. Điều chỉnh kết luận khoảng trống
 
