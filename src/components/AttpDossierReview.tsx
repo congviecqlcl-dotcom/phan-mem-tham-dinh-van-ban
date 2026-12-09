@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { authenticatedFetch, getAccessToken, getAuthConfig } from '../utils/auth';
 import { FilePlus2, FolderOpen, ClipboardCheck, AlertTriangle, Trash2, Plus, Search, FileText } from 'lucide-react';
-import { recognizeScannedPdf } from '../utils/browserPdfOcr';
+import { AttpDossierProcessingPanel } from './AttpDossierProcessingPanel';
 
 type DossierDocument = { id: string; name: string; size: number; type: string; storagePath?: string; text: string; parseStatus: 'extracted' | 'needs_ocr' | 'unsupported' | 'error'; parseMessage: string; addedAt: string };
 type ChecklistItem = { id: string; label: string; group: string; required: boolean; documentIds: string[] };
@@ -183,40 +183,10 @@ export const AttpDossierReview: React.FC = () => {
             parseStatus = text.trim() ? 'extracted' : 'error';
             parseMessage = text.trim() ? 'Đã lưu tệp riêng tư và đọc văn bản thuần.' : 'Đã lưu tệp nhưng không có nội dung văn bản.';
           } else if (isPdf) {
-            // Inspect every page: PDFs made from phone photos can be image-only or mixed.
+            // Chỉ lưu tệp gốc ở bước tiếp nhận. OCR theo trang được thực hiện tại bảng xử lý,
+            // nơi từng trang phải được công chức rà soát trước khi đưa vào hồ sơ làm việc.
             parseStatus = 'needs_ocr';
-            parseMessage = 'Đã lưu PDF riêng tư; đang phân tích từng trang để kết hợp lớp văn bản và OCR tiếng Việt.';
-            try {
-              const hybrid = await recognizeScannedPdf(file);
-              if (!hybrid.text.trim()) {
-                parseMessage = 'Không trích xuất/OCR được nội dung. Cần kiểm tra bản PDF hoặc chụp lại tài liệu.';
-              } else {
-                const pageWarnings = hybrid.pages.filter(page => page.status !== 'dat').length;
-                const preview = hybrid.text.slice(0, 2600);
-                const accepted = window.confirm(
-                  'Đã xử lý PDF theo từng trang.\nTổng số trang: ' + hybrid.pages.length +
-                  '\nTrang lấy từ lớp văn bản: ' + hybrid.textLayerPageCount +
-                  '\nTrang cần OCR ảnh: ' + hybrid.ocrPageCount +
-                  '\nTrang cần kiểm tra thêm: ' + pageWarnings +
-                  '\n\n--- NỘI DUNG TRÍCH XUẤT/OCR ---\n' + preview +
-                  (hybrid.text.length > 2600 ? '\n… (còn nội dung)' : '') +
-                  '\n\nBạn đã đối chiếu với PDF gốc và xác nhận đưa nội dung này vào hồ sơ làm việc chưa?'
-                );
-                if (accepted) {
-                  text = hybrid.text;
-                  parseStatus = 'extracted';
-                  parseMessage = 'Đã xử lý ' + hybrid.pages.length + ' trang: ' + hybrid.textLayerPageCount +
-                    ' trang trích xuất lớp văn bản, ' + hybrid.ocrPageCount + ' trang OCR; ' + pageWarnings +
-                    ' trang có cảnh báo. Cần đối chiếu từng trang với PDF gốc trước khi thẩm định.';
-                } else {
-                  parseMessage = 'Đã trích xuất/OCR nhưng chưa được xác nhận; nội dung chưa được đưa vào hồ sơ thẩm định.';
-                }
-              }
-            } catch (ocrError) {
-              parseMessage = 'PDF đã lưu riêng tư nhưng chưa xử lý được đầy đủ: ' +
-                (ocrError instanceof Error ? ocrError.message : 'lỗi không xác định') +
-                ' Có thể thử lại với bản PDF rõ nét hơn hoặc chia nhỏ tệp.';
-            }
+            parseMessage = 'Đã lưu PDF riêng tư. Chờ công chức mở mục “Xử lý PDF theo từng trang” để trích xuất, rà soát và xác nhận từng trang.';
           } else {
             const response = await authenticatedFetch('/api/parse-document', {
               method: 'POST',
@@ -356,6 +326,9 @@ export const AttpDossierReview: React.FC = () => {
           <h3 className="font-semibold">Tài liệu đã tiếp nhận ({selected.documents.length})</h3>
           {selected.documents.length===0 ? <p className="text-sm text-neutral-500">Chưa có tài liệu. Chọn “Thêm tài liệu” để tải lên.</p> : selected.documents.map(doc=><div key={doc.id} className="flex items-center justify-between gap-3 rounded-lg bg-neutral-50 p-3"><div className="min-w-0"><div className="truncate text-sm font-medium"><FileText className="mr-1 inline h-4 w-4"/>{doc.name}</div><div className="text-xs text-neutral-500">{Math.ceil(doc.size/1024)} KB · {doc.parseMessage}</div></div><button onClick={()=>removeDocument(doc.id)} title="Gỡ tài liệu" className="rounded p-2 text-red-700 hover:bg-red-50"><Trash2 className="h-4 w-4"/></button></div>)}
         </div>
+        <AttpDossierProcessingPanel dossierId={selected.id} documents={selected.documents.map(doc => ({
+          id: doc.id, name: doc.name, size: doc.size, type: doc.type, storagePath: doc.storagePath,
+        }))} />
       </section>}
     </div>}
 
