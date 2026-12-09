@@ -102,3 +102,114 @@ Chưa đủ căn cứ kết luận có ghi đè dữ liệu lưu trữ, nhưng t
 ## 7. Kiến nghị bước tiếp theo
 
 Trước khi viết code, rà soát schema Supabase và các luồng lưu hồ sơ hiện có để tránh tạo bảng/chức năng trùng lặp. Sau đó chốt thiết kế dữ liệu và luồng nghiệp vụ hồ sơ đa tài liệu, lập test trước, rồi mới triển khai P0 trên nhánh QA. Mọi thay đổi tiếp tục phải kiểm tra SHA/PR/CI trước khi thực hiện; không merge hoặc triển khai Production nếu chưa được người dùng cho phép.
+
+
+---
+
+# PHỤ LỤC ĐÍNH CHÍNH SAU KHI KIỂM TRA SUPABASE THỰC TẾ — 10/12/2026
+
+Phụ lục này cập nhật các nhận định ở mục 3.3, GAP-12 và mục 6 của phần rà soát ban đầu. Phần rà soát ban đầu mới đọc các mô-đun frontend/backend đã nêu, chưa kiểm tra schema Supabase; vì vậy một số kết luận “chưa có” về dữ liệu hồ sơ và audit là quá rộng. Không dùng các kết luận cũ đó làm căn cứ thiết kế thêm bảng mới.
+
+## A. Xác định dự án và tình trạng trước khi thao tác
+
+- Dự án Supabase đang hoạt động, phù hợp với phân hệ hồ sơ ATTP: `cong-chuc-tham-dinh-attp-dev`.
+- Project ref: `nresxqsvdhzqoetsvhhr`.
+- Trạng thái: `ACTIVE_HEALTHY`.
+- Dự án cũ `chicuc-ttbvtv-phutho-dev` đang `INACTIVE`; không truy cập/khôi phục dự án này.
+- Chỉ thực hiện truy vấn đọc; không chạy DDL, không sửa dữ liệu, không thay đổi RLS hoặc Storage.
+
+## B. Những thành phần đã tồn tại trong Supabase
+
+### B1. Hồ sơ và tài liệu
+
+Đã có các bảng:
+- `attp_dossiers`: hồ sơ theo cơ sở, mã hồ sơ, tên cơ sở, đại diện, địa chỉ, loại hình, thủ tục, trạng thái, người tạo.
+- `attp_dossier_documents`: tài liệu, tên tệp, MIME, kích thước, đường dẫn kho riêng tư, trạng thái/thông báo trích xuất, văn bản trích xuất, cờ gỡ khỏi danh sách.
+- `attp_dossier_checklist_items`: đầu mục kiểm soát tài liệu.
+- `attp_dossier_document_links`: liên kết tài liệu với đầu mục kiểm soát.
+
+Giao diện `src/components/AttpDossierReview.tsx` đã đọc/ghi trực tiếp các bảng này, tải tệp lên bucket riêng tư `attp-dossiers-private`, trích xuất nội dung và quản lý danh mục kiểm soát. Do đó, **không được tạo thêm bảng hồ sơ, bảng tài liệu, bảng checklist hoặc bảng liên kết tài liệu trùng chức năng** trước khi đánh giá khả năng mở rộng các bảng hiện hữu.
+
+### B2. OCR và lưu bằng chứng theo trang
+
+Đã có:
+- `attp_document_processing_runs`: phiên xử lý tài liệu, loại xử lý, engine/phiên bản, mã SHA-256, trạng thái, tổng trang, số trang có lớp văn bản/OCR, cờ cần rà soát và lỗi.
+- `attp_document_processing_pages`: từng trang, nguồn trích xuất, văn bản nhận dạng, confidence, trạng thái trang, trạng thái xác nhận, văn bản hiệu chỉnh, người và thời điểm rà soát.
+- `attp_document_page_review_events`: sự kiện xác nhận/hiệu chỉnh/từ chối nội dung trang.
+
+Tuy nhiên, trong `AttpDossierReview.tsx` đã đọc, luồng tải PDF scan hiện gọi OCR trình duyệt, sau đó chỉ lưu văn bản tổng hợp vào `attp_dossier_documents.extracted_text`. Chưa thấy component ghi dữ liệu vào `attp_document_processing_runs`, `attp_document_processing_pages` hoặc `attp_document_page_review_events`. Số bản ghi hiện tại của ba bảng lần lượt là 0, 0, 0. Vì vậy, **schema đã có nhưng luồng ứng dụng chưa được chứng minh là đã nối vào schema lưu OCR theo trang**.
+
+### B3. Mô hình dữ kiện, chứng cứ và đối chiếu
+
+Đã có các bảng miền nghiệp vụ:
+- `cases`, `case_versions`;
+- `subjects`, `products`, `locations`, `activity_contexts`, `batches`;
+- `claims`, `claim_evidence_links`, `evidence_items`, `supported_facts`, `finding_support_links`;
+- `document_fact_comparisons` và các bảng đánh giá/đối chiếu chuyên ngành khác.
+
+`document_fact_comparisons` đã có hai nguồn so sánh, hai giá trị, liên kết evidence hai phía, phương pháp chuẩn hóa, kết quả, giải thích và giới hạn chứng cứ. Đây là nền tảng gần với yêu cầu đối chiếu đa tài liệu; không nên tạo thêm bảng so sánh song song trước khi xác định cách tái sử dụng.
+
+Nhưng có khoảng trống tích hợp: `attp_dossier_case_links` hiện có 0 bản ghi, trong khi `cases` có 2 bản ghi và `document_fact_comparisons` có 8 bản ghi. Chưa có bằng chứng các phép so sánh đó được gắn vào hồ sơ ở phân hệ `attp_dossiers`. Bảng `evidence_items` cũng chưa có trực tiếp các cột `document_id` hoặc `page_number`; việc liên kết đến trang cần được thực hiện qua thiết kế liên kết chứng cứ rõ ràng, có thể dùng bảng trang đã có, không được giả định đã tồn tại.
+
+### B4. Nhật ký kiểm toán
+
+Đã có `attp_audit_events`, trigger `private.capture_attp_audit_event()` trên các bảng hồ sơ, tài liệu, checklist, liên kết, phiên OCR, trang OCR và sự kiện phân công. Bảng sự kiện có trigger chặn UPDATE/DELETE; đây là nền tảng audit trail đã tồn tại.
+
+Tại thời điểm kiểm tra:
+- `attp_audit_events`: 0 bản ghi;
+- `attp_document_processing_runs`: 0;
+- `attp_document_processing_pages`: 0;
+- `attp_document_page_review_events`: 0;
+- `attp_dossiers`: 1;
+- `attp_dossier_documents`: 7;
+- `attp_dossier_case_links`: 0;
+- `cases`: 2;
+- `case_versions`: 2;
+- `evidence_items`: 2;
+- `claims`: 2;
+- `document_fact_comparisons`: 8.
+
+Đây chỉ là số lượng bản ghi tại thời điểm đọc, không khẳng định dữ liệu demo hay dữ liệu nghiệp vụ thật; không đọc nội dung hồ sơ để tránh truy cập dữ liệu không cần thiết. Số audit events bằng 0 cần được điều tra bằng kiểm thử tạo/cập nhật hồ sơ ở môi trường thử nghiệm; không tự kết luận trigger hỏng vì có thể các bản ghi đã tồn tại trước khi cài trigger hoặc được nạp bằng cơ chế khác.
+
+## C. Rủi ro bảo mật RLS cần ưu tiên xử lý
+
+Kiểm tra trực tiếp `pg_policies` cho thấy chính sách của `attp_dossiers` và `attp_dossier_documents` dùng `private.can_access_attp_dossier` / `private.can_edit_attp_dossier`, giới hạn theo nhân sự đang hoạt động, người tạo, lãnh đạo/quản trị hoặc người được phân công.
+
+Tuy nhiên, các policy hiện tại trên hai bảng phụ có điều kiện yếu hơn:
+- `attp_dossier_checklist_items`: SELECT chỉ kiểm tra dossier tồn tại; INSERT/UPDATE kiểm tra `created_by = auth.uid()` và dossier tồn tại, không gọi `can_access_attp_dossier` hoặc `can_edit_attp_dossier`.
+- `attp_dossier_document_links`: SELECT chỉ kiểm tra dossier tồn tại; INSERT/DELETE kiểm tra người tạo và dossier tồn tại, không kiểm tra quyền truy cập/sửa hồ sơ, cũng không kiểm tra checklist item và document thuộc cùng dossier.
+
+Hệ quả có thể xảy ra: người dùng đã đăng nhập có thể đọc metadata checklist/liên kết ngoài hồ sơ mình được phép truy cập; có thể tạo liên kết hoặc đầu mục vào dossier khác nếu biết ID; và có thể gây sai lệch liên kết tài liệu. Đây là **phát hiện rủi ro RLS mức cao cần xác minh và sửa**, dù công cụ Supabase Security Advisor hiện chỉ trả cảnh báo leaked-password protection, không cảnh báo các policy nghiệp vụ này.
+
+Các bảng `attp_document_processing_runs`, `attp_document_processing_pages`, `attp_document_page_review_events`, `attp_audit_events` đang bật RLS nhưng truy vấn policy hiện tại không trả policy authenticated tương ứng. Điều này có thể là chủ ý chỉ cho backend/service-role hoặc RPC truy cập; cần kiểm tra toàn bộ RPC/grants trước khi kết luận là lỗi. Không mở quyền trực tiếp chỉ để làm cho frontend gọi được.
+
+Storage bucket `attp-dossiers-private` là private, giới hạn kích thước 25 MiB, cho phép PDF/DOCX/TXT/MD/CSV. Policy SELECT/INSERT kiểm tra bucket, cấu trúc đường dẫn có dossier UUID và gọi hàm quyền truy cập/sửa hồ sơ. Đây là nền tảng tốt hơn việc dùng bucket public.
+
+## D. Điều chỉnh kết luận khoảng trống
+
+| Hạng mục | Kết luận đã hiệu chỉnh |
+|---|---|
+| Tạo/lưu hồ sơ và tài liệu | Đã có schema và component; cần kiểm thử luồng thực tế, không xây mới |
+| Checklist và liên kết tài liệu | Đã có; cần sửa/kiểm thử RLS trước khi mở rộng |
+| OCR lưu theo trang | Schema đã có; component hiện chưa nối vào các bảng run/page/event trong mã đã đọc |
+| Dữ kiện và đối chiếu đa nguồn | Có mô hình `cases/claims/evidence/document_fact_comparisons`; thiếu/ chưa chứng minh tích hợp với `attp_dossiers` |
+| Evidence đến tài liệu/trang | Chưa hoàn chỉnh: bảng evidence chưa có document/page FK trực tiếp; cần thiết kế liên kết dùng lại bảng page |
+| Audit trail | Đã có bảng và trigger; hiện 0 event, cần kiểm thử đường đi thực tế |
+| Phân loại tài liệu nhà cung cấp | Component hiện chưa thấy phân loại các nhóm giới thiệu, danh mục, báo giá, năng lực, liên hệ |
+| Báo cáo đối chiếu hồ sơ nhà cung cấp | Chưa thấy luồng tổng hợp các so sánh và evidence xuyên tài liệu trong component đang rà soát |
+
+## E. Trình tự triển khai đã hiệu chỉnh
+
+1. **P0 — RLS:** sửa policy checklist và document links theo cùng mô hình quyền dossier; xác thực quan hệ checklist/document/dossier; viết test âm cho người ngoài hồ sơ, người được phân công, người đã thu hồi phân công, lãnh đạo và quản trị.
+2. **P0 — Nối OCR persistence:** tích hợp component vào bảng processing runs/pages/review events hiện có; giữ văn bản OCR thô riêng với văn bản người dùng hiệu chỉnh; không ghi đè file gốc.
+3. **P1 — Tích hợp case/evidence:** xác định quy tắc tạo hoặc liên kết `cases/case_versions` từ dossier; gắn evidence với document/page; dùng lại `document_fact_comparisons`, `claims` và các bảng hiện có.
+4. **P1 — Phân loại và chuẩn hóa dữ liệu NCC:** xây lớp nghiệp vụ cho 5 nhóm tài liệu và các trường nhà cung cấp/hàng hóa/báo giá/năng lực/liên hệ; lưu mỗi giá trị kèm nguồn, trang, trích đoạn, phương pháp và trạng thái xác minh.
+5. **P1 — Đối chiếu chéo:** chạy trên dữ liệu đã chuẩn hóa; mọi xung đột được lưu riêng, không tự chọn giá trị đúng.
+6. **P2 — Báo cáo và kiểm thử đầu-cuối:** tạo báo cáo từ dữ liệu có evidence; chạy bộ 30 tiêu chí bằng dữ liệu JSON thực tế và 05 tệp nguồn; lưu log, phiên bản mô hình và kết quả có thể tái lập.
+
+## F. Giới hạn và kiểm soát thay đổi
+
+- Các truy vấn Supabase trong lần rà soát này đều là SELECT/đọc metadata; không có migration, DDL, DML, thay đổi RLS, bucket, secret hay dữ liệu.
+- Chưa kiểm tra hết RPC/grants, mọi trigger, storage lifecycle, và test thực tế bằng các vai trò người dùng khác nhau.
+- Chưa merge PR #10, chưa triển khai Production.
+- Mọi sửa RLS cần kiểm thử trên nhánh/database thử nghiệm trước; không sửa trực tiếp production chỉ dựa trên rà soát tĩnh.
