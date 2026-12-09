@@ -66,6 +66,11 @@ export const AttpDossierProcessingPanel: React.FC<{ dossierId: string; documents
     });
   }, []);
 
+  const loadTimeline = useCallback(async () => {
+    const events = await rpc<any[]>("get_attp_dossier_audit_timeline", { p_dossier_id: dossierId, p_before: null, p_limit: 50 });
+    setTimeline(events || []);
+  }, [dossierId]);
+
   const loadCaseData = useCallback(async () => {
     const { url, anonKey } = getAuthConfig();
     const token = getAccessToken();
@@ -80,13 +85,12 @@ export const AttpDossierProcessingPanel: React.FC<{ dossierId: string; documents
       setIsLeader(Array.isArray(roles) && roles.some((row: any) => row.role_code === "LANH_DAO" || row.role_code === "QUAN_TRI"));
     }
     if (caseResponse.ok) setCases(await caseResponse.json());
-    const [links, events] = await Promise.all([
+    const [links] = await Promise.all([
       rpc<Lineage[]>("get_attp_dossier_case_lineage", { p_dossier_id: dossierId }),
-      rpc<any[]>("get_attp_dossier_audit_timeline", { p_dossier_id: dossierId, p_before: null, p_limit: 50 }),
+      loadTimeline(),
     ]);
     setLineage(links || []);
-    setTimeline(events || []);
-  }, [dossierId]);
+  }, [dossierId, loadTimeline]);
 
   useEffect(() => {
     let active = true;
@@ -154,6 +158,7 @@ export const AttpDossierProcessingPanel: React.FC<{ dossierId: string; documents
       });
       const runId = Object.entries(pagesByRun).find(([, rows]) => rows.some(row => row.page_id === page.page_id))?.[0];
       if (runId) await loadPages(runId);
+      await loadTimeline();
       setNotice(status === "CONFIRMED" ? "Đã xác nhận trang " + page.page_number + "." : status === "CORRECTED" ? "Đã lưu nội dung chỉnh sửa trang " + page.page_number + "." : "Đã ghi nhận từ chối trang " + page.page_number + ".");
     } catch (error) { setNotice(error instanceof Error ? error.message : "Không lưu được kết quả rà soát trang."); }
     finally { setBusy(""); }
@@ -184,6 +189,7 @@ export const AttpDossierProcessingPanel: React.FC<{ dossierId: string; documents
       setLinkCaseId("");
       const rows = await rpc<Lineage[]>("get_attp_dossier_case_lineage", { p_dossier_id: dossierId });
       setLineage(rows || []);
+      await loadTimeline();
       setNotice("Đã ghi nhận liên kết hồ sơ theo lựa chọn của lãnh đạo.");
     } catch (error) { setNotice(error instanceof Error ? error.message : "Không thiết lập được liên kết hồ sơ."); }
     finally { setBusy(""); }
@@ -196,6 +202,7 @@ export const AttpDossierProcessingPanel: React.FC<{ dossierId: string; documents
     try {
       await rpc<void>("revoke_attp_dossier_case_link", { p_link_id: linkId, p_reason: reason.trim() });
       setLineage(await rpc<Lineage[]>("get_attp_dossier_case_lineage", { p_dossier_id: dossierId }));
+      await loadTimeline();
       setNotice("Đã ghi nhận hủy liên kết và lý do.");
     } catch (error) { setNotice(error instanceof Error ? error.message : "Không hủy được liên kết."); }
     finally { setBusy(""); }
