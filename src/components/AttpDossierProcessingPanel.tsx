@@ -30,10 +30,11 @@ async function sha256(file: File): Promise<string | null> {
 }
 
 const fmt = (value?: string | null) => value ? new Date(value).toLocaleString("vi-VN") : "—";
-const runStatusLabel = (value: string) => ({ PROCESSING: "Đang xử lý", COMPLETED: "Đã xử lý", PARTIAL: "Một phần", FAILED: "Thất bại", CANCELLED: "Đã hủy" }[value] || value);
-const pageStatusLabel = (value: string) => ({ DAT: "Đạt về kỹ thuật", CAN_KIEM_TRA: "Cần kiểm tra", KHONG_DOC_DUOC: "Không đọc được" }[value] || value);
-const reviewStatusLabel = (value: string) => ({ PENDING: "Chờ rà soát", CONFIRMED: "Đã xác nhận", CORRECTED: "Đã chỉnh sửa", REJECTED: "Đã từ chối" }[value] || value);
-const operationLabel = (value?: string) => ({ INSERT: "Tạo mới", UPDATE: "Cập nhật", DELETE: "Xóa" }[value || ""] || value || "Sự kiện");
+const labelFrom = (labels: Record<string, string>, value: string) => labels[value] || value;
+const runStatusLabel = (value: string) => labelFrom({ PROCESSING: "Đang xử lý", COMPLETED: "Đã xử lý", PARTIAL: "Một phần", FAILED: "Thất bại", CANCELLED: "Đã hủy" }, value);
+const pageStatusLabel = (value: string) => labelFrom({ DAT: "Đạt về kỹ thuật", CAN_KIEM_TRA: "Cần kiểm tra", KHONG_DOC_DUOC: "Không đọc được" }, value);
+const reviewStatusLabel = (value: string) => labelFrom({ PENDING: "Chờ rà soát", CONFIRMED: "Đã xác nhận", CORRECTED: "Đã chỉnh sửa", REJECTED: "Đã từ chối" }, value);
+const operationLabel = (value?: string) => value ? labelFrom({ INSERT: "Tạo mới", UPDATE: "Cập nhật", DELETE: "Xóa" }, value) : "Sự kiện";
 
 export const AttpDossierProcessingPanel: React.FC<{ dossierId: string; documents: DocumentItem[] }> = ({ dossierId, documents }) => {
   const [runsByDoc, setRunsByDoc] = useState<Record<string, Run[]>>({});
