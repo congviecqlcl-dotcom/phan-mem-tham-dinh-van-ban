@@ -221,7 +221,7 @@ export const AttpDossierProcessingPanel: React.FC<{ dossierId: string; documents
         p_reviewed_text: status === "REJECTED" ? null : text,
         p_reason: reason || null,
       });
-      const runId = Object.entries(pagesByRun).find(([, rows]) => rows.some(row => row.page_id === page.page_id))?.[0];
+      const runId = Object.entries(pagesByRun as Record<string, Page[]>).find(([, rows]) => rows.some(row => row.page_id === page.page_id))?.[0];
       if (runId) await loadPages(runId);
       await loadTimeline();
       setNotice(status === "CONFIRMED" ? "Đã xác nhận trang " + page.page_number + "." : status === "CORRECTED" ? "Đã lưu nội dung chỉnh sửa trang " + page.page_number + "." : "Đã ghi nhận từ chối trang " + page.page_number + ".");
