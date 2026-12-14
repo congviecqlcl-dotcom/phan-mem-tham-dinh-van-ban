@@ -121,26 +121,39 @@ export const AttpDossierProcessingPanel: React.FC<{ dossierId: string; documents
       });
     } catch (saveError) {
       // A lost HTTP response can occur after PostgreSQL committed. Read the run before offering retry.
+      let latest: Run[];
       try {
-        const latest = await rpc<Run[]>("get_attp_dossier_processing_runs", { p_document_id: doc.id });
-        const saved = (latest || []).find(run => run.run_id === pending.runId && run.run_status !== "PROCESSING");
-        if (!saved) throw saveError;
-        setPendingSaves(prev => { const next = { ...prev }; delete next[doc.id]; return next; });
-        setRunsByDoc(prev => ({ ...prev, [doc.id]: latest || [] }));
-        setSelectedRun(prev => ({ ...prev, [doc.id]: pending.runId }));
-        await loadPages(pending.runId);
-        setNotice("Máy chủ đã ghi nhận lượt xử lý dù phản hồi mạng bị gián đoạn. Đã tải lại kết quả; vui lòng rà soát từng trang.");
-        return;
+        latest = await rpc<Run[]>("get_attp_dossier_processing_runs", { p_document_id: doc.id });
       } catch {
         setPendingSaves(prev => ({ ...prev, [doc.id]: pending }));
         throw saveError;
       }
+      const saved = (latest || []).find(run => run.run_id === pending.runId && run.run_status !== "PROCESSING");
+      if (!saved) {
+        setPendingSaves(prev => ({ ...prev, [doc.id]: pending }));
+        throw saveError;
+      }
+      setPendingSaves(prev => { const next = { ...prev }; delete next[doc.id]; return next; });
+      setRunsByDoc(prev => ({ ...prev, [doc.id]: latest || [] }));
+      setSelectedRun(prev => ({ ...prev, [doc.id]: pending.runId }));
+      try {
+        await loadPages(pending.runId);
+        setNotice("Máy chủ đã ghi nhận lượt xử lý dù phản hồi mạng bị gián đoạn. Đã tải lại kết quả; vui lòng rà soát từng trang.");
+      } catch {
+        setNotice("Máy chủ đã ghi nhận lượt xử lý. Không tải lại được nội dung trang; hãy chọn lại lượt xử lý trong lịch sử để tải dữ liệu.");
+      }
+      return;
     }
+
     setPendingSaves(prev => { const next = { ...prev }; delete next[doc.id]; return next; });
-    await loadRuns(doc.id);
-    setSelectedRun(prev => ({ ...prev, [doc.id]: pending.runId }));
-    await loadPages(pending.runId);
-    setNotice("Đã lưu lượt xử lý #" + pending.runId + ". " + pending.totalPages + " trang đang chờ công chức rà soát; mã SHA-256 " + (pending.hash || "không tính được") + ". Chưa đưa nội dung vào hồ sơ thẩm định.");
+    try {
+      await loadRuns(doc.id);
+      setSelectedRun(prev => ({ ...prev, [doc.id]: pending.runId }));
+      await loadPages(pending.runId);
+      setNotice("Đã lưu lượt xử lý #" + pending.runId + ". " + pending.totalPages + " trang đang chờ công chức rà soát; mã SHA-256 " + (pending.hash || "không tính được") + ". Chưa đưa nội dung vào hồ sơ thẩm định.");
+    } catch {
+      setNotice("Đã lưu kết quả OCR lên máy chủ nhưng không tải lại được lịch sử/trang. Hãy tải lại dữ liệu hồ sơ; không cần chạy OCR lại.");
+    }
   };
 
   const retryPendingSave = async (doc: DocumentItem) => {
@@ -188,8 +201,8 @@ export const AttpDossierProcessingPanel: React.FC<{ dossierId: string; documents
       await persistRunResult(doc, pending);
     } catch (error) {
       const detail = error instanceof Error ? error.message : "lỗi không xác định";
-      if (runCreated && pendingSaves[doc.id]) {
-        setNotice("Đã tạo lượt OCR nhưng chưa lưu được kết quả trang. Có thể thử lưu lại ngay bên dưới; không tải lại hoặc đóng tab để tránh mất kết quả đang giữ trong bộ nhớ. Chi tiết: " + detail);
+      if (runCreated) {
+        setNotice("Đã tạo lượt OCR nhưng có lỗi trong bước lưu/tải lại. Nếu xuất hiện nút “Thử lưu lại kết quả OCR”, hãy dùng nút đó và không đóng tab; nếu không có nút này, hãy kiểm tra lịch sử lượt xử lý trước khi chạy lại. Chi tiết: " + detail);
       } else {
         setNotice(detail || "Không xử lý được PDF.");
       }
