@@ -7,6 +7,8 @@ type Run = { run_id: string; run_no: number; run_status: string; started_at: str
 type Page = { page_id: string; page_number: number; extraction_source: string; recognized_text: string; confidence: number; page_status: string; review_status: string; reviewed_text: string | null; correction_note: string | null; reviewer_name: string | null; reviewed_at: string | null };
 type CaseRow = { id: string; case_code: string; procedure_type: string; status: string; created_at: string };
 type Lineage = { link_id: string; link_type: string; link_status: string; case_id: string; case_code: string; procedure_type: string; case_status: string; version_no: number | null; version_type: string | null; submitted_at: string | null; run_code: string | null; run_status: string | null; run_started_at: string | null };
+type ProcessingPageInput = { page_number: number; extraction_source: string; recognized_text: string; confidence: number; page_status: string };
+type PendingSave = { runId: string; pages: ProcessingPageInput[]; textLayerPages: number; ocrPages: number; totalPages: number; hash: string | null };
 
 async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   const { url, anonKey } = getAuthConfig();
@@ -38,6 +40,8 @@ const operationLabel = (value?: string) => value ? labelFrom({ INSERT: "Tạo m�
 
 export const AttpDossierProcessingPanel: React.FC<{ dossierId: string; documents: DocumentItem[] }> = ({ dossierId, documents }) => {
   const [runsByDoc, setRunsByDoc] = useState<Record<string, Run[]>>({});
+  // Keep OCR output in component memory only; never persist unreviewed text in localStorage/sessionStorage.
+  const [pendingSaves, setPendingSaves] = useState<Record<string, PendingSave>>({});
   const [selectedRun, setSelectedRun] = useState<Record<string, string>>({});
   const [pagesByRun, setPagesByRun] = useState<Record<string, Page[]>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -108,9 +112,66 @@ export const AttpDossierProcessingPanel: React.FC<{ dossierId: string; documents
 
   const pdfDocuments = useMemo(() => documents.filter(d => d.storagePath && (/\.pdf$/i.test(d.name) || d.type === "application/pdf")), [documents]);
 
+  const persistRunResult = async (doc: DocumentItem, pending: PendingSave) => {
+    try {
+      await rpc<void>("save_attp_document_processing_pages", {
+        p_run_id: pending.runId, p_pages: pending.pages, p_run_status: "COMPLETED",
+        p_text_layer_pages: pending.textLayerPages, p_ocr_pages: pending.ocrPages,
+        p_error_code: null, p_error_message: null,
+      });
+    } catch (saveError) {
+      // A lost HTTP response can occur after PostgreSQL committed. Read the run before offering retry.
+      let latest: Run[];
+      try {
+        latest = await rpc<Run[]>("get_attp_dossier_processing_runs", { p_document_id: doc.id });
+      } catch {
+        setPendingSaves(prev => ({ ...prev, [doc.id]: pending }));
+        throw saveError;
+      }
+      const saved = (latest || []).find(run => run.run_id === pending.runId && run.run_status !== "PROCESSING");
+      if (!saved) {
+        setPendingSaves(prev => ({ ...prev, [doc.id]: pending }));
+        throw saveError;
+      }
+      setPendingSaves(prev => { const next = { ...prev }; delete next[doc.id]; return next; });
+      setRunsByDoc(prev => ({ ...prev, [doc.id]: latest || [] }));
+      setSelectedRun(prev => ({ ...prev, [doc.id]: pending.runId }));
+      try {
+        await loadPages(pending.runId);
+        setNotice("Máy chủ đã ghi nhận lượt xử lý dù phản hồi mạng bị gián đoạn. Đã tải lại kết quả; vui lòng rà soát từng trang.");
+      } catch {
+        setNotice("Máy chủ đã ghi nhận lượt xử lý. Không tải lại được nội dung trang; hãy chọn lại lượt xử lý trong lịch sử để tải dữ liệu.");
+      }
+      return;
+    }
+
+    setPendingSaves(prev => { const next = { ...prev }; delete next[doc.id]; return next; });
+    try {
+      await loadRuns(doc.id);
+      setSelectedRun(prev => ({ ...prev, [doc.id]: pending.runId }));
+      await loadPages(pending.runId);
+      setNotice("Đã lưu lượt xử lý #" + pending.runId + ". " + pending.totalPages + " trang đang chờ công chức rà soát; mã SHA-256 " + (pending.hash || "không tính được") + ". Chưa đưa nội dung vào hồ sơ thẩm định.");
+    } catch {
+      setNotice("Đã lưu kết quả OCR lên máy chủ nhưng không tải lại được lịch sử/trang. Hãy tải lại dữ liệu hồ sơ; không cần chạy OCR lại.");
+    }
+  };
+
+  const retryPendingSave = async (doc: DocumentItem) => {
+    const pending = pendingSaves[doc.id];
+    if (!pending) return;
+    setBusy("save:" + doc.id);
+    setNotice("Đang thử lưu lại kết quả OCR còn giữ trong bộ nhớ của phiên làm việc…");
+    try {
+      await persistRunResult(doc, pending);
+    } catch (error) {
+      setNotice("Chưa lưu được kết quả. Dữ liệu OCR vẫn được giữ trong bộ nhớ của tab hiện tại; không đóng hoặc tải lại trang. Chi tiết: " + (error instanceof Error ? error.message : "lỗi không xác định"));
+    } finally { setBusy(""); }
+  };
+
   const processPdf = async (doc: DocumentItem) => {
     if (!doc.storagePath) return;
     setBusy(doc.id); setNotice("Đang tải tệp gốc từ kho riêng tư và xử lý OCR trong trình duyệt…");
+    let runCreated = false;
     try {
       const { url, anonKey } = getAuthConfig();
       const token = getAccessToken();
@@ -126,22 +187,25 @@ export const AttpDossierProcessingPanel: React.FC<{ dossierId: string; documents
         p_engine_name: "PDF.js + Tesseract.js (trình duyệt)", p_engine_version: "pdfjs-dist 3.11.174; tesseract.js 6.0.1",
         p_language_code: "vie", p_file_sha256: hash, p_total_pages: result.pages.length,
       });
-      const pages = result.pages.map(page => ({
+      runCreated = true;
+      const pages: ProcessingPageInput[] = result.pages.map(page => ({
         page_number: page.page, extraction_source: page.source === "lop_van_ban" ? "LOP_VAN_BAN" : "OCR",
         recognized_text: page.text, confidence: page.confidence,
         page_status: page.status === "dat" ? "DAT" : page.status === "can_kiem_tra" ? "CAN_KIEM_TRA" : "KHONG_DOC_DUOC",
       }));
-      await rpc<void>("save_attp_document_processing_pages", {
-        p_run_id: runId, p_pages: pages, p_run_status: "COMPLETED",
-        p_text_layer_pages: result.textLayerPageCount, p_ocr_pages: result.ocrPageCount,
-        p_error_code: null, p_error_message: null,
-      });
-      await loadRuns(doc.id);
-      setSelectedRun(prev => ({ ...prev, [doc.id]: runId }));
-      await loadPages(runId);
-      setNotice("Đã lưu lượt xử lý #" + runId + ". " + result.pages.length + " trang đang chờ công chức rà soát; mã SHA-256 " + (hash || "không tính được") + ". Chưa đưa nội dung vào hồ sơ thẩm định.");
+      const pending: PendingSave = {
+        runId, pages, textLayerPages: result.textLayerPageCount,
+        ocrPages: result.ocrPageCount, totalPages: result.pages.length, hash,
+      };
+      setPendingSaves(prev => ({ ...prev, [doc.id]: pending }));
+      await persistRunResult(doc, pending);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Không xử lý được PDF.");
+      const detail = error instanceof Error ? error.message : "lỗi không xác định";
+      if (runCreated) {
+        setNotice("Đã tạo lượt OCR nhưng có lỗi trong bước lưu/tải lại. Nếu xuất hiện nút “Thử lưu lại kết quả OCR”, hãy dùng nút đó và không đóng tab; nếu không có nút này, hãy kiểm tra lịch sử lượt xử lý trước khi chạy lại. Chi tiết: " + detail);
+      } else {
+        setNotice(detail || "Không xử lý được PDF.");
+      }
     } finally { setBusy(""); }
   };
 
@@ -157,7 +221,7 @@ export const AttpDossierProcessingPanel: React.FC<{ dossierId: string; documents
         p_reviewed_text: status === "REJECTED" ? null : text,
         p_reason: reason || null,
       });
-      const runId = Object.entries(pagesByRun).find(([, rows]) => rows.some(row => row.page_id === page.page_id))?.[0];
+      const runId = Object.entries(pagesByRun as Record<string, Page[]>).find(([, rows]) => rows.some(row => row.page_id === page.page_id))?.[0];
       if (runId) await loadPages(runId);
       await loadTimeline();
       setNotice(status === "CONFIRMED" ? "Đã xác nhận trang " + page.page_number + "." : status === "CORRECTED" ? "Đã lưu nội dung chỉnh sửa trang " + page.page_number + "." : "Đã ghi nhận từ chối trang " + page.page_number + ".");
@@ -215,6 +279,10 @@ export const AttpDossierProcessingPanel: React.FC<{ dossierId: string; documents
       {pdfDocuments.length === 0 ? <p className="text-sm text-neutral-500">Hồ sơ chưa có tệp PDF có đường dẫn lưu trữ.</p> : pdfDocuments.map(doc => <div key={doc.id} className="rounded-lg border bg-white p-3 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2"><div className="min-w-0"><div className="font-medium text-sm truncate">{doc.name}</div><div className="text-xs text-neutral-500">{Math.ceil(doc.size / 1024)} KB · {runsByDoc[doc.id]?.length || 0} lượt xử lý đã lưu</div></div>
           <button disabled={!!busy} onClick={() => void processPdf(doc)} className="rounded-lg bg-sky-800 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy === doc.id ? "Đang xử lý…" : "Xử lý / OCR lại"}</button></div>
+        {pendingSaves[doc.id] && <div className="rounded border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 space-y-2">
+          <p>Kết quả OCR đã tạo nhưng chưa xác nhận lưu thành công. Nội dung đang được giữ tạm trong bộ nhớ tab này, chưa đưa vào hồ sơ thẩm định.</p>
+          <button disabled={!!busy} onClick={() => void retryPendingSave(doc)} className="rounded bg-amber-700 px-3 py-2 font-semibold text-white disabled:opacity-50">{busy === "save:" + doc.id ? "Đang thử lưu…" : "Thử lưu lại kết quả OCR"}</button>
+        </div>}
         {(runsByDoc[doc.id] || []).length > 0 && <div className="space-y-2">
           <label className="block text-xs font-medium">Lịch sử xử lý<select className="ml-2 rounded border p-1" value={selectedRun[doc.id] || ""} onChange={e => setSelectedRun(prev => ({ ...prev, [doc.id]: e.target.value }))}>{(runsByDoc[doc.id] || []).map(run => <option key={run.run_id} value={run.run_id}>Lượt #{run.run_no} · {runStatusLabel(run.run_status)} · {fmt(run.started_at)}{run.is_current ? " · Hiện hành" : ""}</option>)}</select></label>
           {(pagesByRun[selectedRun[doc.id]] || []).map(page => <article key={page.page_id} className="rounded-lg border border-neutral-200 p-3 space-y-2">
