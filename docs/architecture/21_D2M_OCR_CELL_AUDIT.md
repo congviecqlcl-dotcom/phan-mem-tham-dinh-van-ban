@@ -28,6 +28,7 @@ Không lưu byte ảnh cắt hoặc bản sao PDF. Có thể truy ngược trang
 - Chỉ RPC có kiểm tra auth.uid() và private.can_edit_attp_dossier() mới được ghi; RPC đọc kiểm tra private.can_access_attp_dossier().
 - Bảng có trigger chặn UPDATE, DELETE và TRUNCATE. Không có chức năng sửa/xóa lịch sử.
 - Mỗi lần gửi có submission_id và từng ô có event_id duy nhất. Gửi lại đúng payload sau lỗi mạng là idempotent; dùng lại mã sự kiện với payload khác bị từ chối.
+- Vai trò Chỉ tiêu/Kết quả được kiểm tra theo số cột khác nhau, không theo số ô; một cột có thể có nhiều dòng dữ liệu.
 - Với cùng table_id/cell_id, sự kiện mới phải tham chiếu đúng previous_event_id mới nhất; RPC khóa bản ghi trang để tuần tự hóa các lần ghi cùng trang.
 - Hệ thống kiểm tra duy nhất một cột Chỉ tiêu và một cột Kết quả, không trùng vai trò cột.
 - Tọa độ ô phải nằm trong ảnh trang; SHA-256 được lấy từ processing run ở máy chủ, không tin giá trị hash do trình duyệt gửi.
@@ -43,11 +44,12 @@ Không lưu byte ảnh cắt hoặc bản sao PDF. Có thể truy ngược trang
 - Lịch sử từng ô không thay thế nhật ký cấp trang, không tự động xác nhận trang và không quyết định hồ sơ đủ điều kiện ATTP.
 - Chưa có benchmark độc lập trên tập PDF ATTP thật đã ẩn danh và gán nhãn.
 - Chưa có kiểm thử HTTP JWT nhiều người dùng thật; kiểm thử SQL hiện tại dùng JWT claim mô phỏng trong giao dịch rollback-only.
-- Migration DEV: `20261215084246_attp_table_cell_audit_v1`. Không áp dụng Production.
+- Migration DEV: `20261215084246_attp_table_cell_audit_v1` và `20261215084631_attp_cell_role_column_validation_v1`. Không áp dụng Production.
 
 ## Kiểm thử DEV
 Kiểm thử rollback-only đã xác minh:
-- Ghi hai ô với vai trò Chỉ tiêu/Kết quả.
+- Ghi bảng nhiều dòng (3 dòng × 2 cột), trong đó vai trò Chỉ tiêu/Kết quả lặp theo từng dòng nhưng chỉ ánh xạ tới đúng một cột.
+- Từ chối cấu hình gán cùng vai trò nghiệp vụ cho hai cột khác nhau.
 - Gửi lại cùng submission/event IDs không nhân đôi (idempotent replay).
 - Ghi sự kiện chỉnh sửa mới nối previous_event_id.
 - Truy vấn lịch sử trả đủ chuỗi sự kiện.
