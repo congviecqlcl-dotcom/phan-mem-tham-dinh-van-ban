@@ -34,7 +34,7 @@ async function sha256(file: File): Promise<string | null> {
 const fmt = (value?: string | null) => value ? new Date(value).toLocaleString("vi-VN") : "—";
 const labelFrom = (labels: Record<string, string>, value: string) => labels[value] || value;
 const runStatusLabel = (value: string) => labelFrom({ PROCESSING: "Đang xử lý", COMPLETED: "Đã xử lý", PARTIAL: "Một phần", FAILED: "Thất bại", CANCELLED: "Đã hủy" }, value);
-const pageStatusLabel = (value: string) => labelFrom({ DAT: "Đạt về kỹ thuật", CAN_KIEM_TRA: "Cần kiểm tra", KHONG_DOC_DUOC: "Không đọc được" }, value);
+const pageStatusLabel = (value: string) => labelFrom({ DAT: "Có văn bản trích xuất – chưa xác nhận", CAN_KIEM_TRA: "Cần kiểm tra", KHONG_DOC_DUOC: "Không đọc được" }, value);
 const reviewStatusLabel = (value: string) => labelFrom({ PENDING: "Chờ rà soát", CONFIRMED: "Đã xác nhận", CORRECTED: "Đã chỉnh sửa", REJECTED: "Đã từ chối" }, value);
 const operationLabel = (value?: string) => value ? labelFrom({ INSERT: "Tạo mới", UPDATE: "Cập nhật", DELETE: "Xóa" }, value) : "Sự kiện";
 const STALE_RUN_MS = 2 * 60 * 60 * 1000;
@@ -309,7 +309,7 @@ export const AttpDossierProcessingPanel: React.FC<{ dossierId: string; documents
             </div> : null;
           })()}
           {(pagesByRun[selectedRun[doc.id]] || []).map(page => <article key={page.page_id} className="rounded-lg border border-neutral-200 p-3 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs"><strong>Trang {page.page_number}</strong><span>{page.extraction_source === "OCR" ? "Nhận dạng ảnh" : "Lớp văn bản"} · Độ tin cậy {Number(page.confidence).toFixed(1)}% · {pageStatusLabel(page.page_status)} · {reviewStatusLabel(page.review_status)}</span></div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs"><strong>Trang {page.page_number}</strong><span>{page.extraction_source === "OCR" ? "Nhận dạng ảnh · Confidence OCR " + Number(page.confidence).toFixed(1) + "%" : "Lớp văn bản PDF · Không áp dụng confidence OCR"} · {pageStatusLabel(page.page_status)} · {reviewStatusLabel(page.review_status)}</span></div>
             <textarea value={drafts[page.page_id] ?? page.reviewed_text ?? page.recognized_text} onChange={e => setDrafts(prev => ({ ...prev, [page.page_id]: e.target.value }))} rows={5} className="w-full rounded border p-2 text-xs" />
             <input value={reasons[page.page_id] || page.correction_note || ""} onChange={e => setReasons(prev => ({ ...prev, [page.page_id]: e.target.value }))} placeholder="Lý do chỉnh sửa/từ chối (bắt buộc với hai thao tác này)" className="w-full rounded border p-2 text-xs" />
             <div className="flex flex-wrap gap-2"><button disabled={!!busy || page.review_status !== "PENDING" && page.review_status !== "REJECTED"} onClick={() => void reviewPage(page,"CONFIRMED")} className="rounded bg-emerald-700 px-3 py-1.5 text-xs text-white disabled:opacity-40">Xác nhận đúng</button><button disabled={!!busy || page.review_status !== "PENDING" && page.review_status !== "REJECTED"} onClick={() => void reviewPage(page,"CORRECTED")} className="rounded bg-amber-600 px-3 py-1.5 text-xs text-white disabled:opacity-40">Lưu nội dung sửa</button><button disabled={!!busy || page.review_status !== "PENDING" && page.review_status !== "REJECTED"} onClick={() => void reviewPage(page,"REJECTED")} className="rounded bg-red-700 px-3 py-1.5 text-xs text-white disabled:opacity-40">Từ chối kết quả</button></div>
