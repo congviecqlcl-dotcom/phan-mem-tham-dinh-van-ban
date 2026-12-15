@@ -154,6 +154,12 @@ begin
 
   if (select count(distinct value->>'cell_id') from jsonb_array_elements(p_cells))
       <> jsonb_array_length(p_cells)
+    or (select count(distinct (value->>'row_index') || ':' || (value->>'column_index')) from jsonb_array_elements(p_cells))
+      <> jsonb_array_length(p_cells)
+    or (select count(*) filter (where value->>'column_role'='parameter') from jsonb_array_elements(p_cells)) <> 1
+    or (select count(*) filter (where value->>'column_role'='result') from jsonb_array_elements(p_cells)) <> 1
+    or (select count(distinct value->>'column_role') filter (where nullif(value->>'column_role','') is not null) from jsonb_array_elements(p_cells))
+      <> (select count(*) filter (where nullif(value->>'column_role','') is not null) from jsonb_array_elements(p_cells))
     or exists (
       select 1 from jsonb_array_elements(p_cells) e
       where nullif(e->>'event_id','') is null
@@ -197,7 +203,8 @@ begin
       or length(v_original)>10000 or length(v_reviewed)>10000 then
       raise exception 'Tọa độ, chỉ số hoặc nội dung ô vượt giới hạn cho phép' using errcode='22023';
     end if;
-    if v_action not in ('CONFIRMED','CORRECTED')
+    if v_action is null or v_confidence is null
+      or v_action not in ('CONFIRMED','CORRECTED')
       or (v_action='CONFIRMED' and v_reviewed<>v_original)
       or (v_action='CORRECTED' and (v_reviewed=v_original or v_reason is null)) then
       raise exception 'Mỗi ô phải được xác nhận đúng nội dung OCR hoặc chỉnh sửa kèm lý do' using errcode='22023';
@@ -211,6 +218,11 @@ begin
         or v_existing.table_id<>p_table_id
         or v_existing.cell_id<>v_cell_id
         or v_existing.page_id<>v_page.id
+        or v_existing.dossier_id<>v_page.dossier_id
+        or v_existing.document_id<>v_page.document_id
+        or v_existing.processing_run_id<>v_page.processing_run_id
+        or v_existing.previous_event_id is distinct from v_previous_event_id
+        or v_existing.source_file_sha256 is distinct from v_run.file_sha256
         or v_existing.actor_user_id<>auth.uid()
         or v_existing.row_index<>v_row_index
         or v_existing.column_index<>v_column_index
@@ -244,8 +256,14 @@ begin
     where table_id=p_table_id and cell_id=v_cell_id
     order by occurred_at desc, event_id desc
     limit 1;
-    if v_latest.event_id is distinct from v_previous_event_id then
-      raise exception 'Lịch sử ô đã thay đổi hoặc bị thiếu phiên bản trước; hãy tải lại lịch sử trước khi lưu' using errcode='40001';
+    if v_latest.event_id is distinct from v_previous_event_id
+      or (v_latest.event_id is not null and (
+        v_latest.page_id<>v_page.id
+        or v_latest.dossier_id<>v_page.dossier_id
+        or v_latest.document_id<>v_page.document_id
+        or v_latest.processing_run_id<>v_page.processing_run_id
+      )) then
+      raise exception 'Lịch sử ô đã thay đổi, thuộc trang khác hoặc bị thiếu phiên bản trước; hãy tải lại lịch sử trước khi lưu' using errcode='40001';
     end if;
 
     insert into public.attp_document_table_cell_events(
