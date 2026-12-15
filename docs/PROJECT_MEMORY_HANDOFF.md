@@ -125,6 +125,22 @@ Sau E2E, thực hiện kiểm thử HTTP JWT nhiều tài khoản bằng tài kh
 - Nếu thiếu dữ liệu hoặc kết quả công cụ, nói rõ chưa xác minh; không suy đoán.
 - Giữ vai trò công chức là người kiểm tra và quyết định cuối cùng.
 
+## 12. Cập nhật kiểm thử PDF ATTP từ Library – 15/12/2026
+
+Đã thực hiện kiểm thử kỹ thuật sơ bộ trên một báo cáo kiểm nghiệm PDF scan 17 trang trong Library. Không đưa PDF, ảnh trang, ảnh cắt, nội dung OCR hoặc thông tin định danh lên GitHub.
+
+- PDF không mã hóa, 17 trang A4; `pdftotext` không lấy được lớp văn bản nhúng có ý nghĩa.
+- Dựng ảnh trang bằng Poppler ở 108 dpi (gần kích thước PDF.js scale 1.5), không phải runtime browser PDF.js.
+- OCR toàn trang bằng Tesseract CLI có sai sót ở dữ liệu số; thử OCR ô số thập phân riêng cũng có trường hợp mất dấu thập phân. Đây là phép thử đối chứng CLI, không khẳng định giống hệt Tesseract.js.
+- Tái hiện logic D2j trên vùng bảng với tham số mặc định (darknessThreshold 110, lineCoverageThreshold 0.68, mergeDistance 2) không phát hiện đường kẻ trên hai trang bảng thử.
+- Tăng ngưỡng tối cố định cho kết quả không ổn định giữa các trang: có trang tạo lưới có vẻ đầy đủ ở một ngưỡng cao, trang khác vẫn thiếu đường biên cột hoặc sinh thêm đường ngang. Không giải quyết bằng cách chỉ tăng threshold cố định.
+- Đây là phát hiện kỹ thuật sơ bộ trên ảnh Poppler gần tương đương, cần xác nhận lại với PDF.js trong browser E2E.
+- Vercel Preview D2m READY nhưng HTTP request chuyển hướng 302 sang Vercel SSO. Môi trường hiện tại không có phiên đăng nhập/OIDC token hợp lệ; do đó chưa chạy UI E2E, RPC audit bằng JWT thật hoặc kiểm thử hai tài khoản. Không tắt Deployment Protection, không dùng bypass secret.
+- Không có thay đổi database, không ghi dữ liệu hồ sơ lên DEV, không thay đổi Production, không merge.
+- Báo cáo: [docs/architecture/22_D2M_PRELIMINARY_REAL_PDF_TEST.md](architecture/22_D2M_PRELIMINARY_REAL_PDF_TEST.md).
+
+**Bước kỹ thuật đề xuất tiếp theo: D2n – phát hiện lưới thích nghi theo tương phản/độ mảnh, fixture tổng hợp cho scan mờ và kiểm tra dữ liệu số thập phân; sau đó chạy browser E2E với phiên Preview được ủy quyền hợp lệ.**
+
 ## 11. Điểm khởi động nhanh cho cuộc trò chuyện mới
 
 Dán câu lệnh sau:
