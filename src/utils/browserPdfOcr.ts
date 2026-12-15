@@ -37,10 +37,22 @@ export function validatePdfOcrPageDimensions(width: number, height: number): voi
 export const PDF_OCR_MIN_TEXT_LENGTH = 120;
 export const PDF_OCR_MIN_MEANINGFUL_CHARACTERS = 60;
 
+/**
+ * Vietnamese digital-signature metadata can be the only selectable text on a scanned page.
+ * Remove this block only for the page-classification decision; it remains in the original PDF.
+ */
+export function removeDigitalSignatureMetadata(text: string): string {
+  return text.replace(
+    /Ký\\s*bởi\\s*:[\\s\\S]{0,600}?Ngày\\s*ký\\s*:[\\s\\S]{0,160}?(?:\\d{1,2}:\\d{2}:\\d{2}(?:\\s*[+-]\\d{2}:?\\d{2})?)/giu,
+    " ",
+  ).replace(/\\s+/g, " ").trim();
+}
+
 export function shouldOcrPdfPage(text: string): boolean {
-  const normalized = text.replace(/\s+/g, " ").trim();
-  const meaningfulCharacters = (normalized.match(/[\p{L}\p{N}]/gu) || []).length;
-  return normalized.length < PDF_OCR_MIN_TEXT_LENGTH ||
+  const normalized = text.replace(/\\s+/g, " ").trim();
+  const substantiveText = removeDigitalSignatureMetadata(normalized);
+  const meaningfulCharacters = (substantiveText.match(/[\\p{L}\\p{N}]/gu) || []).length;
+  return substantiveText.length < PDF_OCR_MIN_TEXT_LENGTH ||
     meaningfulCharacters < PDF_OCR_MIN_MEANINGFUL_CHARACTERS;
 }
 
