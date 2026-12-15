@@ -37,6 +37,8 @@ const runStatusLabel = (value: string) => labelFrom({ PROCESSING: "Đang xử l�
 const pageStatusLabel = (value: string) => labelFrom({ DAT: "Đạt về kỹ thuật", CAN_KIEM_TRA: "Cần kiểm tra", KHONG_DOC_DUOC: "Không đọc được" }, value);
 const reviewStatusLabel = (value: string) => labelFrom({ PENDING: "Chờ rà soát", CONFIRMED: "Đã xác nhận", CORRECTED: "Đã chỉnh sửa", REJECTED: "Đã từ chối" }, value);
 const operationLabel = (value?: string) => value ? labelFrom({ INSERT: "Tạo mới", UPDATE: "Cập nhật", DELETE: "Xóa" }, value) : "Sự kiện";
+const STALE_RUN_MS = 2 * 60 * 60 * 1000;
+const isStaleProcessingRun = (run: Run) => run.run_status === "PROCESSING" && Date.now() - new Date(run.started_at).getTime() >= STALE_RUN_MS;
 
 export const AttpDossierProcessingPanel: React.FC<{ dossierId: string; documents: DocumentItem[] }> = ({ dossierId, documents }) => {
   const [runsByDoc, setRunsByDoc] = useState<Record<string, Run[]>>({});
@@ -168,6 +170,20 @@ export const AttpDossierProcessingPanel: React.FC<{ dossierId: string; documents
     } finally { setBusy(""); }
   };
 
+  const markRunInterrupted = async (doc: DocumentItem, run: Run) => {
+    if (!isStaleProcessingRun(run)) return;
+    if (!window.confirm("Lượt xử lý này đã ở trạng thái Đang xử lý quá 2 giờ. Chỉ đánh dấu gián đoạn khi chắc chắn không còn tiến trình OCR đang chạy ở tab khác. Hệ thống không thể khôi phục văn bản OCR chưa được gửi lên máy chủ. Tiếp tục?")) return;
+    setBusy("recover:" + run.run_id);
+    try {
+      await rpc<void>("mark_attp_document_processing_run_interrupted", { p_run_id: run.run_id });
+      await loadRuns(doc.id);
+      await loadTimeline();
+      setNotice("Đã đánh dấu lượt xử lý bị gián đoạn. Không có nội dung OCR chưa lưu nào được phục hồi; hãy mở một lượt OCR mới nếu cần xử lý lại.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Không thể đánh dấu lượt xử lý bị gián đoạn.");
+    } finally { setBusy(""); }
+  };
+
   const processPdf = async (doc: DocumentItem) => {
     if (!doc.storagePath) return;
     setBusy(doc.id); setNotice("Đang tải tệp gốc từ kho riêng tư và xử lý OCR trong trình duyệt…");
@@ -285,6 +301,13 @@ export const AttpDossierProcessingPanel: React.FC<{ dossierId: string; documents
         </div>}
         {(runsByDoc[doc.id] || []).length > 0 && <div className="space-y-2">
           <label className="block text-xs font-medium">Lịch sử xử lý<select className="ml-2 rounded border p-1" value={selectedRun[doc.id] || ""} onChange={e => setSelectedRun(prev => ({ ...prev, [doc.id]: e.target.value }))}>{(runsByDoc[doc.id] || []).map(run => <option key={run.run_id} value={run.run_id}>Lượt #{run.run_no} · {runStatusLabel(run.run_status)} · {fmt(run.started_at)}{run.is_current ? " · Hiện hành" : ""}</option>)}</select></label>
+          {(() => {
+            const activeRun = (runsByDoc[doc.id] || []).find(run => run.run_id === selectedRun[doc.id]);
+            return activeRun && isStaleProcessingRun(activeRun) ? <div className="rounded border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 space-y-2">
+              <p>Lượt này đã ở trạng thái “Đang xử lý” ít nhất 2 giờ. Có thể đây là lượt bị gián đoạn, nhưng hệ thống không thể tự xác định tab cũ còn đang chạy hay không.</p>
+              <button disabled={!!busy} onClick={() => void markRunInterrupted(doc, activeRun)} className="rounded bg-amber-700 px-3 py-2 font-semibold text-white disabled:opacity-50">Đánh dấu lượt bị gián đoạn</button>
+            </div> : null;
+          })()}
           {(pagesByRun[selectedRun[doc.id]] || []).map(page => <article key={page.page_id} className="rounded-lg border border-neutral-200 p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs"><strong>Trang {page.page_number}</strong><span>{page.extraction_source === "OCR" ? "Nhận dạng ảnh" : "Lớp văn bản"} · Độ tin cậy {Number(page.confidence).toFixed(1)}% · {pageStatusLabel(page.page_status)} · {reviewStatusLabel(page.review_status)}</span></div>
             <textarea value={drafts[page.page_id] ?? page.reviewed_text ?? page.recognized_text} onChange={e => setDrafts(prev => ({ ...prev, [page.page_id]: e.target.value }))} rows={5} className="w-full rounded border p-2 text-xs" />
