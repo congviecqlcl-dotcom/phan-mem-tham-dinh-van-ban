@@ -33,6 +33,7 @@ type CellDraft = { text: string; reviewed: boolean; reason: string; originalText
 type TableCellAuditEvent = {
   event_id: string; table_id: string; cell_id: string; previous_event_id: string | null;
   row_index: number; column_index: number; column_role: string | null;
+  page_image_width: number; page_image_height: number; cell_x: number; cell_y: number; cell_width: number; cell_height: number;
   original_text: string; reviewed_text: string; review_action: "CONFIRMED" | "CORRECTED";
   reason: string | null; actor_user_id: string; actor_display_name: string | null; occurred_at: string;
 };
@@ -191,11 +192,46 @@ export const AttpTableOcrReview: React.FC<Props> = ({
       setRecognized([]);
       setDrafts({});
       setDetected(true);
-      setTableId(crypto.randomUUID());
-      setCellIds(Object.fromEntries(result.cells.map(cell => [cell.row + ":" + cell.column, crypto.randomUUID()])));
-      setPreviousEventIds({});
+      const groups = new Map<string, TableCellAuditEvent[]>();
+      auditHistory.forEach(event => groups.set(event.table_id, [...(groups.get(event.table_id) || []), event]));
+      const matchingGroup = [...groups.entries()].sort((a, b) => {
+        const latestA = Math.max(...a[1].map(event => new Date(event.occurred_at).getTime()));
+        const latestB = Math.max(...b[1].map(event => new Date(event.occurred_at).getTime()));
+        return latestB - latestA;
+      }).find(([, events]) => {
+        const latestByCell = new Map<string, TableCellAuditEvent>();
+        events.forEach(event => {
+          const key = event.row_index + ":" + event.column_index;
+          const previous = latestByCell.get(key);
+          if (!previous || new Date(event.occurred_at).getTime() > new Date(previous.occurred_at).getTime()) latestByCell.set(key, event);
+        });
+        return latestByCell.size === result.cells.length && result.cells.every(cell => {
+          const previous = latestByCell.get(cell.row + ":" + cell.column);
+          return previous
+            && previous.page_image_width === image.width && previous.page_image_height === image.height
+            && previous.cell_x === region.x + cell.x && previous.cell_y === region.y + cell.y
+            && previous.cell_width === cell.width && previous.cell_height === cell.height;
+        });
+      });
+      if (matchingGroup) {
+        const [existingTableId, events] = matchingGroup;
+        const latestByCell = new Map<string, TableCellAuditEvent>();
+        events.forEach(event => {
+          const key = event.row_index + ":" + event.column_index;
+          const previous = latestByCell.get(key);
+          if (!previous || new Date(event.occurred_at).getTime() > new Date(previous.occurred_at).getTime()) latestByCell.set(key, event);
+        });
+        setTableId(existingTableId);
+        setCellIds(Object.fromEntries([...latestByCell.values()].map(event => [event.row_index + ":" + event.column_index, event.cell_id])));
+        setPreviousEventIds(Object.fromEntries([...latestByCell.values()].map(event => [event.row_index + ":" + event.column_index, event.event_id])));
+        setNotice("Đã nhận diện đúng bảng đã có nhật ký. Các lần rà soát tiếp theo sẽ nối tiếp lịch sử cũ.");
+      } else {
+        setTableId(crypto.randomUUID());
+        setCellIds(Object.fromEntries(result.cells.map(cell => [cell.row + ":" + cell.column, crypto.randomUUID()])));
+        setPreviousEventIds({});
+        setNotice("Đã tạo nhóm bảng mới. Mọi lần xác nhận/chỉnh sửa sẽ được lưu thành sự kiện riêng.");
+      }
       setPendingSubmission(null);
-      setNotice("Phát hiện " + result.cells.length + " ô thuộc " + columns + " cột. Hãy gán vai trò cột trước khi OCR.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Không phát hiện được lưới bảng.");
     } finally { setBusy(""); }
