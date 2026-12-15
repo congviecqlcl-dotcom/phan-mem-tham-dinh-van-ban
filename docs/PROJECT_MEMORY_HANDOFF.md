@@ -76,7 +76,7 @@ Các PR #11–#23 trong trạng thái ghi nhận gần nhất đều là Draft/o
 - PR: [#23 – Add immutable per-cell OCR audit trail](https://github.com/congviecqlcl-dotcom/phan-mem-tham-dinh-van-ban/pull/23).
 - Base branch: `feature/attp-ocr-table-ui-d2l`.
 - Head SHA ghi nhận: `62f4c332c0b7a6396b2c3a472421969c0ea311b2`.
-- Vercel Preview ghi nhận READY: deployment `dpl_B6UYeaoDoTVgQtUHmgSsafmF6tFh`; URL https://phan-mem-tham-dinh-van-ban-git-feature-jzc031h6e-tuan-s-projects19.vercel.app (nếu link không mở, kiểm tra lại deployment từ Vercel).
+- Vercel Preview ghi nhận READY: deployment `dpl_B6UYeaoDoTVgQtUHmgSsafmF6tFh`; URL https://phan-mem-tham-dinh-van-jzc031h6e-tuan-s-projects19.vercel.app (nếu link không mở, kiểm tra lại deployment từ Vercel).
 - CI ghi nhận thành công cho commit nêu trên: TypeScript, unit tests và production build.
 - Supabase DEV migrations: `20261215084246_attp_table_cell_audit_v1`, `20261215084631_attp_cell_role_column_validation_v1`.
 - Bảng `public.attp_document_table_cell_events`: ghi event_id, submission_id, table_id, cell_id, liên kết hồ sơ/tài liệu/run/trang, previous_event_id, dòng/cột, vai trò, SHA-256 PDF, kích thước ảnh, tọa độ ô, OCR nguyên bản, nội dung đã rà soát, confidence, hành động CONFIRMED/CORRECTED, lý do, actor và thời điểm.
