@@ -22,7 +22,7 @@ describe("PDF page text-layer classification", () => {
     expect(shouldOcrPdfPage("")).toBe(true);
   });
   test("does not OCR a sufficiently substantive text layer", () => {
-    const body = "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM. ĐƠN ĐỀ NGHỊ CẤP GIẤY CHỨNG NHẬN CƠ SỞ ĐỦ ĐIỀU KIỆN AN TOÀN THỰC PHẨM. Tên cơ sở sản xuất kinh doanh: Công ty thực phẩm. Địa chỉ trụ sở và địa điểm sản xuất. Người đại diện theo pháp luật, ngành nghề kinh doanh, quy mô và điều kiện sản xuất.";
+    const body = "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM. ĐƠN ĐỀ NGHỊ CẤP GIẤY CHỨNG NHẬN CƠ SỞ ĐỦ ĐIỀU KIỆN AN TOÀN THỰC PHẨM. Tên cơ sở sản xuất kinh doanh: Công ty thực phẩm. Địa chỉ trụ sở và địa điểm sản xuất. Người đại diện theo pháp luật, ngành nghề kinh doanh, quy mô và điều kiện sản xuất. Hồ sơ kèm theo gồm bản sao đăng ký kinh doanh, thuyết minh cơ sở vật chất, trang thiết bị và quy trình bảo đảm an toàn thực phẩm.";
     expect(shouldOcrPdfPage(body)).toBe(false);
   });
 });
