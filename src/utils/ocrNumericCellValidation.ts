@@ -16,8 +16,9 @@ export type NumericCellValidation = {
   issues: NumericCellIssue[];
 };
 
-const NUMBER_PATTERN = /^[+-]?(?:\\d+(?:[.,]\\d+)?|[.,]\\d+)(?:[eE][+-]?\\d+)?$/u;
-const COMPARATOR_PATTERN = /^(?:<=|>=|<|>|≤|≥)\\s*/u;
+const NUMBER_PATTERN = /^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:[eE][+-]?\d+)?$/u;
+const COMPARATOR_PATTERN = /^(?:<=|>=|<|>|≤|≥)\s*/u;
+const NUMERIC_TOKEN_PATTERN = /[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:[eE][+-]?\d+)?/gu;
 
 /** Accepts decimal comma or decimal point, optional sign/comparator and scientific notation. */
 export function validateOcrNumericCell(value: string, role: NumericCellRole): NumericCellValidation {
@@ -38,7 +39,7 @@ export function validateOcrNumericCell(value: string, role: NumericCellRole): Nu
   const withoutComparator = comparatorMatch ? raw.slice(comparatorMatch[0].length).trim() : raw;
   // Do not collapse internal spaces: "1 6,8" must not silently become "16,8".
   const numericToken = withoutComparator;
-  if (/\\s/u.test(numericToken)) {
+  if (/\s/u.test(numericToken)) {
     add("INTERNAL_WHITESPACE", "Giá trị có khoảng trắng bên trong; không tự ghép các chữ số OCR.");
   }
   if (/[,.]$/u.test(numericToken)) {
@@ -48,14 +49,18 @@ export function validateOcrNumericCell(value: string, role: NumericCellRole): Nu
   if (mantissa.includes(",") && mantissa.includes(".")) {
     add("AMBIGUOUS_SEPARATORS", "Giá trị đồng thời có dấu phẩy và dấu chấm; cần kiểm tra định dạng gốc.");
   }
-  const numericMatches = withoutComparator.match(/[+-]?(?:\\d+(?:[.,]\\d+)?|[.,]\\d+)(?:[eE][+-]?\\d+)?/gu) ?? [];
+
+  const numericMatches = withoutComparator.match(NUMERIC_TOKEN_PATTERN) ?? [];
   if (numericMatches.length > 1) {
     add("MULTIPLE_NUMERIC_VALUES", "Ô chứa nhiều cụm số; không tự chọn một giá trị.");
   } else if (!NUMBER_PATTERN.test(numericToken)) {
     add("INVALID_NUMERIC_FORMAT", "Không nhận diện được một giá trị số đơn nhất.");
   }
-  const remainder = withoutComparator.replace(/[+-]?(?:\\d+(?:[.,]\\d+)?|[.,]\\d+)(?:[eE][+-]?\\d+)?/u, "").trim();
-  if (remainder) add("UNEXPECTED_TEXT", "Ô có ký tự hoặc đơn vị đi kèm; cần kiểm tra cột và ảnh gốc.");
+
+  const remainder = withoutComparator.replace(NUMBER_PATTERN, "").trim();
+  if (remainder && !/^\s*$/u.test(remainder)) {
+    add("UNEXPECTED_TEXT", "Ô có ký tự hoặc đơn vị đi kèm; cần kiểm tra cột và ảnh gốc.");
+  }
 
   return {
     valid: issues.length === 0,
