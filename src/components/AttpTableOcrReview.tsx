@@ -29,6 +29,20 @@ const ROLE_OPTIONS: Array<{ value: OcrTableColumnRole | ""; label: string }> = [
 ];
 
 type CellDraft = { text: string; reviewed: boolean; reason: string; originalText: string };
+type CropRegion = { x: number; y: number; width: number; height: number };
+
+function cropImageRegion(source: ImageData, region: CropRegion): ImageData {
+  const { x, y, width, height } = region;
+  if (![x, y, width, height].every(Number.isInteger) || x < 0 || y < 0 || width < 2 || height < 2 || x + width > source.width || y + height > source.height) {
+    throw new Error("Vùng bảng phải nằm hoàn toàn trong ảnh trang và có chiều rộng/chiều cao hợp lệ.");
+  }
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let row = 0; row < height; row++) {
+    const start = ((y + row) * source.width + x) * 4;
+    data.set(source.data.subarray(start, start + width * 4), row * width * 4);
+  }
+  return new ImageData(data, width, height);
+}
 
 async function recognizeCrop(crop: ImageData): Promise<{ text: string; confidence: number }> {
   const canvas = document.createElement("canvas");
@@ -55,6 +69,8 @@ export const AttpTableOcrReview: React.FC<Props> = ({
   const [notice, setNotice] = useState("Chưa tải ảnh trang. Chỉ hỗ trợ phát hiện bảng có đường kẻ rõ.");
   const [preview, setPreview] = useState("");
   const [image, setImage] = useState<ImageData | null>(null);
+  const [region, setRegion] = useState<CropRegion | null>(null);
+  const [analysisImage, setAnalysisImage] = useState<ImageData | null>(null);
   const [cells, setCells] = useState<TableCellBox[]>([]);
   const [columnCount, setColumnCount] = useState(0);
   const [roles, setRoles] = useState<Record<number, OcrTableColumnRole>>({});
@@ -78,6 +94,8 @@ export const AttpTableOcrReview: React.FC<Props> = ({
       const file = new File([await response.blob()], documentName, { type: "application/pdf" });
       const rendered = await renderPdfPageImage(file, pageNumber);
       setImage(rendered.image);
+      setRegion({ x: 0, y: 0, width: rendered.image.width, height: rendered.image.height });
+      setAnalysisImage(null);
       setPreview(rendered.previewDataUrl);
       setCells([]);
       setRecognized([]);
@@ -93,7 +111,10 @@ export const AttpTableOcrReview: React.FC<Props> = ({
     if (!image) return;
     setBusy("detect");
     try {
-      const result = detectRuledTableGrid(image);
+      if (!region) throw new Error("Chưa xác định vùng bảng.");
+      const cropped = cropImageRegion(image, region);
+      setAnalysisImage(cropped);
+      const result = detectRuledTableGrid(cropped);
       if (!result.detected) {
         setCells([]);
         setRecognized([]);
@@ -115,11 +136,12 @@ export const AttpTableOcrReview: React.FC<Props> = ({
   };
 
   const runOcr = async () => {
-    if (!image || !cells.length) return;
+    if (!analysisImage || !cells.length) return;
     setBusy("ocr");
     setNotice("Đang nhận dạng từng ô tuần tự. Kết quả vẫn cần công chức kiểm tra.");
     try {
-      const result = await recognizeTableCells(image, cells, roles, recognizeCrop, 65);
+      if (cells.length > 200) throw new Error("Vùng chọn có hơn 200 ô. Hãy thu hẹp vùng bảng hoặc chia bảng thành các phần nhỏ để tránh quá tải trình duyệt.");
+      const result = await recognizeTableCells(analysisImage, cells, roles, recognizeCrop, 65);
       setRecognized(result.cells);
       const next: Record<string, CellDraft> = {};
       result.cells.forEach(cell => {
@@ -182,9 +204,18 @@ export const AttpTableOcrReview: React.FC<Props> = ({
         <p className="text-xs text-indigo-900">Trang {pageNumber} · phát hiện bảo thủ, chỉ áp dụng bảng có đường kẻ rõ.</p></div>
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={disabled || !!busy} onClick={() => void loadPage()} className="rounded border border-indigo-700 px-3 py-1.5 text-xs font-semibold text-indigo-800 disabled:opacity-40">{busy === "load" ? "Đang tải…" : "Tải ảnh trang gốc"}</button>
-        <button type="button" disabled={disabled || !!busy || !image} onClick={detect} className="rounded border border-indigo-700 px-3 py-1.5 text-xs font-semibold text-indigo-800 disabled:opacity-40">Phát hiện bảng</button>
+        <button type="button" disabled={disabled || !!busy || !image} onClick={detect} className="rounded border border-indigo-700 px-3 py-1.5 text-xs font-semibold text-indigo-800 disabled:opacity-40">Phát hiện bảng trong vùng chọn</button>
       </div>
     </div>
+    {image && region && <div className="rounded border bg-white p-3 space-y-2">
+      <p className="text-xs font-semibold">Khoanh vùng bảng trên ảnh trang (đơn vị pixel)</p>
+      <p className="text-xs text-neutral-500">Kích thước ảnh: {image.width} × {image.height} px. Mặc định là toàn trang; nên nhập vùng bao quanh bảng để các đường kẻ được đánh giá trong phạm vi bảng, không phải toàn trang.</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {(["x", "y", "width", "height"] as const).map(key => <label key={key} className="text-xs">{key.toUpperCase()}
+          <input type="number" min={key === "width" || key === "height" ? 2 : 0} max={key === "x" || key === "width" ? image.width : image.height} value={region[key]} onChange={event => setRegion(prev => prev ? { ...prev, [key]: Number(event.target.value) } : prev)} className="mt-1 w-full rounded border p-2" />
+        </label>)}
+      </div>
+    </div>}
     {preview && <div className="grid gap-3 md:grid-cols-2">
       <div className="space-y-1"><p className="text-xs font-medium">Ảnh trang PDF gốc</p><img src={preview} alt={"Ảnh trang " + pageNumber + " của tài liệu gốc"} className="max-h-[520px] w-full rounded border bg-white object-contain" /></div>
       <div className="space-y-1"><p className="text-xs font-medium">Kết quả phát hiện</p>
