@@ -1,0 +1,227 @@
+import React, { useMemo, useState } from "react";
+import { getAccessToken, getAuthConfig } from "../utils/auth";
+import { renderPdfPageImage, recognizeImageText } from "../utils/browserPdfOcr";
+import { detectRuledTableGrid, type TableCellBox } from "../utils/ocrTableDetection";
+import { recognizeTableCells, type OcrTableColumnRole, type RecognizedTableCell } from "../utils/ocrTableCells";
+
+type Props = {
+  documentName: string;
+  storagePath?: string;
+  pageNumber: number;
+  disabled?: boolean;
+  onApply: (text: string, reason: string) => void;
+};
+
+const ROLE_LABELS: Record<OcrTableColumnRole, string> = {
+  parameter: "Chỉ tiêu",
+  result: "Kết quả",
+  unit: "Đơn vị",
+  lod: "LOD",
+  loq: "LOQ",
+};
+const ROLE_OPTIONS: Array<{ value: OcrTableColumnRole | ""; label: string }> = [
+  { value: "", label: "Chưa gán vai trò" },
+  { value: "parameter", label: "Chỉ tiêu" },
+  { value: "result", label: "Kết quả" },
+  { value: "unit", label: "Đơn vị" },
+  { value: "lod", label: "LOD" },
+  { value: "loq", label: "LOQ" },
+];
+
+type CellDraft = { text: string; reviewed: boolean; reason: string; originalText: string };
+
+async function recognizeCrop(crop: ImageData): Promise<{ text: string; confidence: number }> {
+  const canvas = document.createElement("canvas");
+  canvas.width = crop.width;
+  canvas.height = crop.height;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Không tạo được vùng ảnh để nhận dạng ô.");
+  context.putImageData(crop, 0, 0);
+  try {
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(value => value ? resolve(value) : reject(new Error("Không tạo được ảnh ô OCR.")), "image/png");
+    });
+    return await recognizeImageText(new File([blob], "attp-table-cell.png", { type: "image/png" }));
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
+
+export const AttpTableOcrReview: React.FC<Props> = ({
+  documentName, storagePath, pageNumber, disabled = false, onApply,
+}) => {
+  const [busy, setBusy] = useState("");
+  const [notice, setNotice] = useState("Chưa tải ảnh trang. Chỉ hỗ trợ phát hiện bảng có đường kẻ rõ.");
+  const [preview, setPreview] = useState("");
+  const [image, setImage] = useState<ImageData | null>(null);
+  const [cells, setCells] = useState<TableCellBox[]>([]);
+  const [columnCount, setColumnCount] = useState(0);
+  const [roles, setRoles] = useState<Record<number, OcrTableColumnRole>>({});
+  const [recognized, setRecognized] = useState<RecognizedTableCell[]>([]);
+  const [drafts, setDrafts] = useState<Record<string, CellDraft>>({});
+  const [detected, setDetected] = useState(false);
+
+  const loadPage = async () => {
+    if (!storagePath) { setNotice("Không có đường dẫn tệp gốc để tải ảnh trang."); return; }
+    setBusy("load");
+    setNotice("Đang tải tệp gốc và dựng ảnh trang trong trình duyệt…");
+    try {
+      const { url, anonKey } = getAuthConfig();
+      const token = getAccessToken();
+      if (!url || !anonKey || !token) throw new Error("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.");
+      const path = storagePath.split("/").map(encodeURIComponent).join("/");
+      const response = await fetch(url.replace(/\/$/, "") + "/storage/v1/object/attp-dossiers-private/" + path, {
+        headers: { apikey: anonKey, Authorization: "Bearer " + token },
+      });
+      if (!response.ok) throw new Error("Không tải được tệp gốc (HTTP " + response.status + ").");
+      const file = new File([await response.blob()], documentName, { type: "application/pdf" });
+      const rendered = await renderPdfPageImage(file, pageNumber);
+      setImage(rendered.image);
+      setPreview(rendered.previewDataUrl);
+      setCells([]);
+      setRecognized([]);
+      setDrafts({});
+      setDetected(false);
+      setNotice("Đã dựng ảnh trang gốc. Nhấn “Phát hiện bảng” để tìm bảng có đường kẻ.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Không tải được ảnh trang PDF.");
+    } finally { setBusy(""); }
+  };
+
+  const detect = () => {
+    if (!image) return;
+    setBusy("detect");
+    try {
+      const result = detectRuledTableGrid(image);
+      if (!result.detected) {
+        setCells([]);
+        setRecognized([]);
+        setDetected(false);
+        setNotice("Không phát hiện được lưới bảng đủ rõ (" + result.reason + "). Không tự suy đoán ô; cần kiểm tra thủ công trên bản gốc.");
+        return;
+      }
+      const columns = Math.max(...result.cells.map(cell => cell.column)) + 1;
+      setCells(result.cells);
+      setColumnCount(columns);
+      setRoles({});
+      setRecognized([]);
+      setDrafts({});
+      setDetected(true);
+      setNotice("Phát hiện " + result.cells.length + " ô thuộc " + columns + " cột. Hãy gán vai trò cột trước khi OCR.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Không phát hiện được lưới bảng.");
+    } finally { setBusy(""); }
+  };
+
+  const runOcr = async () => {
+    if (!image || !cells.length) return;
+    setBusy("ocr");
+    setNotice("Đang nhận dạng từng ô tuần tự. Kết quả vẫn cần công chức kiểm tra.");
+    try {
+      const result = await recognizeTableCells(image, cells, roles, recognizeCrop, 65);
+      setRecognized(result.cells);
+      const next: Record<string, CellDraft> = {};
+      result.cells.forEach(cell => {
+        const key = cell.row + ":" + cell.column;
+        next[key] = { text: cell.text, originalText: cell.text, reviewed: false, reason: "" };
+      });
+      setDrafts(next);
+      setNotice("Đã nhận dạng " + result.cells.length + " ô. Không ô nào được tự động xác nhận, kể cả khi confidence cao.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "OCR từng ô không thành công.");
+    } finally { setBusy(""); }
+  };
+
+  const updateDraft = (cell: RecognizedTableCell, patch: Partial<CellDraft>) => {
+    const key = cell.row + ":" + cell.column;
+    setDrafts(prev => ({ ...prev, [key]: { ...prev[key], ...patch } }));
+  };
+
+  const apply = () => {
+    if (!recognized.length) return;
+    const missingReview = recognized.filter(cell => !drafts[cell.row + ":" + cell.column]?.reviewed);
+    if (missingReview.length) {
+      setNotice("Còn " + missingReview.length + " ô chưa được công chức đánh dấu đã kiểm tra.");
+      return;
+    }
+    const corrected = recognized.filter(cell => {
+      const draft = drafts[cell.row + ":" + cell.column];
+      return draft.text.trim() !== draft.originalText.trim();
+    });
+    const missingReason = corrected.filter(cell => !drafts[cell.row + ":" + cell.column].reason.trim());
+    if (missingReason.length) {
+      setNotice("Có " + missingReason.length + " ô đã sửa nhưng chưa ghi lý do chỉnh sửa.");
+      return;
+    }
+    const lines = ["BẢNG SỐ LIỆU ĐÃ RÀ SOÁT TỪ ẢNH TRANG " + pageNumber];
+    const rows = [...new Set(recognized.map(cell => cell.row))].sort((a, b) => a - b);
+    rows.forEach(rowNo => {
+      const values = recognized.filter(cell => cell.row === rowNo).sort((a, b) => a.column - b.column)
+        .map(cell => drafts[cell.row + ":" + cell.column].text.trim());
+      lines.push(values.join(" | "));
+    });
+    const reason = corrected.length
+      ? "Rà soát OCR bảng theo từng ô; " + corrected.map(cell => {
+          const draft = drafts[cell.row + ":" + cell.column];
+          return "dòng " + (cell.row + 1) + ", cột " + (cell.column + 1) + ": " + draft.reason.trim();
+        }).join("; ")
+      : "Công chức đã kiểm tra từng ô của bảng OCR và đối chiếu với ảnh trang gốc.";
+    onApply(lines.join("\n"), reason);
+    setNotice("Đã chuyển nội dung bảng vào bản nháp văn bản trang. Cần bấm “Lưu nội dung sửa” ở phần rà soát trang để ghi nhận theo nhật ký hiện có.");
+  };
+
+  const changedCount = useMemo(() => recognized.filter(cell => {
+    const draft = drafts[cell.row + ":" + cell.column];
+    return draft && draft.text.trim() !== draft.originalText.trim();
+  }).length, [recognized, drafts]);
+
+  return <section className="rounded-lg border border-indigo-200 bg-indigo-50/40 p-3 space-y-3">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div><h4 className="text-sm font-semibold text-indigo-950">Rà soát OCR bảng theo từng ô</h4>
+        <p className="text-xs text-indigo-900">Trang {pageNumber} · phát hiện bảo thủ, chỉ áp dụng bảng có đường kẻ rõ.</p></div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={disabled || !!busy} onClick={() => void loadPage()} className="rounded border border-indigo-700 px-3 py-1.5 text-xs font-semibold text-indigo-800 disabled:opacity-40">{busy === "load" ? "Đang tải…" : "Tải ảnh trang gốc"}</button>
+        <button type="button" disabled={disabled || !!busy || !image} onClick={detect} className="rounded border border-indigo-700 px-3 py-1.5 text-xs font-semibold text-indigo-800 disabled:opacity-40">Phát hiện bảng</button>
+      </div>
+    </div>
+    {preview && <div className="grid gap-3 md:grid-cols-2">
+      <div className="space-y-1"><p className="text-xs font-medium">Ảnh trang PDF gốc</p><img src={preview} alt={"Ảnh trang " + pageNumber + " của tài liệu gốc"} className="max-h-[520px] w-full rounded border bg-white object-contain" /></div>
+      <div className="space-y-1"><p className="text-xs font-medium">Kết quả phát hiện</p>
+        <div className="rounded border bg-white p-3 text-xs text-neutral-700">{detected ? cells.length + " ô · " + columnCount + " cột" : "Chưa có lưới bảng được xác nhận."}<p className="mt-2 text-neutral-500">Bộ phát hiện hiện tại xét đường kẻ liên tục trên toàn ảnh trang. Bảng không viền, bảng nghiêng, bảng bị che hoặc bảng chỉ chiếm một vùng nhỏ có thể không được phát hiện. Không có kết quả không đồng nghĩa tài liệu không có bảng.</p></div>
+      </div>
+    </div>}
+    {detected && <>
+      <div className="rounded border bg-white p-3 space-y-2">
+        <p className="text-xs font-semibold">Gán vai trò cột – không tự suy đoán</p>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: columnCount }, (_, column) =>
+          <label key={column} className="text-xs">Cột {column + 1}
+            <select value={roles[column] || ""} onChange={event => setRoles(prev => {
+              const next = { ...prev };
+              if (event.target.value) next[column] = event.target.value as OcrTableColumnRole;
+              else delete next[column];
+              return next;
+            })} className="mt-1 block w-full rounded border p-2">{ROLE_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
+          </label>)}</div>
+        <button type="button" disabled={!!busy} onClick={() => void runOcr()} className="rounded bg-indigo-800 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{busy === "ocr" ? "Đang nhận dạng từng ô…" : "Nhận dạng OCR từng ô"}</button>
+      </div>
+    </>}
+    {recognized.length > 0 && <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold">Kết quả nhận dạng và rà soát</p><span className="text-xs text-neutral-600">{recognized.length} ô · {changedCount} ô đã sửa</span></div>
+      {recognized.map(cell => {
+        const key = cell.row + ":" + cell.column;
+        const draft = drafts[key];
+        return <div key={key} className="grid gap-2 rounded border bg-white p-2 md:grid-cols-[100px_1fr_1fr]">
+          <div className="text-xs text-neutral-600"><strong>Dòng {cell.row + 1}, cột {cell.column + 1}</strong><div>{cell.role ? ROLE_LABELS[cell.role] : "Chưa gán vai trò"}</div><div>Confidence: {cell.confidence.toFixed(1)}%</div><div>{cell.status === "LOW_CONFIDENCE" ? "Độ tin cậy thấp" : cell.status === "EMPTY" ? "Ô trống" : "Chờ kiểm tra"}</div></div>
+          <label className="text-xs">Nội dung OCR<input readOnly value={cell.text} className="mt-1 w-full rounded border bg-neutral-50 p-2" /></label>
+          <div className="space-y-1"><label className="block text-xs">Nội dung công chức xác nhận/sửa<input value={draft?.text ?? ""} onChange={event => updateDraft(cell, { text: event.target.value, reviewed: false })} className="mt-1 w-full rounded border p-2" /></label>
+            {draft?.text.trim() !== draft?.originalText.trim() && <label className="block text-xs">Lý do sửa ô (bắt buộc)<input value={draft?.reason || ""} onChange={event => updateDraft(cell, { reason: event.target.value })} className="mt-1 w-full rounded border p-2" /></label>}
+            <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!draft?.reviewed} onChange={event => updateDraft(cell, { reviewed: event.target.checked })} />Đã đối chiếu với ảnh gốc</label>
+          </div>
+        </div>;
+      })}
+      <button type="button" disabled={!!busy} onClick={apply} className="rounded bg-emerald-800 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">Chuyển bảng đã rà soát vào bản nháp trang</button>
+    </div>}
+    <div role="status" className="rounded border bg-white p-2 text-xs text-neutral-700">{notice}</div>
+  </section>;
+};
