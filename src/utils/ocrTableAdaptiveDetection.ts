@@ -93,7 +93,7 @@ export function detectAdaptiveRuledTableGrid(
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 2 || height < 2 || data.length < width * height * 4) {
     throw new Error("Dữ liệu ảnh không hợp lệ để phát hiện bảng.");
   }
-  const thresholds = [...new Set(options.thresholds ?? [135, 175, 215])].filter(value => Number.isFinite(value) && value >= 0 && value <= 255).sort((a, b) => a - b);
+  const thresholds = [...new Set(options.thresholds ?? [165, 195, 225])].filter(value => Number.isFinite(value) && value >= 0 && value <= 255).sort((a, b) => a - b);
   if (thresholds.length < 2) throw new Error("Cần ít nhất hai ngưỡng sáng để phát hiện thích nghi.");
   const coverage = options.coverageThreshold ?? 0.58;
   const minVotes = options.minimumThresholdVotes ?? 2;
