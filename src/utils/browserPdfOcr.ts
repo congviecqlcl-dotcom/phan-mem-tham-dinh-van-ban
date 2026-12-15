@@ -43,15 +43,15 @@ export const PDF_OCR_MIN_MEANINGFUL_CHARACTERS = 60;
  */
 export function removeDigitalSignatureMetadata(text: string): string {
   return text.replace(
-    /Ký\\s*bởi\\s*:[\\s\\S]{0,600}?Ngày\\s*ký\\s*:[\\s\\S]{0,160}?(?:\\d{1,2}:\\d{2}:\\d{2}(?:\\s*[+-]\\d{2}:?\\d{2})?)/giu,
+    /Ký\s*bởi\s*:[\s\S]{0,600}?Ngày\s*ký\s*:[\s\S]{0,160}?(?:\d{1,2}:\d{2}:\d{2}(?:\s*[+-]\d{2}:?\d{2})?)/giu,
     " ",
-  ).replace(/\\s+/g, " ").trim();
+  ).replace(/\s+/g, " ").trim();
 }
 
 export function shouldOcrPdfPage(text: string): boolean {
-  const normalized = text.replace(/\\s+/g, " ").trim();
+  const normalized = text.replace(/\s+/g, " ").trim();
   const substantiveText = removeDigitalSignatureMetadata(normalized);
-  const meaningfulCharacters = (substantiveText.match(/[\\p{L}\\p{N}]/gu) || []).length;
+  const meaningfulCharacters = (substantiveText.match(/[\p{L}\p{N}]/gu) || []).length;
   return substantiveText.length < PDF_OCR_MIN_TEXT_LENGTH ||
     meaningfulCharacters < PDF_OCR_MIN_MEANINGFUL_CHARACTERS;
 }
