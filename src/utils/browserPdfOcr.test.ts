@@ -8,7 +8,7 @@ Ngày ký: 18-06-2026 15:31:15 +07:00`;
 describe("PDF page text-layer classification", () => {
   test("triggers OCR for a digital-signature-only text layer", () => {
     expect(signatureOnly.length).toBeGreaterThan(120);
-    expect((signatureOnly.match(/[\\p{L}\\p{N}]/gu) || []).length).toBeGreaterThan(60);
+    expect((signatureOnly.match(/[\p{L}\p{N}]/gu) || []).length).toBeGreaterThan(60);
     expect(removeDigitalSignatureMetadata(signatureOnly)).toBe("");
     expect(shouldOcrPdfPage(signatureOnly)).toBe(true);
   });
