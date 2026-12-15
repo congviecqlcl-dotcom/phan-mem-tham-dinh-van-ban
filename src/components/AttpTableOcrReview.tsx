@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { getAccessToken, getAuthConfig } from "../utils/auth";
-import { renderPdfPageImage, recognizeImageText } from "../utils/browserPdfOcr";
+import { createVietnameseImageRecognizer, renderPdfPageImage } from "../utils/browserPdfOcr";
 import { detectRuledTableGrid, type TableCellBox } from "../utils/ocrTableDetection";
 import { recognizeTableCells, type OcrTableColumnRole, type RecognizedTableCell } from "../utils/ocrTableCells";
 
@@ -44,7 +44,7 @@ function cropImageRegion(source: ImageData, region: CropRegion): ImageData {
   return new ImageData(data, width, height);
 }
 
-async function recognizeCrop(crop: ImageData): Promise<{ text: string; confidence: number }> {
+async function cropToFile(crop: ImageData): Promise<File> {
   const canvas = document.createElement("canvas");
   canvas.width = crop.width;
   canvas.height = crop.height;
@@ -55,7 +55,7 @@ async function recognizeCrop(crop: ImageData): Promise<{ text: string; confidenc
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(value => value ? resolve(value) : reject(new Error("Không tạo được ảnh ô OCR.")), "image/png");
     });
-    return await recognizeImageText(new File([blob], "attp-table-cell.png", { type: "image/png" }));
+    return new File([blob], "attp-table-cell.png", { type: "image/png" });
   } finally {
     canvas.width = 0;
     canvas.height = 0;
@@ -141,7 +141,13 @@ export const AttpTableOcrReview: React.FC<Props> = ({
     setNotice("Đang nhận dạng từng ô tuần tự. Kết quả vẫn cần công chức kiểm tra.");
     try {
       if (cells.length > 200) throw new Error("Vùng chọn có hơn 200 ô. Hãy thu hẹp vùng bảng hoặc chia bảng thành các phần nhỏ để tránh quá tải trình duyệt.");
-      const result = await recognizeTableCells(analysisImage, cells, roles, recognizeCrop, 65);
+      const recognizer = await createVietnameseImageRecognizer();
+      let result;
+      try {
+        result = await recognizeTableCells(analysisImage, cells, roles, async crop => recognizer.recognize(await cropToFile(crop)), 65);
+      } finally {
+        await recognizer.terminate().catch(() => undefined);
+      }
       setRecognized(result.cells);
       const next: Record<string, CellDraft> = {};
       result.cells.forEach(cell => {
