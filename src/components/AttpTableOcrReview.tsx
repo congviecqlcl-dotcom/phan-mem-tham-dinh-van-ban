@@ -241,17 +241,45 @@ export const AttpTableOcrReview: React.FC<Props> = ({
     setDrafts(prev => ({ ...prev, [key]: { ...prev[key], ...patch } }));
   };
 
-  const apply = () => {
-    if (!recognized.length) return;
+  const submitAudit = async (submission: PendingCellSubmission) => {
+    setBusy("audit");
+    setNotice("Đang ghi nhật ký bất biến cho từng ô vào máy chủ…");
+    try {
+      await auditRpc("save_attp_document_table_cell_events", {
+        p_page_id: pageId,
+        p_table_id: submission.tableId,
+        p_submission_id: submission.submissionId,
+        p_page_image_width: submission.pageImageWidth,
+        p_page_image_height: submission.pageImageHeight,
+        p_cells: submission.cells,
+      });
+      setPreviousEventIds(prev => {
+        const next = { ...prev };
+        submission.cells.forEach(cell => { next[cell.row_index + ":" + cell.column_index] = cell.event_id; });
+        return next;
+      });
+      setPendingSubmission(null);
+      await loadAuditHistory();
+      onApply(submission.tableText, submission.reason);
+      setNotice("Đã lưu nhật ký cho " + submission.cells.length + " ô, gồm giá trị OCR, giá trị công chức xác nhận, người thực hiện, thời điểm và tọa độ ô. Bảng đã được chuyển vào bản nháp trang.");
+    } catch (error) {
+      setPendingSubmission(submission);
+      setNotice((error instanceof Error ? error.message : "Không lưu được nhật ký OCR từng ô.") + " Dữ liệu gửi được giữ nguyên cùng mã sự kiện; hãy thử lưu lại, không chỉnh sửa ô trong lúc chờ xác minh kết quả.");
+    } finally { setBusy(""); }
+  };
+
+  const apply = async () => {
+    if (pendingSubmission) {
+      await submitAudit(pendingSubmission);
+      return;
+    }
+    if (!recognized.length || !image || !region || !tableId) return;
     const missingReview = recognized.filter(cell => !drafts[cell.row + ":" + cell.column]?.reviewed);
     if (missingReview.length) {
       setNotice("Còn " + missingReview.length + " ô chưa được công chức đánh dấu đã kiểm tra.");
       return;
     }
-    const corrected = recognized.filter(cell => {
-      const draft = drafts[cell.row + ":" + cell.column];
-      return draft.text.trim() !== draft.originalText.trim();
-    });
+    const corrected = recognized.filter(cell => drafts[cell.row + ":" + cell.column].text !== cell.text);
     const missingReason = corrected.filter(cell => !drafts[cell.row + ":" + cell.column].reason.trim());
     if (missingReason.length) {
       setNotice("Có " + missingReason.length + " ô đã sửa nhưng chưa ghi lý do chỉnh sửa.");
@@ -270,8 +298,41 @@ export const AttpTableOcrReview: React.FC<Props> = ({
           return "dòng " + (cell.row + 1) + ", cột " + (cell.column + 1) + ": " + draft.reason.trim();
         }).join("; ")
       : "Công chức đã kiểm tra từng ô của bảng OCR và đối chiếu với ảnh trang gốc.";
-    onApply(lines.join("\n"), reason);
-    setNotice("Đã chuyển nội dung bảng vào bản nháp văn bản trang. Cần bấm “Lưu nội dung sửa” ở phần rà soát trang để ghi nhận theo nhật ký hiện có.");
+    const payload: AuditCellPayload[] = recognized.map(cell => {
+      const key = cell.row + ":" + cell.column;
+      const draft = drafts[key];
+      const isCorrected = draft.text !== cell.text;
+      const cellId = cellIds[key];
+      if (!cellId) throw new Error("Thiếu mã định danh ổn định của ô. Hãy phát hiện bảng và OCR lại.");
+      return {
+        event_id: crypto.randomUUID(),
+        cell_id: cellId,
+        previous_event_id: previousEventIds[key] || null,
+        row_index: cell.row,
+        column_index: cell.column,
+        column_role: cell.role || null,
+        cell_x: region.x + cell.x,
+        cell_y: region.y + cell.y,
+        cell_width: cell.width,
+        cell_height: cell.height,
+        original_text: cell.text,
+        reviewed_text: draft.text,
+        confidence: cell.confidence,
+        review_action: isCorrected ? "CORRECTED" : "CONFIRMED",
+        reason: isCorrected ? draft.reason.trim() : null,
+      };
+    });
+    const submission: PendingCellSubmission = {
+      submissionId: crypto.randomUUID(),
+      tableId,
+      cells: payload,
+      tableText: lines.join("\n"),
+      reason,
+      pageImageWidth: image.width,
+      pageImageHeight: image.height,
+    };
+    setPendingSubmission(submission);
+    await submitAudit(submission);
   };
 
   const changedCount = useMemo(() => recognized.filter(cell => {
