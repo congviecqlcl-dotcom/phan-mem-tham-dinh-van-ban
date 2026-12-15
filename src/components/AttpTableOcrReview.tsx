@@ -142,7 +142,7 @@ export const AttpTableOcrReview: React.FC<Props> = ({
     try {
       if (cells.length > 200) throw new Error("Vùng chọn có hơn 200 ô. Hãy thu hẹp vùng bảng hoặc chia bảng thành các phần nhỏ để tránh quá tải trình duyệt.");
       const recognizer = await createVietnameseImageRecognizer();
-      let result;
+      let result: Awaited<ReturnType<typeof recognizeTableCells>>;
       try {
         result = await recognizeTableCells(analysisImage, cells, roles, async crop => recognizer.recognize(await cropToFile(crop)), 65);
       } finally {
