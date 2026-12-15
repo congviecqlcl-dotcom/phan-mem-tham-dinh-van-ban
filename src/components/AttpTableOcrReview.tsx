@@ -244,8 +244,9 @@ export const AttpTableOcrReview: React.FC<Props> = ({
     </div>}
     {preview && <div className="grid gap-3 md:grid-cols-2">
       <div className="space-y-1"><p className="text-xs font-medium">Ảnh trang PDF gốc</p><img src={preview} alt={"Ảnh trang " + pageNumber + " của tài liệu gốc"} className="max-h-[520px] w-full rounded border bg-white object-contain" /></div>
-      <div className="space-y-1"><p className="text-xs font-medium">Kết quả phát hiện</p>
-        <div className="rounded border bg-white p-3 text-xs text-neutral-700">{detected ? cells.length + " ô · " + columnCount + " cột" : "Chưa có lưới bảng được xác nhận."}<p className="mt-2 text-neutral-500">Bộ phát hiện hiện tại xét đường kẻ liên tục trên toàn ảnh trang. Bảng không viền, bảng nghiêng, bảng bị che hoặc bảng chỉ chiếm một vùng nhỏ có thể không được phát hiện. Không có kết quả không đồng nghĩa tài liệu không có bảng.</p></div>
+      <div className="space-y-1"><p className="text-xs font-medium">Vùng bảng được chọn</p>
+        {regionPreview ? <img src={regionPreview} alt="Ảnh cắt vùng bảng đã chọn" className="max-h-[520px] w-full rounded border bg-white object-contain" /> : <div className="rounded border bg-white p-3 text-xs text-neutral-700">Chưa tạo ảnh cắt vùng bảng.</div>}
+        <p className="text-xs text-neutral-500">{detected ? cells.length + " ô · " + columnCount + " cột được phát hiện." : "Bảng không viền, nghiêng hoặc nhiễu có thể không được nhận diện."} Không có kết quả không đồng nghĩa tài liệu không có bảng.</p>
       </div>
     </div>}
     {detected && <>
