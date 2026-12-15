@@ -315,6 +315,7 @@ export const AttpDossierProcessingPanel: React.FC<{ dossierId: string; documents
               documentName={doc.name}
               storagePath={doc.storagePath}
               pageNumber={page.page_number}
+              pageId={page.page_id}
               disabled={!!busy}
               onApply={(tableText, reason) => {
                 const current = drafts[page.page_id] ?? page.reviewed_text ?? page.recognized_text;
