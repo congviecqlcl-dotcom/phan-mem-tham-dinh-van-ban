@@ -204,3 +204,49 @@ export async function recognizeImageText(file: File): Promise<{ text: string; co
     if (worker) await worker.terminate().catch(() => undefined);
   }
 }
+
+
+/**
+ * Render one original PDF page for optional ruled-table inspection.
+ * The returned ImageData and preview are derived from the original page; no PDF bytes
+ * or page image are sent to a third-party service.
+ */
+export async function renderPdfPageImage(
+  file: File,
+  pageNumber: number,
+  scale = 1.5,
+): Promise<{ image: ImageData; previewDataUrl: string }> {
+  validatePdfOcrFileSize(file.size);
+  if (!Number.isInteger(pageNumber) || pageNumber < 1) {
+    throw new Error("Số trang cần xem không hợp lệ.");
+  }
+  await loadLocalScript("/ocr/pdf.min.js", "pdfjs");
+  const pdfjs = window.pdfjsLib;
+  if (!pdfjs?.getDocument) throw new Error("Bộ đọc PDF nội bộ không khởi tạo được.");
+  pdfjs.GlobalWorkerOptions.workerSrc = "/ocr/pdf.worker.min.js";
+  const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  let canvas: HTMLCanvasElement | undefined;
+  try {
+    validatePdfOcrPageCount(pdf.numPages);
+    if (pageNumber > pdf.numPages) throw new Error("Số trang vượt quá tổng số trang của tệp PDF.");
+    const page = await pdf.getPage(pageNumber);
+    try {
+      const viewport = page.getViewport({ scale });
+      const width = Math.ceil(viewport.width);
+      const height = Math.ceil(viewport.height);
+      validatePdfOcrPageDimensions(width, height);
+      canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) throw new Error("Trình duyệt không tạo được vùng xem ảnh trang PDF.");
+      await page.render({ canvasContext: context, viewport }).promise;
+      return { image: context.getImageData(0, 0, width, height), previewDataUrl: canvas.toDataURL("image/png") };
+    } finally {
+      page.cleanup();
+    }
+  } finally {
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
+    await pdf.destroy();
+  }
+}
