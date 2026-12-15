@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { getAccessToken, getAuthConfig } from "../utils/auth";
 import { createVietnameseImageRecognizer, renderPdfPageImage } from "../utils/browserPdfOcr";
 import { detectRuledTableGrid, type TableCellBox } from "../utils/ocrTableDetection";
@@ -8,6 +8,7 @@ type Props = {
   documentName: string;
   storagePath?: string;
   pageNumber: number;
+  pageId: string;
   disabled?: boolean;
   onApply: (text: string, reason: string) => void;
 };
@@ -29,6 +30,37 @@ const ROLE_OPTIONS: Array<{ value: OcrTableColumnRole | ""; label: string }> = [
 ];
 
 type CellDraft = { text: string; reviewed: boolean; reason: string; originalText: string };
+type TableCellAuditEvent = {
+  event_id: string; table_id: string; cell_id: string; previous_event_id: string | null;
+  row_index: number; column_index: number; column_role: string | null;
+  original_text: string; reviewed_text: string; review_action: "CONFIRMED" | "CORRECTED";
+  reason: string | null; actor_user_id: string; actor_display_name: string | null; occurred_at: string;
+};
+type AuditCellPayload = {
+  event_id: string; cell_id: string; previous_event_id: string | null;
+  row_index: number; column_index: number; column_role: OcrTableColumnRole | null;
+  cell_x: number; cell_y: number; cell_width: number; cell_height: number;
+  original_text: string; reviewed_text: string; confidence: number;
+  review_action: "CONFIRMED" | "CORRECTED"; reason: string | null;
+};
+type PendingCellSubmission = {
+  submissionId: string; tableId: string; cells: AuditCellPayload[];
+  tableText: string; reason: string; pageImageWidth: number; pageImageHeight: number;
+};
+
+async function auditRpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
+  const { url, anonKey } = getAuthConfig();
+  const token = getAccessToken();
+  if (!url || !anonKey || !token) throw new Error("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.");
+  const response = await fetch(url.replace(/\/$/, "") + "/rest/v1/rpc/" + name, {
+    method: "POST",
+    headers: { apikey: anonKey, Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify(args),
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(payload?.message || payload?.details || "Không lưu được nhật ký OCR từng ô (HTTP " + response.status + ").");
+  return payload as T;
+}
 type CropRegion = { x: number; y: number; width: number; height: number };
 
 function cropImageRegion(source: ImageData, region: CropRegion): ImageData {
@@ -63,7 +95,7 @@ async function cropToFile(crop: ImageData): Promise<File> {
 }
 
 export const AttpTableOcrReview: React.FC<Props> = ({
-  documentName, storagePath, pageNumber, disabled = false, onApply,
+  documentName, storagePath, pageNumber, pageId, disabled = false, onApply,
 }) => {
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("Chưa tải ảnh trang. Chỉ hỗ trợ phát hiện bảng có đường kẻ rõ.");
@@ -78,6 +110,24 @@ export const AttpTableOcrReview: React.FC<Props> = ({
   const [recognized, setRecognized] = useState<RecognizedTableCell[]>([]);
   const [drafts, setDrafts] = useState<Record<string, CellDraft>>({});
   const [detected, setDetected] = useState(false);
+  const [tableId, setTableId] = useState("");
+  const [cellIds, setCellIds] = useState<Record<string, string>>({});
+  const [previousEventIds, setPreviousEventIds] = useState<Record<string, string>>({});
+  const [auditHistory, setAuditHistory] = useState<TableCellAuditEvent[]>([]);
+  const [pendingSubmission, setPendingSubmission] = useState<PendingCellSubmission | null>(null);
+
+  const loadAuditHistory = async () => {
+    const rows = await auditRpc<TableCellAuditEvent[]>("get_attp_document_table_cell_events", { p_page_id: pageId });
+    setAuditHistory(rows || []);
+  };
+
+  useEffect(() => {
+    let active = true;
+    auditRpc<TableCellAuditEvent[]>("get_attp_document_table_cell_events", { p_page_id: pageId })
+      .then(rows => { if (active) setAuditHistory(rows || []); })
+      .catch(error => { if (active) setNotice(error instanceof Error ? error.message : "Không tải được lịch sử OCR từng ô."); });
+    return () => { active = false; };
+  }, [pageId]);
 
   const loadPage = async () => {
     if (!storagePath) { setNotice("Không có đường dẫn tệp gốc để tải ảnh trang."); return; }
@@ -103,6 +153,7 @@ export const AttpTableOcrReview: React.FC<Props> = ({
       setRecognized([]);
       setDrafts({});
       setDetected(false);
+      setTableId(""); setCellIds({}); setPreviousEventIds({}); setPendingSubmission(null);
       setNotice("Đã dựng ảnh trang gốc. Nhấn “Phát hiện bảng” để tìm bảng có đường kẻ.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Không tải được ảnh trang PDF.");
@@ -140,6 +191,10 @@ export const AttpTableOcrReview: React.FC<Props> = ({
       setRecognized([]);
       setDrafts({});
       setDetected(true);
+      setTableId(crypto.randomUUID());
+      setCellIds(Object.fromEntries(result.cells.map(cell => [cell.row + ":" + cell.column, crypto.randomUUID()])));
+      setPreviousEventIds({});
+      setPendingSubmission(null);
       setNotice("Phát hiện " + result.cells.length + " ô thuộc " + columns + " cột. Hãy gán vai trò cột trước khi OCR.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Không phát hiện được lưới bảng.");
