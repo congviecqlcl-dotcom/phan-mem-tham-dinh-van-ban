@@ -50,8 +50,8 @@ function tokenEditDistance(expected: string[], actual: string[]): number {
 }
 
 export function wordErrorRate(reference: string, hypothesis: string): number {
-  const expected = normalizeOcrText(reference).split(/\\s+/u).filter(Boolean);
-  const actual = normalizeOcrText(hypothesis).split(/\\s+/u).filter(Boolean);
+  const expected = normalizeOcrText(reference).split(/\s+/u).filter(Boolean);
+  const actual = normalizeOcrText(hypothesis).split(/\s+/u).filter(Boolean);
   if (expected.length === 0) return actual.length === 0 ? 0 : 1;
   return tokenEditDistance(expected, actual) / expected.length;
 }
