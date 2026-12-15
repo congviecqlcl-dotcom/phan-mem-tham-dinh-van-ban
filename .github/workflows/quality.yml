@@ -7,6 +7,7 @@ on:
       - feature/docuguard-v2-hardening
       - safety-review/attp-audit-hardening
       - feature/attp-audit-trail-v5-d2e
+      - feature/attp-audit-trail-v6-d2f
 
 permissions:
   contents: read
