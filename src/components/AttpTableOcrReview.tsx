@@ -203,7 +203,7 @@ export const AttpTableOcrReview: React.FC<Props> = ({
       return;
     }
     const lines = ["BẢNG SỐ LIỆU ĐÃ RÀ SOÁT TỪ ẢNH TRANG " + pageNumber];
-    const rows = [...new Set(recognized.map(cell => cell.row))].sort((a, b) => a - b);
+    const rows: number[] = Array.from(new Set<number>(recognized.map(cell => cell.row))).sort((a: number, b: number) => a - b);
     rows.forEach(rowNo => {
       const values = recognized.filter(cell => cell.row === rowNo).sort((a, b) => a.column - b.column)
         .map(cell => drafts[cell.row + ":" + cell.column].text.trim());
