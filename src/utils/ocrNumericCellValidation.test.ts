@@ -23,7 +23,7 @@ describe("OCR numeric cell validation", () => {
     const result = validateOcrNumericCell("1 6,8", "result");
     expect(result.valid).toBe(false);
     expect(result.issues.map(issue => issue.code)).toContain("INTERNAL_WHITESPACE");
-    expect(result.normalizedCandidate).toBeUndefined();
+    expect(result.normalizedCandidate).toBe(undefined);
   });
 
   test("flags a trailing decimal separator and ambiguous separators", () => {
