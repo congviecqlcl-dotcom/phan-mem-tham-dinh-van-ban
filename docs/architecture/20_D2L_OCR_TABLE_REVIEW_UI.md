@@ -6,9 +6,9 @@ Tích hợp bộ phát hiện lưới bảng D2j và nhận dạng từng ô D2k
 ## Luồng thao tác
 1. Công chức mở một trang PDF đã OCR và chọn **Tải ảnh trang gốc**.
 2. Ứng dụng tải PDF từ kho riêng tư bằng phiên đăng nhập hiện tại; PDF.js dựng ảnh trang trong trình duyệt.
-3. Công chức nhập vùng bảng theo tọa độ pixel (x, y, chiều rộng, chiều cao). Mặc định là toàn trang; việc chọn vùng hẹp quanh bảng giúp detector đánh giá đường kẻ trong phạm vi phù hợp.
+3. Công chức nhập vùng bảng theo tọa độ pixel (x, y, chiều rộng, chiều cao). Mặc định là toàn trang; việc chọn vùng hẹp quanh bảng giúp detector đánh giá đường kẻ trong phạm vi phù hợp. Ảnh trang gốc và ảnh cắt vùng bảng được hiển thị cạnh nhau.
 4. Chọn **Phát hiện bảng trong vùng chọn**. Chỉ chấp nhận lưới có đường kẻ rõ theo thuật toán bảo thủ; không phát hiện được thì không tự đoán.
-5. Công chức tự gán vai trò cho từng cột: Chỉ tiêu, Kết quả, Đơn vị, LOD, LOQ hoặc Chưa gán.
+5. Công chức tự gán vai trò cho từng cột: Chỉ tiêu, Kết quả, Đơn vị, LOD, LOQ hoặc Chưa gán. Phải gán duy nhất một cột Chỉ tiêu và một cột Kết quả; không cho phép trùng vai trò.
 6. Chạy OCR tuần tự từng ô bằng một Tesseract worker tiếng Việt được tái sử dụng trong suốt lượt xử lý. Tối đa 200 ô/lượt để giới hạn tải trình duyệt.
 7. Đối chiếu từng ô với ảnh gốc; đánh dấu đã kiểm tra. Nếu sửa giá trị, bắt buộc ghi lý do sửa ô.
 8. Chuyển bảng đã rà soát vào bản nháp văn bản của trang. Công chức tiếp tục dùng thao tác **Lưu nội dung sửa** hiện có để ghi nhận nội dung và lý do ở cấp trang.
