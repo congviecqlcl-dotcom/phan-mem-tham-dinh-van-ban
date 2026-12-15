@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { detectAdaptiveRuledTableGrid } from "./ocrTableAdaptiveDetection";
 
-function makeImage(width: number, height: number, lines: { horizontal?: number[]; vertical?: number[]; grey?: number; gaps?: number[] } = {}): ImageData {
+function makeImage(width: number, height: number, lines: { horizontal?: number[]; vertical?: number[]; grey?: number; gaps?: [number, number][] } = {}): ImageData {
   const data = new Uint8ClampedArray(width * height * 4);
   for (let i = 0; i < width * height; i++) {
     data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = 255;
