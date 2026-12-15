@@ -13,7 +13,7 @@ describe("PDF page text-layer classification", () => {
     expect(shouldOcrPdfPage(signatureOnly)).toBe(true);
   });
   test("preserves substantive text after signature metadata", () => {
-    const text = signatureOnly + "\n\nĐƠN ĐỀ NGHỊ CẤP GIẤY CHỨNG NHẬN CƠ SỞ ĐỦ ĐIỀU KIỆN AN TOÀN THỰC PHẨM. Tên cơ sở sản xuất kinh doanh và địa chỉ.";
+    const text = signatureOnly + "\n\nĐƠN ĐỀ NGHỊ CẤP GIẤY CHỨNG NHẬN CƠ SỞ ĐỦ ĐIỀU KIỆN AN TOÀN THỰC PHẨM. Tên cơ sở sản xuất kinh doanh và địa chỉ. Người đại diện theo pháp luật, mã số đăng ký kinh doanh, quy mô hoạt động, diện tích khu vực sản xuất, quy trình bảo đảm an toàn thực phẩm và danh mục thiết bị.";
     expect(removeDigitalSignatureMetadata(text)).toContain("ĐƠN ĐỀ NGHỊ");
     expect(shouldOcrPdfPage(text)).toBe(false);
   });
