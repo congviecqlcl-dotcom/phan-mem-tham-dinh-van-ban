@@ -8,6 +8,24 @@ describe("OCR numeric cell validation", () => {
     expect(validateOcrNumericCell("≤ 0,5", "lod").valid).toBe(true);
   });
 
+  test("preserves comparison operators when normalizing numeric candidates", () => {
+    const lessThan = validateOcrNumericCell("<0,01", "result");
+    expect(lessThan.valid).toBe(true);
+    expect(lessThan.comparator).toBe("<");
+    expect(lessThan.normalizedCandidate).toBe("0.01");
+
+    const lessThanOrEqual = validateOcrNumericCell("<= 1,5", "lod");
+    expect(lessThanOrEqual.comparator).toBe("<=");
+    expect(lessThanOrEqual.normalizedCandidate).toBe("1.5");
+  });
+
+  test("rejects embedded whitespace instead of joining OCR digits", () => {
+    const result = validateOcrNumericCell("1 6,8", "result");
+    expect(result.valid).toBe(false);
+    expect(result.issues.map(issue => issue.code)).toContain("INTERNAL_WHITESPACE");
+    expect(result.normalizedCandidate).toBeUndefined();
+  });
+
   test("flags a trailing decimal separator and ambiguous separators", () => {
     expect(validateOcrNumericCell("3,", "result").issues.map(issue => issue.code)).toContain("TRAILING_DECIMAL_SEPARATOR");
     expect(validateOcrNumericCell("1,234.5", "result").issues.map(issue => issue.code)).toContain("AMBIGUOUS_SEPARATORS");
