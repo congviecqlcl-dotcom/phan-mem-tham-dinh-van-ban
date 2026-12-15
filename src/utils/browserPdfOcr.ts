@@ -250,3 +250,22 @@ export async function renderPdfPageImage(
     await pdf.destroy();
   }
 }
+
+
+/** Create one local Vietnamese OCR worker for a sequential batch of table-cell images. */
+export async function createVietnameseImageRecognizer(): Promise<{
+  recognize: (file: File) => Promise<{ text: string; confidence: number }>;
+  terminate: () => Promise<void>;
+}> {
+  const worker = await createVietnameseWorker();
+  return {
+    recognize: async (file: File) => {
+      const result = await worker.recognize(file);
+      return {
+        text: String(result?.data?.text || "").trim(),
+        confidence: Number(result?.data?.confidence || 0),
+      };
+    },
+    terminate: async () => { await worker.terminate(); },
+  };
+}
