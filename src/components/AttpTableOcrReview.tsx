@@ -345,8 +345,8 @@ export const AttpTableOcrReview: React.FC<Props> = ({
       <div><h4 className="text-sm font-semibold text-indigo-950">Rà soát OCR bảng theo từng ô</h4>
         <p className="text-xs text-indigo-900">Trang {pageNumber} · phát hiện bảo thủ, chỉ áp dụng bảng có đường kẻ rõ.</p></div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={disabled || !!busy} onClick={() => void loadPage()} className="rounded border border-indigo-700 px-3 py-1.5 text-xs font-semibold text-indigo-800 disabled:opacity-40">{busy === "load" ? "Đang tải…" : "Tải ảnh trang gốc"}</button>
-        <button type="button" disabled={disabled || !!busy || !image} onClick={detect} className="rounded border border-indigo-700 px-3 py-1.5 text-xs font-semibold text-indigo-800 disabled:opacity-40">Phát hiện bảng trong vùng chọn</button>
+        <button type="button" disabled={disabled || !!busy || !!pendingSubmission} onClick={() => void loadPage()} className="rounded border border-indigo-700 px-3 py-1.5 text-xs font-semibold text-indigo-800 disabled:opacity-40">{busy === "load" ? "Đang tải…" : "Tải ảnh trang gốc"}</button>
+        <button type="button" disabled={disabled || !!busy || !!pendingSubmission || !image} onClick={detect} className="rounded border border-indigo-700 px-3 py-1.5 text-xs font-semibold text-indigo-800 disabled:opacity-40">Phát hiện bảng trong vùng chọn</button>
       </div>
     </div>
     {image && region && <div className="rounded border bg-white p-3 space-y-2">
@@ -377,7 +377,7 @@ export const AttpTableOcrReview: React.FC<Props> = ({
               return next;
             })} className="mt-1 block w-full rounded border p-2">{ROLE_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
           </label>)}</div>
-        <button type="button" disabled={!!busy} onClick={() => void runOcr()} className="rounded bg-indigo-800 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{busy === "ocr" ? "Đang nhận dạng từng ô…" : "Nhận dạng OCR từng ô"}</button>
+        <button type="button" disabled={!!busy || !!pendingSubmission} onClick={() => void runOcr()} className="rounded bg-indigo-800 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{busy === "ocr" ? "Đang nhận dạng từng ô…" : "Nhận dạng OCR từng ô"}</button>
       </div>
     </>}
     {recognized.length > 0 && <div className="space-y-2">
@@ -388,14 +388,26 @@ export const AttpTableOcrReview: React.FC<Props> = ({
         return <div key={key} className="grid gap-2 rounded border bg-white p-2 md:grid-cols-[100px_1fr_1fr]">
           <div className="text-xs text-neutral-600"><strong>Dòng {cell.row + 1}, cột {cell.column + 1}</strong><div>{cell.role ? ROLE_LABELS[cell.role] : "Chưa gán vai trò"}</div><div>Confidence: {cell.confidence.toFixed(1)}%</div><div>{cell.status === "LOW_CONFIDENCE" ? "Độ tin cậy thấp" : cell.status === "EMPTY" ? "Ô trống" : "Chờ kiểm tra"}</div></div>
           <label className="text-xs">Nội dung OCR<input readOnly value={cell.text} className="mt-1 w-full rounded border bg-neutral-50 p-2" /></label>
-          <div className="space-y-1"><label className="block text-xs">Nội dung công chức xác nhận/sửa<input value={draft?.text ?? ""} onChange={event => updateDraft(cell, { text: event.target.value, reviewed: false })} className="mt-1 w-full rounded border p-2" /></label>
-            {draft?.text.trim() !== draft?.originalText.trim() && <label className="block text-xs">Lý do sửa ô (bắt buộc)<input value={draft?.reason || ""} onChange={event => updateDraft(cell, { reason: event.target.value })} className="mt-1 w-full rounded border p-2" /></label>}
-            <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!draft?.reviewed} onChange={event => updateDraft(cell, { reviewed: event.target.checked })} />Đã đối chiếu với ảnh gốc</label>
+          <div className="space-y-1"><label className="block text-xs">Nội dung công chức xác nhận/sửa<input value={draft?.text ?? ""} disabled={!!pendingSubmission} onChange={event => updateDraft(cell, { text: event.target.value, reviewed: false })} className="mt-1 w-full rounded border p-2" /></label>
+            {draft?.text.trim() !== draft?.originalText.trim() && <label className="block text-xs">Lý do sửa ô (bắt buộc)<input value={draft?.reason || ""} disabled={!!pendingSubmission} onChange={event => updateDraft(cell, { reason: event.target.value })} className="mt-1 w-full rounded border p-2" /></label>}
+            <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!draft?.reviewed} disabled={!!pendingSubmission} onChange={event => updateDraft(cell, { reviewed: event.target.checked })} />Đã đối chiếu với ảnh gốc</label>
           </div>
         </div>;
       })}
-      <button type="button" disabled={!!busy} onClick={apply} className="rounded bg-emerald-800 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">Chuyển bảng đã rà soát vào bản nháp trang</button>
+      <button type="button" disabled={!!busy} onClick={() => void apply()} className="rounded bg-emerald-800 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{pendingSubmission ? "Thử lưu lại đúng lần gửi trước" : "Lưu nhật ký từng ô và chuyển vào bản nháp trang"}</button>
+      {pendingSubmission && <p className="text-xs text-amber-800">Đang giữ nguyên mã sự kiện và nội dung gửi để chống ghi trùng khi thử lại. Không sửa ô hoặc tải lại ảnh trong lúc chờ máy chủ xác nhận.</p>}
     </div>}
+    {auditHistory.length > 0 && <details className="rounded border bg-white p-2">
+      <summary className="cursor-pointer text-xs font-semibold">Lịch sử kiểm toán từng ô ({auditHistory.length} sự kiện)</summary>
+      <div className="mt-2 max-h-64 space-y-2 overflow-auto">{[...auditHistory].reverse().slice(0, 100).map(event =>
+        <div key={event.event_id} className="border-b pb-2 text-xs">
+          <div className="font-medium">Dòng {event.row_index + 1}, cột {event.column_index + 1} · {event.review_action === "CORRECTED" ? "Đã chỉnh sửa" : "Đã xác nhận"}</div>
+          <div>OCR: <span className="break-words">{event.original_text || "(trống)"}</span></div>
+          <div>Đã rà soát: <span className="break-words">{event.reviewed_text || "(trống)"}</span></div>
+          <div>Người thực hiện: {event.actor_display_name || event.actor_user_id} · {new Date(event.occurred_at).toLocaleString("vi-VN")}</div>
+          {event.reason && <div>Lý do: {event.reason}</div>}
+        </div>)}</div>
+    </details>}
     <div role="status" className="rounded border bg-white p-2 text-xs text-neutral-700">{notice}</div>
   </section>;
 };
