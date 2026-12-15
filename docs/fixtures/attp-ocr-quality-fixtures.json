@@ -1,0 +1,34 @@
+{
+  "dataset_id": "ATTP-OCR-SYNTHETIC-001",
+  "version": 1,
+  "notice": "Synthetic examples only. Not extracted from real dossiers and not a claim of OCR performance.",
+  "cases": [
+    {
+      "id": "LAB-TABLE-001",
+      "document_type": "PHIEU_KET_QUA_KIEM_NGHIEM",
+      "risk_class": "CRITICAL_NUMERIC_TABLE",
+      "reference_text": "Natri 16,8 mg/100g; pH 3,99; Độ ẩm 12,5%",
+      "hypothesis_good": "Natri 16,8 mg/100g; pH 3,99; Độ ẩm 12,5%",
+      "hypothesis_bad": "Natri 16,3 mg/100g; pH 3,9; Độ ẩm 12,5%",
+      "critical_tokens": ["16,8mg/100g", "3,99", "12,5%"]
+    },
+    {
+      "id": "FORM-IDENTITY-001",
+      "document_type": "DON_DE_NGHI",
+      "risk_class": "IDENTITY_AND_DATE",
+      "reference_text": "Tên cơ sở: Cơ sở Thực phẩm An Bình; ngày đề nghị: 15/12/2026",
+      "hypothesis_good": "Tên cơ sở: Cơ sở Thực phẩm An Bình; ngày đề nghị: 15/12/2026",
+      "hypothesis_bad": "Tên cơ sở: Cơ sở Thực phẩm An Binh; ngày đề nghị: 15/12/2025",
+      "critical_tokens": ["15/12/2026"]
+    },
+    {
+      "id": "PROCESS-TEMP-001",
+      "document_type": "BAN_THUYET_MINH",
+      "risk_class": "PROCESS_PARAMETER",
+      "reference_text": "Nhiệt độ bảo quản: 4°C; thời gian: 24 giờ",
+      "hypothesis_good": "Nhiệt độ bảo quản: 4°C; thời gian: 24 giờ",
+      "hypothesis_bad": "Nhiệt độ bảo quản: 40°C; thời gian: 24 giờ",
+      "critical_tokens": ["4°C", "24"]
+    }
+  ]
+}
