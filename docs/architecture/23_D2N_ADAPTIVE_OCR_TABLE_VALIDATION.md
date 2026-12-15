@@ -5,13 +5,14 @@ Khắc phục một phần giới hạn của D2j trên ảnh scan có đường
 
 ## Thành phần
 - `ocrTableAdaptiveDetection.ts`: chiếu mật độ điểm tối theo nhiều ngưỡng sáng; yêu cầu đường kẻ được hỗ trợ ở nhiều ngưỡng; cho phép một tỷ lệ gián đoạn nhỏ; kiểm tra kích thước ô và hình học trước khi trả lưới.
-- `ocrNumericCellValidation.ts`: kiểm tra ô kết quả/LOD/LOQ có giá trị đơn nhất, dấu thập phân, dấu âm, toán tử so sánh và ký tự thừa. Trả cảnh báo, không sửa dữ liệu nguồn.
-- Bộ test tổng hợp: lưới xám nhạt, đường ngang đứt đoạn, trang không có lưới, dấu phẩy/chấm thập phân, giá trị âm, toán tử so sánh, nhiều cụm số, ô rỗng.
+- `ocrNumericCellValidation.ts`: kiểm tra ô kết quả/LOD/LOQ có giá trị đơn nhất, dấu thập phân, dấu âm, toán tử so sánh và ký tự thừa. Toán tử so sánh được trả về riêng, không bị loại khỏi ngữ nghĩa của kết quả; khoảng trắng bên trong chữ số bị gắn cờ thay vì tự ghép.
+- Bộ test tổng hợp: lưới xám nhạt, đường ngang đứt đoạn, trang không có lưới, dấu phẩy/chấm thập phân, giá trị âm, toán tử so sánh, nhiều cụm số, ô rỗng và khoảng trắng nằm giữa chữ số.
 
 ## Nguyên tắc an toàn
 - Không dùng confidence để tự xác nhận.
 - Không tự suy đoán đường biên bảng nếu không đủ bằng chứng hình học.
 - Không tự sửa dấu thập phân, dấu âm, đơn vị hoặc giá trị.
+- Không tự ghép chữ số có khoảng trắng bên trong; mọi trường hợp nghi vấn phải đối chiếu ảnh gốc.
 - Mọi ô vẫn phải được người dùng đối chiếu ảnh gốc và xác nhận theo quy trình D2m.
 - Không đưa PDF hồ sơ thật, ảnh trang, ảnh cắt hoặc dữ liệu định danh lên GitHub.
 
