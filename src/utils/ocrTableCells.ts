@@ -56,6 +56,11 @@ export function cropTableCell(image: ImageData, cell: TableCellBox): ImageData {
     const targetStart = y * cell.width * 4;
     data.set(image.data.subarray(sourceStart, sourceStart + cell.width * 4), targetStart);
   }
+  // Bun/Node test runners may not expose the browser ImageData constructor.
+  // Keep the same structural shape for the injected OCR adapter in those runtimes.
+  if (typeof ImageData === "undefined") {
+    return { data, width: cell.width, height: cell.height, colorSpace: "srgb" } as ImageData;
+  }
   return new ImageData(data, cell.width, cell.height);
 }
 
