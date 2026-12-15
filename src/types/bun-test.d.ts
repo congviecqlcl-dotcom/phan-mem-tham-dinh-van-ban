@@ -5,5 +5,9 @@ declare module "bun:test" {
     toBe(expected: unknown): void;
     toBeGreaterThan(expected: number): void;
     toContain(expected: string): void;
+    toHaveLength(expected: number): void;
+    toEqual(expected: unknown): void;
+    toContainEqual(expected: unknown): void;
+    toThrow(expected?: string | RegExp | Error): void;
   };
 }
