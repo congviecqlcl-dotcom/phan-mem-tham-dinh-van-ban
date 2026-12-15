@@ -68,6 +68,7 @@ export const AttpTableOcrReview: React.FC<Props> = ({
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("Chưa tải ảnh trang. Chỉ hỗ trợ phát hiện bảng có đường kẻ rõ.");
   const [preview, setPreview] = useState("");
+  const [regionPreview, setRegionPreview] = useState("");
   const [image, setImage] = useState<ImageData | null>(null);
   const [region, setRegion] = useState<CropRegion | null>(null);
   const [analysisImage, setAnalysisImage] = useState<ImageData | null>(null);
@@ -96,6 +97,7 @@ export const AttpTableOcrReview: React.FC<Props> = ({
       setImage(rendered.image);
       setRegion({ x: 0, y: 0, width: rendered.image.width, height: rendered.image.height });
       setAnalysisImage(null);
+      setRegionPreview("");
       setPreview(rendered.previewDataUrl);
       setCells([]);
       setRecognized([]);
@@ -114,6 +116,15 @@ export const AttpTableOcrReview: React.FC<Props> = ({
       if (!region) throw new Error("Chưa xác định vùng bảng.");
       const cropped = cropImageRegion(image, region);
       setAnalysisImage(cropped);
+      const cropCanvas = document.createElement("canvas");
+      cropCanvas.width = cropped.width;
+      cropCanvas.height = cropped.height;
+      const cropContext = cropCanvas.getContext("2d");
+      if (!cropContext) throw new Error("Không tạo được ảnh xem trước vùng bảng.");
+      cropContext.putImageData(cropped, 0, 0);
+      setRegionPreview(cropCanvas.toDataURL("image/png"));
+      cropCanvas.width = 0;
+      cropCanvas.height = 0;
       const result = detectRuledTableGrid(cropped);
       if (!result.detected) {
         setCells([]);
@@ -137,6 +148,15 @@ export const AttpTableOcrReview: React.FC<Props> = ({
 
   const runOcr = async () => {
     if (!analysisImage || !cells.length) return;
+    const roleValues = Object.values(roles);
+    if (!roles || !Object.values(roles).includes("parameter") || !Object.values(roles).includes("result")) {
+      setNotice("Phải gán ít nhất một cột Chỉ tiêu và một cột Kết quả trước khi OCR.");
+      return;
+    }
+    if (new Set(roleValues).size !== roleValues.length) {
+      setNotice("Mỗi vai trò chỉ được gán cho một cột. Hãy kiểm tra lại cấu hình cột.");
+      return;
+    }
     setBusy("ocr");
     setNotice("Đang nhận dạng từng ô tuần tự. Kết quả vẫn cần công chức kiểm tra.");
     try {
