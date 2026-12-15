@@ -23,7 +23,7 @@ D2f chỉ giải quyết việc xử lý các bản ghi run bị bỏ lại ở 
 
 ## 3. Các thay đổi
 
-- Migration `20261215090000_attp_processing_run_recovery_v1`.
+- Migration `20261215074531_attp_processing_run_recovery_v1`.
 - RPC `mark_attp_document_processing_run_interrupted(p_run_id)`, phần thực thi đặc quyền đặt trong schema `private`; wrapper `public` là SECURITY INVOKER.
 - Giao diện lịch sử OCR hiển thị cảnh báo và nút đánh dấu gián đoạn cho run đủ điều kiện.
 - Sau khi đánh dấu, lịch sử được tải lại; người dùng có thể chạy OCR mới từ tài liệu gốc.
