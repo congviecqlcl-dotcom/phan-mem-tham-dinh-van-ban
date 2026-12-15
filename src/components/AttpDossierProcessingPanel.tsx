@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getAccessToken, getAuthConfig } from "../utils/auth";
 import { recognizeScannedPdf } from "../utils/browserPdfOcr";
+import { AttpTableOcrReview } from "./AttpTableOcrReview";
 
 type DocumentItem = { id: string; name: string; type: string; storagePath?: string; size: number };
 type Run = { run_id: string; run_no: number; run_status: string; started_at: string; completed_at: string | null; total_pages: number; text_layer_pages: number; ocr_pages: number; is_current: boolean; needs_review: boolean; engine_name: string; engine_version: string | null; error_message: string | null };
@@ -310,6 +311,19 @@ export const AttpDossierProcessingPanel: React.FC<{ dossierId: string; documents
           })()}
           {(pagesByRun[selectedRun[doc.id]] || []).map(page => <article key={page.page_id} className="rounded-lg border border-neutral-200 p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs"><strong>Trang {page.page_number}</strong><span>{page.extraction_source === "OCR" ? "Nhận dạng ảnh · Confidence OCR " + Number(page.confidence).toFixed(1) + "%" : "Lớp văn bản PDF · Không áp dụng confidence OCR"} · {pageStatusLabel(page.page_status)} · {reviewStatusLabel(page.review_status)}</span></div>
+            {page.extraction_source === "OCR" && <AttpTableOcrReview
+              documentName={doc.name}
+              storagePath={doc.storagePath}
+              pageNumber={page.page_number}
+              disabled={!!busy}
+              onApply={(tableText, reason) => {
+                const current = drafts[page.page_id] ?? page.reviewed_text ?? page.recognized_text;
+                const marker = "BẢNG SỐ LIỆU ĐÃ RÀ SOÁT TỪ ẢNH TRANG";
+                const base = current.includes(marker) ? current.slice(0, current.indexOf(marker)).trimEnd() : current.trimEnd();
+                setDrafts(prev => ({ ...prev, [page.page_id]: [base, tableText].filter(Boolean).join("\\n\\n") }));
+                setReasons(prev => ({ ...prev, [page.page_id]: reason }));
+              }}
+            />}
             <textarea value={drafts[page.page_id] ?? page.reviewed_text ?? page.recognized_text} onChange={e => setDrafts(prev => ({ ...prev, [page.page_id]: e.target.value }))} rows={5} className="w-full rounded border p-2 text-xs" />
             <input value={reasons[page.page_id] || page.correction_note || ""} onChange={e => setReasons(prev => ({ ...prev, [page.page_id]: e.target.value }))} placeholder="Lý do chỉnh sửa/từ chối (bắt buộc với hai thao tác này)" className="w-full rounded border p-2 text-xs" />
             <div className="flex flex-wrap gap-2"><button disabled={!!busy || page.review_status !== "PENDING" && page.review_status !== "REJECTED"} onClick={() => void reviewPage(page,"CONFIRMED")} className="rounded bg-emerald-700 px-3 py-1.5 text-xs text-white disabled:opacity-40">Xác nhận đúng</button><button disabled={!!busy || page.review_status !== "PENDING" && page.review_status !== "REJECTED"} onClick={() => void reviewPage(page,"CORRECTED")} className="rounded bg-amber-600 px-3 py-1.5 text-xs text-white disabled:opacity-40">Lưu nội dung sửa</button><button disabled={!!busy || page.review_status !== "PENDING" && page.review_status !== "REJECTED"} onClick={() => void reviewPage(page,"REJECTED")} className="rounded bg-red-700 px-3 py-1.5 text-xs text-white disabled:opacity-40">Từ chối kết quả</button></div>
