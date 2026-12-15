@@ -33,11 +33,27 @@ export function characterErrorRate(reference: string, hypothesis: string): numbe
   return levenshteinDistance(expected, actual) / Array.from(expected).length;
 }
 
+function tokenEditDistance(expected: string[], actual: string[]): number {
+  let previous = Array.from({ length: actual.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= expected.length; i++) {
+    const current = [i];
+    for (let j = 1; j <= actual.length; j++) {
+      current[j] = Math.min(
+        current[j - 1] + 1,
+        previous[j] + 1,
+        previous[j - 1] + (expected[i - 1] === actual[j - 1] ? 0 : 1),
+      );
+    }
+    previous = current;
+  }
+  return previous[actual.length];
+}
+
 export function wordErrorRate(reference: string, hypothesis: string): number {
-  const expected = normalizeOcrText(reference).split(/\s+/u).filter(Boolean);
-  const actual = normalizeOcrText(hypothesis).split(/\s+/u).filter(Boolean);
+  const expected = normalizeOcrText(reference).split(/\\s+/u).filter(Boolean);
+  const actual = normalizeOcrText(hypothesis).split(/\\s+/u).filter(Boolean);
   if (expected.length === 0) return actual.length === 0 ? 0 : 1;
-  return levenshteinDistance(expected.join("\u0000"), actual.join("\u0000")) / expected.length;
+  return tokenEditDistance(expected, actual) / expected.length;
 }
 
 /**
