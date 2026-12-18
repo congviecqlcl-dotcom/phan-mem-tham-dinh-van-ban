@@ -68,6 +68,33 @@ describe("adaptive ATTP OCR table grid detection", () => {
     expect(result.cells).toEqual([]);
   });
 
+
+  test("rejects horizontal and vertical projections that never intersect", () => {
+    const width = 100;
+    const height = 80;
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let i = 0; i < width * height; i++) {
+      data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = 255;
+      data[i * 4 + 3] = 255;
+    }
+    // Horizontal strokes occupy the left 65%; vertical strokes sit on the
+    // right and extend the full height. Each projection looks line-like,
+    // but the two families do not intersect and therefore are not a grid.
+    for (const y of [10, 40, 70]) for (let x = 0; x < 65; x++) {
+      const i = (y * width + x) * 4;
+      data[i] = data[i + 1] = data[i + 2] = 90;
+    }
+    for (const x of [75, 90]) for (let y = 0; y < height; y++) {
+      const i = (y * width + x) * 4;
+      data[i] = data[i + 1] = data[i + 2] = 90;
+    }
+    const result = detectAdaptiveRuledTableGrid(
+      { width, height, data, colorSpace: "srgb" } as ImageData,
+    );
+    expect(result.detected).toBe(false);
+    expect(result.cells).toEqual([]);
+  });
+
   test("rejects invalid threshold configuration", () => {
     expect(() => detectAdaptiveRuledTableGrid(makeImage(100, 80), { thresholds: [100] })).toThrow();
   });
