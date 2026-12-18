@@ -61,7 +61,7 @@ describe("adaptive ATTP OCR table grid detection", () => {
 
   test("does not treat a uniformly grey scanned-paper background as a table", () => {
     const result = detectAdaptiveRuledTableGrid(
-      makeImage(120, 90, { backgroundGrey: 248 }),
+      makeImage(120, 90, { backgroundGrey: 245 }),
       { thresholds: [225, 245, 250] },
     );
     expect(result.detected).toBe(false);
