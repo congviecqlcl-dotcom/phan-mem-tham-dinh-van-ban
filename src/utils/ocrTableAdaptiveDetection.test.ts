@@ -77,14 +77,14 @@ describe("adaptive ATTP OCR table grid detection", () => {
       data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = 255;
       data[i * 4 + 3] = 255;
     }
-    // Horizontal strokes occupy the left 65%; vertical strokes sit on the
-    // right and extend the full height. Each projection looks line-like,
+    // Horizontal strokes occupy the left 85%; vertical strokes sit on the
+    // far right and extend the full height. Each projection looks line-like,
     // but the two families do not intersect and therefore are not a grid.
-    for (const y of [10, 40, 70]) for (let x = 0; x < 65; x++) {
+    for (const y of [10, 40, 70]) for (let x = 0; x < 85; x++) {
       const i = (y * width + x) * 4;
       data[i] = data[i + 1] = data[i + 2] = 90;
     }
-    for (const x of [75, 90]) for (let y = 0; y < height; y++) {
+    for (const x of [90, 95]) for (let y = 0; y < height; y++) {
       const i = (y * width + x) * 4;
       data[i] = data[i + 1] = data[i + 2] = 90;
     }
