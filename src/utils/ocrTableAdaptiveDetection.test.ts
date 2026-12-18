@@ -39,6 +39,25 @@ describe("adaptive ATTP OCR table grid detection", () => {
     expect(result.cells).toEqual([]);
   });
 
+
+  test("detects a faint 3-by-7 table matching the page-17 regression geometry", () => {
+    // Synthetic fixture only: dimensions and rule coordinates are measured from
+    // the private source crop; no document pixels or business data are committed.
+    const result = detectAdaptiveRuledTableGrid(
+      makeImage(1350, 245, {
+        horizontal: [4, 79, 175, 243],
+        vertical: [6, 103, 431, 638, 865, 951, 1039, 1345],
+        grey: 225,
+      }),
+      { thresholds: [225, 245, 250] },
+    );
+    expect(result.detected).toBe(true);
+    expect(result.reason).toBe("GRID_DETECTED");
+    expect(result.cells).toHaveLength(21);
+    expect(new Set(result.cells.map(cell => cell.row)).size).toBe(3);
+    expect(new Set(result.cells.map(cell => cell.column)).size).toBe(7);
+  });
+
   test("rejects invalid threshold configuration", () => {
     expect(() => detectAdaptiveRuledTableGrid(makeImage(100, 80), { thresholds: [100] })).toThrow();
   });
