@@ -69,6 +69,44 @@ describe("adaptive ATTP OCR table grid detection", () => {
   });
 
 
+  test("tolerates a small number of obscured rule intersections", () => {
+    const image = makeImage(100, 80, {
+      horizontal: [10, 40, 70],
+      vertical: [10, 50, 90],
+      grey: 90,
+    });
+    // Obscure one complete 5-by-5 junction window without removing the
+    // underlying horizontal/vertical projection evidence.
+    for (let y = 8; y <= 12; y++) for (let x = 8; x <= 12; x++) {
+      const i = (y * image.width + x) * 4;
+      image.data[i] = image.data[i + 1] = image.data[i + 2] = 255;
+    }
+    const result = detectAdaptiveRuledTableGrid(image);
+    expect(result.detected).toBe(true);
+    expect(result.cells).toHaveLength(4);
+  });
+
+  test("rejects a grid when most projected intersections are obscured", () => {
+    const image = makeImage(100, 80, {
+      horizontal: [10, 40, 70],
+      vertical: [10, 50, 90],
+      grey: 90,
+    });
+    // Leave only four of nine junctions visible (< 50%).
+    const visible = new Set(["10,10", "50,10", "10,40", "50,40"]);
+    for (const y0 of [10, 40, 70]) for (const x0 of [10, 50, 90]) {
+      if (visible.has(`${x0},${y0}`)) continue;
+      for (let y = y0 - 2; y <= y0 + 2; y++) for (let x = x0 - 2; x <= x0 + 2; x++) {
+        const i = (y * image.width + x) * 4;
+        image.data[i] = image.data[i + 1] = image.data[i + 2] = 255;
+      }
+    }
+    const result = detectAdaptiveRuledTableGrid(image);
+    expect(result.detected).toBe(false);
+    expect(result.reason).toBe("INVALID_GEOMETRY");
+    expect(result.cells).toEqual([]);
+  });
+
   test("rejects horizontal and vertical projections that never intersect", () => {
     const width = 100;
     const height = 80;
