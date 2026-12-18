@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { detectAdaptiveRuledTableGrid } from "./ocrTableAdaptiveDetection";
 
-function makeImage(width: number, height: number, lines: { horizontal?: number[]; vertical?: number[]; grey?: number; gaps?: [number, number][] } = {}): ImageData {
+function makeImage(width: number, height: number, lines: { horizontal?: number[]; vertical?: number[]; grey?: number; backgroundGrey?: number; gaps?: [number, number][] } = {}): ImageData {
   const data = new Uint8ClampedArray(width * height * 4);
   for (let i = 0; i < width * height; i++) {
-    data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = 255;
+    data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = lines.backgroundGrey ?? 255;
     data[i * 4 + 3] = 255;
   }
   const grey = lines.grey ?? 90;
@@ -56,6 +56,16 @@ describe("adaptive ATTP OCR table grid detection", () => {
     expect(result.cells).toHaveLength(21);
     expect(new Set(result.cells.map(cell => cell.row)).size).toBe(3);
     expect(new Set(result.cells.map(cell => cell.column)).size).toBe(7);
+  });
+
+
+  test("does not treat a uniformly grey scanned-paper background as a table", () => {
+    const result = detectAdaptiveRuledTableGrid(
+      makeImage(120, 90, { backgroundGrey: 248 }),
+      { thresholds: [225, 245, 250] },
+    );
+    expect(result.detected).toBe(false);
+    expect(result.cells).toEqual([]);
   });
 
   test("rejects invalid threshold configuration", () => {
