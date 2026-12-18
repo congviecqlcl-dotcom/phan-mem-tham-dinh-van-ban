@@ -93,6 +93,18 @@ export function detectAdaptiveRuledTableGrid(
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 2 || height < 2 || data.length < width * height * 4) {
     throw new Error("Dữ liệu ảnh không hợp lệ để phát hiện bảng.");
   }
+  const thresholds = [...new Set(options.thresholds ?? [165, 195, 225])].filter(value => Number.isFinite(value) && value >= 0 && value <= 255).sort((a, b) => a - b);
+  if (thresholds.length < 2) throw new Error("Cần ít nhất hai ngưỡng sáng để phát hiện thích nghi.");
+  const coverage = options.coverageThreshold ?? 0.58;
+  const minVotes = options.minimumThresholdVotes ?? 2;
+  const mergeDistance = options.mergeDistance ?? 3;
+  const minCellWidth = options.minCellWidth ?? 12;
+  const minCellHeight = options.minCellHeight ?? 8;
+  const maxGapRatio = options.maxLineGapRatio ?? 0.18;
+  if (coverage <= 0 || coverage > 1 || minVotes < 1 || minVotes > thresholds.length || maxGapRatio < 0 || maxGapRatio >= 1) {
+    throw new Error("Tham số phát hiện lưới không hợp lệ.");
+  }
+
   // A uniformly grey scan/background can satisfy every projection threshold.
   // Reject near-uniform images before line voting; genuine rules require contrast.
   let minLuminance = 255;
@@ -105,17 +117,6 @@ export function detectAdaptiveRuledTableGrid(
   }
   if (maxLuminance - minLuminance <= 1) {
     return { detected: false, horizontalLines: [], verticalLines: [], cells: [], reason: "NO_STABLE_HORIZONTAL_RULES" };
-  }
-  const thresholds = [...new Set(options.thresholds ?? [165, 195, 225])].filter(value => Number.isFinite(value) && value >= 0 && value <= 255).sort((a, b) => a - b);
-  if (thresholds.length < 2) throw new Error("Cần ít nhất hai ngưỡng sáng để phát hiện thích nghi.");
-  const coverage = options.coverageThreshold ?? 0.58;
-  const minVotes = options.minimumThresholdVotes ?? 2;
-  const mergeDistance = options.mergeDistance ?? 3;
-  const minCellWidth = options.minCellWidth ?? 12;
-  const minCellHeight = options.minCellHeight ?? 8;
-  const maxGapRatio = options.maxLineGapRatio ?? 0.18;
-  if (coverage <= 0 || coverage > 1 || minVotes < 1 || minVotes > thresholds.length || maxGapRatio < 0 || maxGapRatio >= 1) {
-    throw new Error("Tham số phát hiện lưới không hợp lệ.");
   }
 
   const horizontal = consolidate(findSupportedLines(image, "horizontal", thresholds, coverage, maxGapRatio), mergeDistance, minVotes);
