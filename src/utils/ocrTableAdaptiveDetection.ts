@@ -124,6 +124,31 @@ export function detectAdaptiveRuledTableGrid(
   if (horizontal.length < 2) return { detected: false, horizontalLines: horizontal, verticalLines: vertical, cells: [], reason: "NO_STABLE_HORIZONTAL_RULES" };
   if (vertical.length < 2) return { detected: false, horizontalLines: horizontal, verticalLines: vertical, cells: [], reason: "NO_STABLE_VERTICAL_RULES" };
 
+  // Projection peaks alone can come from unrelated text strokes. Require
+  // evidence that the horizontal and vertical rule families actually meet.
+  let supportedIntersections = 0;
+  const totalIntersections = horizontal.length * vertical.length;
+  for (const hLine of horizontal) {
+    for (const vLine of vertical) {
+      let intersectionFound = false;
+      for (let dy = -2; dy <= 2 && !intersectionFound; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          const x = vLine.coordinate + dx;
+          const y = hLine.coordinate + dy;
+          if (x >= 0 && x < width && y >= 0 && y < height &&
+              pixelIsDark(data, (y * width + x) * 4, thresholds[thresholds.length - 1])) {
+            intersectionFound = true;
+            break;
+          }
+        }
+      }
+      if (intersectionFound) supportedIntersections++;
+    }
+  }
+  if (supportedIntersections < Math.ceil(totalIntersections * 0.5)) {
+    return { detected: false, horizontalLines: horizontal, verticalLines: vertical, cells: [], reason: "INVALID_GEOMETRY" };
+  }
+
   const cells: AdaptiveCell[] = [];
   for (let row = 0; row < horizontal.length - 1; row++) {
     const y = horizontal[row].coordinate + 1;
