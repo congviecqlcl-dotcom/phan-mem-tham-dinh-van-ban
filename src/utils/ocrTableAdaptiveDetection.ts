@@ -86,15 +86,16 @@ function consolidate(lines: AdaptiveLine[], mergeDistance: number, minVotes: num
 }
 
 
-/** Linear-interpolated percentile for robust image-background statistics. */
-function percentile(values: number[], fraction: number): number {
-  if (!values.length) return 255;
-  const sorted = [...values].sort((a, b) => a - b);
-  const position = (sorted.length - 1) * fraction;
-  const lower = Math.floor(position);
-  const upper = Math.ceil(position);
-  const weight = position - lower;
-  return sorted[lower] * (1 - weight) + sorted[upper] * weight;
+/** Approximate percentile from a fixed 256-bin luminance histogram. */
+function histogramPercentile(histogram: Uint32Array, sampleCount: number, fraction: number): number {
+  if (sampleCount <= 0) return 255;
+  const target = Math.max(1, Math.ceil(sampleCount * fraction));
+  let cumulative = 0;
+  for (let value = 0; value < histogram.length; value++) {
+    cumulative += histogram[value];
+    if (cumulative >= target) return value;
+  }
+  return 255;
 }
 
 export function detectAdaptiveRuledTableGrid(
@@ -123,19 +124,23 @@ export function detectAdaptiveRuledTableGrid(
   // floor. When fewer than two threshold votes remain, fail closed for manual review.
   let minLuminance = 255;
   let maxLuminance = 0;
-  const luminances: number[] = [];
+  let sampleCount = 0;
+  const histogram = new Uint32Array(256);
   for (let offset = 0; offset < width * height * 4; offset += 4) {
     if (data[offset + 3] === 0) continue;
     const luminance = 0.299 * data[offset] + 0.587 * data[offset + 1] + 0.114 * data[offset + 2];
-    luminances.push(luminance);
+    const bin = Math.max(0, Math.min(255, Math.round(luminance)));
+    histogram[bin]++;
+    sampleCount++;
     minLuminance = Math.min(minLuminance, luminance);
     maxLuminance = Math.max(maxLuminance, luminance);
   }
-  if (maxLuminance - minLuminance <= 1) {
+  if (maxLuminance - minLuminance <= 1 || sampleCount === 0) {
     return { detected: false, horizontalLines: [], verticalLines: [], cells: [], reason: "NO_STABLE_HORIZONTAL_RULES" };
   }
-  const backgroundMedian = percentile(luminances, 0.5);
-  const backgroundIqr = percentile(luminances, 0.75) - percentile(luminances, 0.25);
+  const backgroundMedian = histogramPercentile(histogram, sampleCount, 0.5);
+  const backgroundIqr = histogramPercentile(histogram, sampleCount, 0.75) -
+    histogramPercentile(histogram, sampleCount, 0.25);
   const estimatedNoise = backgroundIqr / 1.349;
   const noiseSafeCeiling = backgroundMedian - Math.max(2, estimatedNoise * 2.5);
   const effectiveThresholds = thresholds.filter(threshold => threshold <= noiseSafeCeiling);
