@@ -160,6 +160,21 @@ describe("adaptive ATTP OCR table grid detection", () => {
     expect(result.cells).toEqual([]);
   });
 
+  test("still detects a real grid on mildly noisy grey paper", () => {
+    const image = addDeterministicNoise(
+      makeImage(100, 80, {
+        horizontal: [10, 40, 70],
+        vertical: [10, 50, 90],
+        grey: 185,
+        backgroundGrey: 245,
+      }),
+      5,
+    );
+    const result = detectAdaptiveRuledTableGrid(image, { thresholds: [195, 205, 215] });
+    expect(result.detected).toBe(true);
+    expect(result.cells).toHaveLength(4);
+  });
+
   test("rejects invalid threshold configuration", () => {
     expect(() => detectAdaptiveRuledTableGrid(makeImage(100, 80), { thresholds: [100] })).toThrow();
   });
