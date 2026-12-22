@@ -32,7 +32,7 @@ function addDeterministicNoise(image: ImageData, amplitude: number): ImageData {
   }
   return image;
 }
-\ndescribe("adaptive ATTP OCR table grid detection", () => {
+describe("adaptive ATTP OCR table grid detection", () => {
   test("detects a low-contrast grey grid across multiple thresholds", () => {
     const result = detectAdaptiveRuledTableGrid(makeImage(100, 80, { horizontal: [10, 40, 70], vertical: [10, 50, 90], grey: 185 }));
     expect(result.detected).toBe(true);
