@@ -9,6 +9,7 @@ on:
       - feature/attp-audit-trail-v5-d2e
       - feature/attp-audit-trail-v6-d2f
       - feature/attp-ocr-noise-guard-d3a
+      - feature/attp-ocr-faint-boundary-d3b
 
 permissions:
   contents: read
