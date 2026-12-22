@@ -20,7 +20,19 @@ function makeImage(width: number, height: number, lines: { horizontal?: number[]
   return { width, height, data, colorSpace: "srgb" } as ImageData;
 }
 
-describe("adaptive ATTP OCR table grid detection", () => {
+
+function addDeterministicNoise(image: ImageData, amplitude: number): ImageData {
+  let state = 123456789;
+  for (let i = 0; i < image.width * image.height; i++) {
+    state = (1664525 * state + 1013904223) >>> 0;
+    const noise = ((state / 0xffffffff) * 2 - 1) * amplitude;
+    for (let channel = 0; channel < 3; channel++) {
+      image.data[i * 4 + channel] = Math.max(0, Math.min(255, Math.round(image.data[i * 4 + channel] + noise)));
+    }
+  }
+  return image;
+}
+\ndescribe("adaptive ATTP OCR table grid detection", () => {
   test("detects a low-contrast grey grid across multiple thresholds", () => {
     const result = detectAdaptiveRuledTableGrid(makeImage(100, 80, { horizontal: [10, 40, 70], vertical: [10, 50, 90], grey: 185 }));
     expect(result.detected).toBe(true);
@@ -129,6 +141,21 @@ describe("adaptive ATTP OCR table grid detection", () => {
     const result = detectAdaptiveRuledTableGrid(
       { width, height, data, colorSpace: "srgb" } as ImageData,
     );
+    expect(result.detected).toBe(false);
+    expect(result.cells).toEqual([]);
+  });
+
+
+  test("fails closed on noisy grey paper without table rules", () => {
+    const image = addDeterministicNoise(makeImage(160, 120, { backgroundGrey: 245 }), 5);
+    const result = detectAdaptiveRuledTableGrid(image, { thresholds: [225, 245, 250] });
+    expect(result.detected).toBe(false);
+    expect(result.cells).toEqual([]);
+  });
+
+  test("fails closed on strong clipped noise over a white background", () => {
+    const image = addDeterministicNoise(makeImage(160, 120), 40);
+    const result = detectAdaptiveRuledTableGrid(image, { thresholds: [225, 245, 250] });
     expect(result.detected).toBe(false);
     expect(result.cells).toEqual([]);
   });
