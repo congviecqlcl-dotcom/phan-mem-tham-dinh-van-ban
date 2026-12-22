@@ -10,6 +10,7 @@ on:
       - feature/attp-audit-trail-v6-d2f
       - feature/attp-ocr-noise-guard-d3a
       - feature/attp-ocr-faint-boundary-d3b
+      - feature/attp-ocr-adaptive-integration-d3c
 
 permissions:
   contents: read
