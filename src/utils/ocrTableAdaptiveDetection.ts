@@ -165,7 +165,7 @@ export function detectAdaptiveRuledTableGrid(
           const x = vLine.coordinate + dx;
           const y = hLine.coordinate + dy;
           if (x >= 0 && x < width && y >= 0 && y < height &&
-              pixelIsDark(data, (y * width + x) * 4, thresholds[thresholds.length - 1])) {
+              pixelIsDark(data, (y * width + x) * 4, effectiveThresholds[effectiveThresholds.length - 1])) {
             intersectionFound = true;
             break;
           }
