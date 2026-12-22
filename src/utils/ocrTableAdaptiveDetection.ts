@@ -85,6 +85,18 @@ function consolidate(lines: AdaptiveLine[], mergeDistance: number, minVotes: num
   }));
 }
 
+
+/** Linear-interpolated percentile for robust image-background statistics. */
+function percentile(values: number[], fraction: number): number {
+  if (!values.length) return 255;
+  const sorted = [...values].sort((a, b) => a - b);
+  const position = (sorted.length - 1) * fraction;
+  const lower = Math.floor(position);
+  const upper = Math.ceil(position);
+  const weight = position - lower;
+  return sorted[lower] * (1 - weight) + sorted[upper] * weight;
+}
+
 export function detectAdaptiveRuledTableGrid(
   image: ImageData,
   options: AdaptiveGridOptions = {},
@@ -105,22 +117,34 @@ export function detectAdaptiveRuledTableGrid(
     throw new Error("Tham số phát hiện lưới không hợp lệ.");
   }
 
-  // A uniformly grey scan/background can satisfy every projection threshold.
-  // Reject near-uniform images before line voting; genuine rules require contrast.
+  // Estimate broad background variation using the interquartile range.
+  // Unlike standard deviation, IQR is less affected by sparse text and table rules.
+  // If the image is noisy, cap thresholds below the estimated background noise
+  // floor. When fewer than two threshold votes remain, fail closed for manual review.
   let minLuminance = 255;
   let maxLuminance = 0;
+  const luminances: number[] = [];
   for (let offset = 0; offset < width * height * 4; offset += 4) {
     if (data[offset + 3] === 0) continue;
     const luminance = 0.299 * data[offset] + 0.587 * data[offset + 1] + 0.114 * data[offset + 2];
+    luminances.push(luminance);
     minLuminance = Math.min(minLuminance, luminance);
     maxLuminance = Math.max(maxLuminance, luminance);
   }
   if (maxLuminance - minLuminance <= 1) {
     return { detected: false, horizontalLines: [], verticalLines: [], cells: [], reason: "NO_STABLE_HORIZONTAL_RULES" };
   }
+  const backgroundMedian = percentile(luminances, 0.5);
+  const backgroundIqr = percentile(luminances, 0.75) - percentile(luminances, 0.25);
+  const estimatedNoise = backgroundIqr / 1.349;
+  const noiseSafeCeiling = backgroundMedian - Math.max(2, estimatedNoise * 2.5);
+  const effectiveThresholds = thresholds.filter(threshold => threshold <= noiseSafeCeiling);
+  if (effectiveThresholds.length < 2) {
+    return { detected: false, horizontalLines: [], verticalLines: [], cells: [], reason: "NO_STABLE_HORIZONTAL_RULES" };
+  }
 
-  const horizontal = consolidate(findSupportedLines(image, "horizontal", thresholds, coverage, maxGapRatio), mergeDistance, minVotes);
-  const vertical = consolidate(findSupportedLines(image, "vertical", thresholds, coverage, maxGapRatio), mergeDistance, minVotes);
+  const horizontal = consolidate(findSupportedLines(image, "horizontal", effectiveThresholds, coverage, maxGapRatio), mergeDistance, minVotes);
+  const vertical = consolidate(findSupportedLines(image, "vertical", effectiveThresholds, coverage, maxGapRatio), mergeDistance, minVotes);
   if (horizontal.length < 2) return { detected: false, horizontalLines: horizontal, verticalLines: vertical, cells: [], reason: "NO_STABLE_HORIZONTAL_RULES" };
   if (vertical.length < 2) return { detected: false, horizontalLines: horizontal, verticalLines: vertical, cells: [], reason: "NO_STABLE_VERTICAL_RULES" };
 
