@@ -71,6 +71,21 @@ describe("adaptive ATTP OCR table grid detection", () => {
   });
 
 
+
+  test("recovers faint outer rules with the expanded default threshold set", () => {
+    const result = detectAdaptiveRuledTableGrid(
+      makeImage(1350, 245, {
+        horizontal: [4, 79, 175, 243],
+        vertical: [6, 103, 431, 638, 865, 951, 1039, 1345],
+        grey: 225,
+      }),
+    );
+    expect(result.detected).toBe(true);
+    expect(result.cells).toHaveLength(21);
+    expect(new Set(result.cells.map(cell => cell.row)).size).toBe(3);
+    expect(new Set(result.cells.map(cell => cell.column)).size).toBe(7);
+  });
+
   test("does not treat a uniformly grey scanned-paper background as a table", () => {
     const result = detectAdaptiveRuledTableGrid(
       makeImage(120, 90, { backgroundGrey: 245 }),
