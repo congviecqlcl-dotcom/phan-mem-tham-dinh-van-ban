@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { getAccessToken, getAuthConfig } from "../utils/auth";
 import { createVietnameseImageRecognizer, renderPdfPageImage } from "../utils/browserPdfOcr";
-import { detectRuledTableGrid, type TableCellBox } from "../utils/ocrTableDetection";
+import { detectAdaptiveRuledTableGrid } from "../utils/ocrTableAdaptiveDetection";
+import type { TableCellBox } from "../utils/ocrTableDetection";
 import { recognizeTableCells, type OcrTableColumnRole, type RecognizedTableCell } from "../utils/ocrTableCells";
 
 type Props = {
@@ -99,7 +100,7 @@ export const AttpTableOcrReview: React.FC<Props> = ({
   documentName, storagePath, pageNumber, pageId, disabled = false, onApply,
 }) => {
   const [busy, setBusy] = useState("");
-  const [notice, setNotice] = useState("Chưa tải ảnh trang. Chỉ hỗ trợ phát hiện bảng có đường kẻ rõ.");
+  const [notice, setNotice] = useState("Chưa tải ảnh trang. Phát hiện bảng thích ứng; từ chối lưới không ổn định để kiểm tra thủ công.");
   const [preview, setPreview] = useState("");
   const [regionPreview, setRegionPreview] = useState("");
   const [image, setImage] = useState<ImageData | null>(null);
@@ -177,12 +178,12 @@ export const AttpTableOcrReview: React.FC<Props> = ({
       setRegionPreview(cropCanvas.toDataURL("image/png"));
       cropCanvas.width = 0;
       cropCanvas.height = 0;
-      const result = detectRuledTableGrid(cropped);
+      const result = detectAdaptiveRuledTableGrid(cropped);
       if (!result.detected) {
         setCells([]);
         setRecognized([]);
         setDetected(false);
-        setNotice("Không phát hiện được lưới bảng đủ rõ (" + result.reason + "). Không tự suy đoán ô; cần kiểm tra thủ công trên bản gốc.");
+        setNotice("Không phát hiện được lưới bảng đủ ổn định (" + result.reason + "). Không tự suy đoán ô; cần kiểm tra thủ công trên bản gốc.");
         return;
       }
       const columns = Math.max(...result.cells.map(cell => cell.column)) + 1;
@@ -379,7 +380,7 @@ export const AttpTableOcrReview: React.FC<Props> = ({
   return <section className="rounded-lg border border-indigo-200 bg-indigo-50/40 p-3 space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div><h4 className="text-sm font-semibold text-indigo-950">Rà soát OCR bảng theo từng ô</h4>
-        <p className="text-xs text-indigo-900">Trang {pageNumber} · phát hiện bảo thủ, chỉ áp dụng bảng có đường kẻ rõ.</p></div>
+        <p className="text-xs text-indigo-900">Trang {pageNumber} · phát hiện thích ứng, có kiểm tra độ ổn định hình học; không tự suy đoán ô.</p></div>
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={disabled || !!busy || !!pendingSubmission} onClick={() => void loadPage()} className="rounded border border-indigo-700 px-3 py-1.5 text-xs font-semibold text-indigo-800 disabled:opacity-40">{busy === "load" ? "Đang tải…" : "Tải ảnh trang gốc"}</button>
         <button type="button" disabled={disabled || !!busy || !!pendingSubmission || !image} onClick={detect} className="rounded border border-indigo-700 px-3 py-1.5 text-xs font-semibold text-indigo-800 disabled:opacity-40">Phát hiện bảng trong vùng chọn</button>
