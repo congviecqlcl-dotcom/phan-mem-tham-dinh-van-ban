@@ -191,9 +191,13 @@ export const AttpTableOcrReview: React.FC<Props> = ({
           return;
         }
         let settled = false;
+        const timeoutId = window.setTimeout(() => {
+          finish(() => reject(new Error("Quá thời gian chờ luồng nền phát hiện bảng (20 giây). Hãy thử vùng ảnh nhỏ hơn hoặc tải lại trang.")));
+        }, 20000);
         const finish = (callback: () => void) => {
           if (settled) return;
           settled = true;
+          window.clearTimeout(timeoutId);
           worker.terminate();
           callback();
         };
@@ -213,8 +217,13 @@ export const AttpTableOcrReview: React.FC<Props> = ({
         worker.onmessageerror = () => {
           finish(() => reject(new Error("Không đọc được kết quả từ luồng nền phát hiện bảng.")));
         };
-        const pixelBuffer = cropped.data.buffer as ArrayBuffer;
-        worker.postMessage({ width: cropped.width, height: cropped.height, data: pixelBuffer }, [pixelBuffer]);
+        try {
+          // Send a copy so the ImageData retained for preview is not detached.
+          const pixelBuffer = cropped.data.slice().buffer as ArrayBuffer;
+          worker.postMessage({ width: cropped.width, height: cropped.height, data: pixelBuffer }, [pixelBuffer]);
+        } catch (error) {
+          finish(() => reject(error instanceof Error ? error : new Error("Không gửi được ảnh tới luồng nền.")));
+        }
       });
 
       if (!result.detected) {
