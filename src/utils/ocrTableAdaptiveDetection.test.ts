@@ -45,6 +45,34 @@ describe("adaptive ATTP OCR table grid detection", () => {
     expect(result.cells).toHaveLength(4);
   });
 
+  test("detects vertical rules that cover the table body but not the full crop", () => {
+    const width = 200;
+    const height = 200;
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let i = 0; i < width * height; i++) {
+      data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = 255;
+      data[i * 4 + 3] = 255;
+    }
+    // Horizontal rules span the crop; vertical rules span only the table body
+    // (81/200 = 40.5%), which is below the old shared 58% threshold.
+    for (const y of [60, 100, 140]) for (let x = 20; x <= 180; x++) {
+      const i = (y * width + x) * 4;
+      data[i] = data[i + 1] = data[i + 2] = 185;
+    }
+    for (const x of [20, 70, 120, 180]) for (let y = 60; y <= 140; y++) {
+      const i = (y * width + x) * 4;
+      data[i] = data[i + 1] = data[i + 2] = 185;
+    }
+    const result = detectAdaptiveRuledTableGrid(
+      { width, height, data, colorSpace: "srgb" } as ImageData,
+    );
+    expect(result.detected).toBe(true);
+    expect(result.cells).toHaveLength(6);
+    expect(result.diagnostics?.horizontalCoverageThreshold).toBe(0.58);
+    expect(result.diagnostics?.verticalCoverageThreshold).toBe(0.35);
+    expect(result.diagnostics?.verticalLineCount).toBe(4);
+  });
+
   test("does not invent a grid for a borderless page", () => {
     const result = detectAdaptiveRuledTableGrid(makeImage(100, 80));
     expect(result.detected).toBe(false);
