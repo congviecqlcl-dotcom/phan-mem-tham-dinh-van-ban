@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { getAccessToken, getAuthConfig } from "../utils/auth";
 import { createVietnameseImageRecognizer, renderPdfPageImage } from "../utils/browserPdfOcr";
-import { detectAdaptiveRuledTableGrid } from "../utils/ocrTableAdaptiveDetection";
+import { detectAdaptiveRuledTableGrid, type AdaptiveGridResult } from "../utils/ocrTableAdaptiveDetection";
 import type { TableCellBox } from "../utils/ocrTableDetection";
 import { recognizeTableCells, type OcrTableColumnRole, type RecognizedTableCell } from "../utils/ocrTableCells";
 
@@ -162,10 +162,13 @@ export const AttpTableOcrReview: React.FC<Props> = ({
     } finally { setBusy(""); }
   };
 
-  const detect = () => {
+  const detect = async () => {
     if (!image) return;
     setBusy("detect");
+    setNotice("Đang phân tích vùng ảnh trong luồng nền…");
     try {
+      // Allow React to paint the busy state before starting worker setup.
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
       if (!region) throw new Error("Chưa xác định vùng bảng.");
       const cropped = cropImageRegion(image, region);
       setAnalysisImage(cropped);
@@ -178,7 +181,42 @@ export const AttpTableOcrReview: React.FC<Props> = ({
       setRegionPreview(cropCanvas.toDataURL("image/png"));
       cropCanvas.width = 0;
       cropCanvas.height = 0;
-      const result = detectAdaptiveRuledTableGrid(cropped);
+
+      const result = await new Promise<AdaptiveGridResult>((resolve, reject) => {
+        let worker: Worker;
+        try {
+          worker = new Worker(new URL("../workers/ocrTableGrid.worker.ts", import.meta.url), { type: "module" });
+        } catch {
+          reject(new Error("Không khởi tạo được luồng nền phát hiện bảng. Hãy tải lại trang hoặc thử trình duyệt mới hơn."));
+          return;
+        }
+        let settled = false;
+        const finish = (callback: () => void) => {
+          if (settled) return;
+          settled = true;
+          worker.terminate();
+          callback();
+        };
+        worker.onmessage = (event: MessageEvent<{ result?: AdaptiveGridResult; error?: string }>) => {
+          if (event.data?.error) {
+            finish(() => reject(new Error(event.data.error)));
+          } else if (event.data?.result) {
+            finish(() => resolve(event.data.result as AdaptiveGridResult));
+          } else {
+            finish(() => reject(new Error("Luồng nền trả về kết quả không hợp lệ.")));
+          }
+        };
+        worker.onerror = event => {
+          event.preventDefault();
+          finish(() => reject(new Error(event.message || "Luồng nền phát hiện bảng gặp lỗi.")));
+        };
+        worker.onmessageerror = () => {
+          finish(() => reject(new Error("Không đọc được kết quả từ luồng nền phát hiện bảng.")));
+        };
+        const pixelBuffer = cropped.data.buffer as ArrayBuffer;
+        worker.postMessage({ width: cropped.width, height: cropped.height, data: pixelBuffer }, [pixelBuffer]);
+      });
+
       if (!result.detected) {
         setCells([]);
         setRecognized([]);
@@ -230,12 +268,14 @@ export const AttpTableOcrReview: React.FC<Props> = ({
         setTableId(crypto.randomUUID());
         setCellIds(Object.fromEntries(result.cells.map(cell => [cell.row + ":" + cell.column, crypto.randomUUID()])));
         setPreviousEventIds({});
-        setNotice("Đã tạo nhóm bảng mới. Mọi lần xác nhận/chỉnh sửa sẽ được lưu thành sự kiện riêng.");
+        setNotice("Đã tạo nhóm bảng mới: " + result.cells.length + " ô, " + columns + " cột. Mọi lần xác nhận/chỉnh sửa sẽ được lưu thành sự kiện riêng.");
       }
       setPendingSubmission(null);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Không phát hiện được lưới bảng.");
-    } finally { setBusy(""); }
+    } finally {
+      setBusy("");
+    }
   };
 
   const runOcr = async () => {
@@ -383,7 +423,7 @@ export const AttpTableOcrReview: React.FC<Props> = ({
         <p className="text-xs text-indigo-900">Trang {pageNumber} · phát hiện thích ứng, có kiểm tra độ ổn định hình học; không tự suy đoán ô.</p></div>
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={disabled || !!busy || !!pendingSubmission} onClick={() => void loadPage()} className="rounded border border-indigo-700 px-3 py-1.5 text-xs font-semibold text-indigo-800 disabled:opacity-40">{busy === "load" ? "Đang tải…" : "Tải ảnh trang gốc"}</button>
-        <button type="button" disabled={disabled || !!busy || !!pendingSubmission || !image} onClick={detect} className="rounded border border-indigo-700 px-3 py-1.5 text-xs font-semibold text-indigo-800 disabled:opacity-40">Phát hiện bảng trong vùng chọn</button>
+        <button type="button" disabled={disabled || !!busy || !!pendingSubmission || !image} onClick={() => void detect()} className="rounded border border-indigo-700 px-3 py-1.5 text-xs font-semibold text-indigo-800 disabled:opacity-40">{busy === "detect" ? "Đang phát hiện bảng…" : "Phát hiện bảng trong vùng chọn"}</button>
       </div>
     </div>
     {image && region && <div className="rounded border bg-white p-3 space-y-2">
