@@ -11,10 +11,12 @@ export type AdaptiveGridResult = {
   verticalLines: AdaptiveLine[];
   cells: AdaptiveCell[];
   reason: "GRID_DETECTED" | "NO_STABLE_HORIZONTAL_RULES" | "NO_STABLE_VERTICAL_RULES" | "INVALID_GEOMETRY";
+  diagnostics?: { horizontalCoverageThreshold: number; verticalCoverageThreshold: number; effectiveThresholds: number[]; horizontalLineCount: number; verticalLineCount: number };
 };
 export type AdaptiveGridOptions = {
   thresholds?: number[];
   coverageThreshold?: number;
+  verticalCoverageThreshold?: number;
   minimumThresholdVotes?: number;
   mergeDistance?: number;
   minCellWidth?: number;
@@ -109,12 +111,15 @@ export function detectAdaptiveRuledTableGrid(
   const thresholds = [...new Set(options.thresholds ?? [165, 195, 225, 245, 250])].filter(value => Number.isFinite(value) && value >= 0 && value <= 255).sort((a, b) => a - b);
   if (thresholds.length < 2) throw new Error("Cần ít nhất hai ngưỡng sáng để phát hiện thích nghi.");
   const coverage = options.coverageThreshold ?? 0.58;
+  // Vertical rules often span only the table body while the selected crop includes margins.
+  // Keep horizontal coverage conservative; use a separately calibrated vertical threshold.
+  const verticalCoverage = options.verticalCoverageThreshold ?? 0.35;
   const minVotes = options.minimumThresholdVotes ?? 2;
   const mergeDistance = options.mergeDistance ?? 3;
   const minCellWidth = options.minCellWidth ?? 12;
   const minCellHeight = options.minCellHeight ?? 8;
   const maxGapRatio = options.maxLineGapRatio ?? 0.18;
-  if (coverage <= 0 || coverage > 1 || minVotes < 1 || minVotes > thresholds.length || maxGapRatio < 0 || maxGapRatio >= 1) {
+  if (coverage <= 0 || coverage > 1 || verticalCoverage <= 0 || verticalCoverage > 1 || minVotes < 1 || minVotes > thresholds.length || maxGapRatio < 0 || maxGapRatio >= 1) {
     throw new Error("Tham số phát hiện lưới không hợp lệ.");
   }
 
@@ -149,9 +154,10 @@ export function detectAdaptiveRuledTableGrid(
   }
 
   const horizontal = consolidate(findSupportedLines(image, "horizontal", effectiveThresholds, coverage, maxGapRatio), mergeDistance, minVotes);
-  const vertical = consolidate(findSupportedLines(image, "vertical", effectiveThresholds, coverage, maxGapRatio), mergeDistance, minVotes);
-  if (horizontal.length < 2) return { detected: false, horizontalLines: horizontal, verticalLines: vertical, cells: [], reason: "NO_STABLE_HORIZONTAL_RULES" };
-  if (vertical.length < 2) return { detected: false, horizontalLines: horizontal, verticalLines: vertical, cells: [], reason: "NO_STABLE_VERTICAL_RULES" };
+  const vertical = consolidate(findSupportedLines(image, "vertical", effectiveThresholds, verticalCoverage, maxGapRatio), mergeDistance, minVotes);
+  const diagnostics = { horizontalCoverageThreshold: coverage, verticalCoverageThreshold: verticalCoverage, effectiveThresholds, horizontalLineCount: horizontal.length, verticalLineCount: vertical.length };
+  if (horizontal.length < 2) return { detected: false, horizontalLines: horizontal, verticalLines: vertical, cells: [], reason: "NO_STABLE_HORIZONTAL_RULES", diagnostics };
+  if (vertical.length < 2) return { detected: false, horizontalLines: horizontal, verticalLines: vertical, cells: [], reason: "NO_STABLE_VERTICAL_RULES", diagnostics };
 
   // Projection peaks alone can come from unrelated text strokes. Require
   // evidence that the horizontal and vertical rule families actually meet.
@@ -175,7 +181,7 @@ export function detectAdaptiveRuledTableGrid(
     }
   }
   if (supportedIntersections < Math.ceil(totalIntersections * 0.5)) {
-    return { detected: false, horizontalLines: horizontal, verticalLines: vertical, cells: [], reason: "INVALID_GEOMETRY" };
+    return { detected: false, horizontalLines: horizontal, verticalLines: vertical, cells: [], reason: "INVALID_GEOMETRY", diagnostics };
   }
 
   const cells: AdaptiveCell[] = [];
@@ -193,5 +199,5 @@ export function detectAdaptiveRuledTableGrid(
   if (!cells.length || cells.some(cell => cell.x < 0 || cell.y < 0 || cell.x + cell.width > width || cell.y + cell.height > height)) {
     return { detected: false, horizontalLines: horizontal, verticalLines: vertical, cells: [], reason: "INVALID_GEOMETRY" };
   }
-  return { detected: true, horizontalLines: horizontal, verticalLines: vertical, cells, reason: "GRID_DETECTED" };
+  return { detected: true, horizontalLines: horizontal, verticalLines: vertical, cells, reason: "GRID_DETECTED", diagnostics };
 }
