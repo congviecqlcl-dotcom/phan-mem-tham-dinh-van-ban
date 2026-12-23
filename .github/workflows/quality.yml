@@ -12,6 +12,7 @@ on:
       - feature/attp-ocr-faint-boundary-d3b
       - feature/attp-ocr-adaptive-integration-d3c
       - feature/attp-ocr-worker-d3d
+      - feature/attp-ocr-vertical-coverage-d3e
 
 permissions:
   contents: read
