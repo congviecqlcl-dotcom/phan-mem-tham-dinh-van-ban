@@ -230,7 +230,7 @@ export const AttpTableOcrReview: React.FC<Props> = ({
         setCells([]);
         setRecognized([]);
         setDetected(false);
-        setNotice("Không phát hiện được lưới bảng đủ ổn định (" + result.reason + "). Không tự suy đoán ô; cần kiểm tra thủ công trên bản gốc.");
+        setNotice("Không phát hiện được lưới bảng đủ ổn định (" + result.reason + "). Chẩn đoán: ngưỡng đường ngang " + Math.round((result.diagnostics?.horizontalCoverageThreshold ?? 0) * 100) + "%; ngưỡng đường dọc " + Math.round((result.diagnostics?.verticalCoverageThreshold ?? 0) * 100) + "%; tìm thấy " + (result.diagnostics?.horizontalLineCount ?? result.horizontalLines.length) + " đường ngang và " + (result.diagnostics?.verticalLineCount ?? result.verticalLines.length) + " đường dọc. Không tự suy đoán ô; cần kiểm tra thủ công trên bản gốc.");
         return;
       }
       const columns = Math.max(...result.cells.map(cell => cell.column)) + 1;
