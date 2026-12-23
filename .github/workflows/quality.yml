@@ -11,6 +11,7 @@ on:
       - feature/attp-ocr-noise-guard-d3a
       - feature/attp-ocr-faint-boundary-d3b
       - feature/attp-ocr-adaptive-integration-d3c
+      - feature/attp-ocr-worker-d3d
 
 permissions:
   contents: read
