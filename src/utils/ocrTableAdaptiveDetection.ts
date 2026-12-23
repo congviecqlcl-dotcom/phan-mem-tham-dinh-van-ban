@@ -22,6 +22,7 @@ export type AdaptiveGridOptions = {
   minCellWidth?: number;
   minCellHeight?: number;
   maxLineGapRatio?: number;
+  verticalMaxLineGapRatio?: number;
 };
 
 function groupCoordinates(values: number[], distance: number): number[][] {
@@ -119,7 +120,8 @@ export function detectAdaptiveRuledTableGrid(
   const minCellWidth = options.minCellWidth ?? 12;
   const minCellHeight = options.minCellHeight ?? 8;
   const maxGapRatio = options.maxLineGapRatio ?? 0.18;
-  if (coverage <= 0 || coverage > 1 || verticalCoverage <= 0 || verticalCoverage > 1 || minVotes < 1 || minVotes > thresholds.length || maxGapRatio < 0 || maxGapRatio >= 1) {
+  const verticalMaxGapRatio = options.verticalMaxLineGapRatio ?? 0.35;
+  if (coverage <= 0 || coverage > 1 || verticalCoverage <= 0 || verticalCoverage > 1 || minVotes < 1 || minVotes > thresholds.length || maxGapRatio < 0 || maxGapRatio >= 1 || verticalMaxGapRatio < 0 || verticalMaxGapRatio >= 1) {
     throw new Error("Tham số phát hiện lưới không hợp lệ.");
   }
 
@@ -154,8 +156,8 @@ export function detectAdaptiveRuledTableGrid(
   }
 
   const horizontal = consolidate(findSupportedLines(image, "horizontal", effectiveThresholds, coverage, maxGapRatio), mergeDistance, minVotes);
-  const vertical = consolidate(findSupportedLines(image, "vertical", effectiveThresholds, verticalCoverage, maxGapRatio), mergeDistance, minVotes);
-  const diagnostics = { horizontalCoverageThreshold: coverage, verticalCoverageThreshold: verticalCoverage, effectiveThresholds, horizontalLineCount: horizontal.length, verticalLineCount: vertical.length };
+  const vertical = consolidate(findSupportedLines(image, "vertical", effectiveThresholds, verticalCoverage, verticalMaxGapRatio), mergeDistance, minVotes);
+  const diagnostics = { horizontalCoverageThreshold: coverage, verticalCoverageThreshold: verticalCoverage, verticalMaxLineGapRatio, effectiveThresholds, horizontalLineCount: horizontal.length, verticalLineCount: vertical.length };
   if (horizontal.length < 2) return { detected: false, horizontalLines: horizontal, verticalLines: vertical, cells: [], reason: "NO_STABLE_HORIZONTAL_RULES", diagnostics };
   if (vertical.length < 2) return { detected: false, horizontalLines: horizontal, verticalLines: vertical, cells: [], reason: "NO_STABLE_VERTICAL_RULES", diagnostics };
 
